@@ -36,7 +36,8 @@ def _bind_core_elicitation(context: _Context) -> _Context:
         return context
 
     async def handle(message: str, requested_schema: dict[str, Any] | None) -> Any:
-        result = await callback(message, requested_schema)
+        schema = requested_schema if requested_schema is not None else {"type": "object", "properties": {}}
+        result = await callback(message, schema)
         if result is not None:
             action, content = result["action"], result.get("content")
             if action == "accept" and isinstance(content, dict):

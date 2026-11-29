@@ -301,7 +301,9 @@ fn native_elicitation_handler(
         let session = Arc::clone(&session);
         let lifetime = lifetime.clone();
         Box::pin(async move {
-            let schema = request.requested_schema.unwrap_or_else(|| json!({}));
+            let schema = request
+                .requested_schema
+                .unwrap_or_else(|| json!({"type": "object", "properties": {}}));
             let reply = during_interaction(&lifetime, async {
                 session
                     .elicit_form(&request.message, &schema)

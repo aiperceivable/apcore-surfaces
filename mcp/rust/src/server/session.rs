@@ -250,7 +250,14 @@ impl McpSession {
 #[async_trait]
 impl SessionHandle for McpSession {
     fn supports_elicitation(&self) -> bool {
-        McpSession::supports_elicitation(self)
+        lock(&self.client_capabilities)
+            .as_ref()
+            .and_then(|caps| caps.get("elicitation"))
+            .and_then(Value::as_object)
+            .is_some_and(|elicitation| {
+                elicitation.get("form").is_some_and(Value::is_object)
+                    || elicitation.get("url").is_none_or(Value::is_null)
+            })
     }
 
     async fn elicit_form(
@@ -258,7 +265,7 @@ impl SessionHandle for McpSession {
         message: &str,
         requested_schema: &Value,
     ) -> Result<ElicitResult, Box<dyn std::error::Error + Send + Sync>> {
-        if !self.supports_elicitation() {
+        if !McpSession::supports_elicitation(self) {
             return Err(SessionError::ElicitationUnsupported.into());
         }
 

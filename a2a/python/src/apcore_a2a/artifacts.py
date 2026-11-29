@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from a2a.types import Part
 from apcore import Executor, Identity
 from apcore.builtin_steps import BuiltinExecute, BuiltinOutputValidation
+from apcore.schema.hardening import validate_schema_dict
 
 _OPAQUE_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 _HOST = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:[.][a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*")
@@ -151,6 +152,14 @@ class _ArtifactDeclaration:
             descriptor = self.registry._describe_registration(self.skill_id, resolved, warn_deprecation=False)
             return descriptor.output_schema == self.schema
         except Exception:
+            return False
+
+    def validates_output(self, output: dict[str, Any]) -> bool:
+        # Middleware may replace the output after Core's validation step.
+        try:
+            return validate_schema_dict(output, self.schema).valid
+        except Exception:
+            # Malformed or unresolvable declarations cannot authorize links.
             return False
 
 

@@ -162,7 +162,9 @@ and [HTTP protocol version contract](https://modelcontextprotocol.io/specificati
 When the Core context exposes interaction callbacks, an executing module
 can report progress or request an elicitation response using that context.
 The adapter sends progress when the tool request supplies a progress token,
-and attaches elicitation when the client session supports it. Existing MCP
+and attaches elicitation when the client session supports form requests.
+An empty advertised elicitation capability also enables forms for older
+clients. Existing MCP
 helper functions continue to work. In Rust the native callbacks are available
 on Stdio and SSE, where the adapter can address a specific client session.
 

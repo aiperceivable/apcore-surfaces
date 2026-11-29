@@ -18,7 +18,6 @@ from apcore.errors import ApprovalPendingError
 from apcore.registry.types import ModuleDescriptor
 from apcore.registry.version import matches_version_hint
 from apcore.trace_context import TraceContext, TraceParent
-from mcp import types as mcp_types
 from mcp.server.lowlevel.server import request_ctx
 from mcp.server.session import ServerSession
 
@@ -620,12 +619,12 @@ class ExecutionRouter:
         )
 
         context = _bind_core_progress(context)
-        if session is not None and (
-            not isinstance(session, ServerSession)
-            or session.check_client_capability(
-                mcp_types.ClientCapabilities(elicitation=mcp_types.ElicitationCapability())
-            )
-        ):
+        supports_form = session is not None
+        if isinstance(session, ServerSession):
+            params = session.client_params
+            elicitation = params.capabilities.elicitation if params is not None else None
+            supports_form = elicitation is not None and (elicitation.form is not None or elicitation.url is None)
+        if supports_form:
             context = _bind_core_elicitation(context)
 
         # Explicit SDK hint, then MCP metadata, then descriptor default.

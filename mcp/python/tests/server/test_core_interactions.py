@@ -24,10 +24,24 @@ class _Inputs(BaseModel):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("supports_elicitation", [True, False])
-async def test_core_progress_and_elicitation_on_mcp_wire(supports_elicitation: bool) -> None:
+@pytest.mark.parametrize(
+    ("capability", "supports_elicitation"),
+    [
+        (types.ElicitationCapability(form=types.FormElicitationCapability()), True),
+        (types.ElicitationCapability(), True),
+        (types.ElicitationCapability(url=types.UrlElicitationCapability()), False),
+        (None, False),
+    ],
+)
+@pytest.mark.parametrize("explicit_schema", [True, False])
+async def test_core_progress_and_elicitation_on_mcp_wire(
+    capability: types.ElicitationCapability | None, supports_elicitation: bool, explicit_schema: bool
+) -> None:
     schema = {"type": "object", "properties": {"confirmed": {"type": "boolean"}}}
+    expected_schema = schema if explicit_schema else {"type": "object", "properties": {}}
+    accepted_content = {"confirmed": True} if explicit_schema else {}
     observed: list[tuple[float, float | None, str | None]] = []
+    prompts: list[str] = []
 
     class Tool:
         description = "Report progress and request optional confirmation"
@@ -36,15 +50,19 @@ async def test_core_progress_and_elicitation_on_mcp_wire(supports_elicitation: b
 
         async def execute(self, inputs: dict[str, Any], context: Context) -> dict[str, Any]:
             await context.report_progress(1, 2, "Preparing")
-            answer = await context.elicit("Confirm?", schema)
-            confirmed = answer is not None and answer.action == "accept" and answer.content == {"confirmed": True}
+            if explicit_schema:
+                answer = await context.elicit("Confirm?", schema)
+            else:
+                answer = await context.elicit("Confirm?")
+            confirmed = answer is not None and answer.action == "accept" and answer.content == accepted_content
             return {"confirmed": confirmed}
 
     async def elicit(context: Any, request: types.ElicitRequestParams) -> types.ElicitResult:
         assert isinstance(request, types.ElicitRequestFormParams)
+        prompts.append(request.message)
         assert request.message == "Confirm?"
-        assert request.requestedSchema == schema
-        return types.ElicitResult(action="accept", content={"confirmed": True})
+        assert request.requestedSchema == expected_schema
+        return types.ElicitResult(action="accept", content=accepted_content)
 
     async def progress(count: float, total: float | None, message: str | None) -> None:
         observed.append((count, total, message))
@@ -62,15 +80,27 @@ async def test_core_progress_and_elicitation_on_mcp_wire(supports_elicitation: b
     with anyio.fail_after(5):
         async with anyio.create_task_group() as group:
             group.start_soon(TransportManager()._run_scoped, server, read_server, send_server, init, "test")
-            callback = elicit if supports_elicitation else None
-            async with ClientSession(read_client, send_client, elicitation_callback=callback) as session:
-                await session.initialize()
+            async with ClientSession(read_client, send_client, elicitation_callback=elicit) as session:
+                await session.send_request(
+                    types.ClientRequest(
+                        types.InitializeRequest(
+                            params=types.InitializeRequestParams(
+                                protocolVersion=types.LATEST_PROTOCOL_VERSION,
+                                capabilities=types.ClientCapabilities(elicitation=capability),
+                                clientInfo=types.Implementation(name="core-interaction-test", version="1"),
+                            )
+                        )
+                    ),
+                    types.InitializeResult,
+                )
+                await session.send_notification(types.ClientNotification(types.InitializedNotification()))
                 result = await session.call_tool("test.interaction", {}, progress_callback=progress)
             group.cancel_scope.cancel()
 
     assert result.isError is False
     assert result.structuredContent == {"confirmed": supports_elicitation}
     assert observed == [(1, 2, "Preparing")]
+    assert prompts == (["Confirm?"] if supports_elicitation else [])
 
 
 @pytest.mark.asyncio

@@ -711,6 +711,8 @@ export class MCPServerFactory {
       const toolArgs = (args ?? {}) as Record<string, unknown>;
 
       let responseTool = tool;
+      const elicitation = server.getClientCapabilities?.()?.elicitation;
+      const canElicit = elicitation !== undefined && (elicitation.form !== undefined || elicitation.url === undefined);
       // Build HandleCallExtra from MCP SDK extra
       const handleCallExtra: HandleCallExtra = {
         onOutputDescriptor(descriptor) {
@@ -721,7 +723,7 @@ export class MCPServerFactory {
           ? (notification: Record<string, unknown>) =>
               extra.sendNotification(notification as any)
           : undefined,
-        sendRequest: extra?.sendRequest
+        sendRequest: canElicit && extra?.sendRequest
           ? (request: Record<string, unknown>, resultSchema: unknown) =>
               (extra.sendRequest as Function)(request, resultSchema)
           : undefined,
@@ -769,14 +771,9 @@ export class MCPServerFactory {
       // the call extra so the router can attach it to the apcore Context.
       // Mirrors Python's factory pattern (factory.py:232-234) which reads
       // auth_identity_var.get() and forwards into extra["identity"].
-      try {
-        const { getCurrentIdentity } = await import("../auth/storage.js");
-        const identity = getCurrentIdentity();
-        if (identity !== null) {
-          (handleCallExtra as HandleCallExtra & { identity?: unknown }).identity = identity;
-        }
-      } catch {
-        // auth module not available — skip silently (auth is optional).
+      const identity = getCurrentIdentity();
+      if (identity !== null) {
+        handleCallExtra.identity = identity;
       }
 
       // Dispatch to approval bridge meta-tool if applicable (AFTER async bridge,

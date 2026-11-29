@@ -18,7 +18,7 @@ _ALLOWED_URL = "https://downloads.example.test/signed?id=token"
 
 
 class _Result(BaseModel):
-    artifact: Annotated[str, Field(json_schema_extra={"x-a2a-artifact": True})]
+    artifact: Annotated[str, Field(min_length=4, json_schema_extra={"x-a2a-artifact": True})]
     sensitive: Annotated[str, Field(json_schema_extra={"x-a2a-artifact": True, "x-sensitive": True})]
 
 
@@ -53,8 +53,13 @@ def _call(app: TestClient, principal: str = "alice") -> list[dict]:
     return response["result"]["task"]["artifacts"][0]["parts"]
 
 
-@pytest.mark.parametrize("enabled", [False, True])
-def test_link_uses_governed_final_output_and_current_identity(enabled: bool) -> None:
+@pytest.mark.parametrize(
+    ("enabled", "final_artifact", "expect_resolver"),
+    [(False, "final", False), (True, "final", True), (True, "bad", False)],
+)
+def test_link_uses_governed_final_output_and_current_identity(
+    enabled: bool, final_artifact: str, expect_resolver: bool
+) -> None:
     core = APCore()
     observed: list[tuple[str, str]] = []
 
@@ -65,7 +70,7 @@ def test_link_uses_governed_final_output_and_current_identity(enabled: bool) -> 
     class FinalOutput(Middleware):
         def after(self, module_id, inputs, output, context):
             context.identity.attrs["authenticated"] = False
-            return {**output, "artifact": "final"}
+            return {**output, "artifact": final_artifact}
 
     core.use(FinalOutput())
 
@@ -89,11 +94,14 @@ def test_link_uses_governed_final_output_and_current_identity(enabled: bool) -> 
     )
 
     with TestClient(app) as client:
-        data = {"data": {"artifact": "final", "sensitive": "private"}}
-        expected = [{"url": _ALLOWED_URL, "filename": "report.txt", "mediaType": "text/plain"}] if enabled else []
+        data = {"data": {"artifact": final_artifact, "sensitive": "private"}}
+        expected = (
+            [{"url": _ALLOWED_URL, "filename": "report.txt", "mediaType": "text/plain"}]
+            if expect_resolver else []
+        )
         assert _call(client) == [data, *expected]
         assert _call(client, "bob") == [data]
-    assert observed == ([("final", "alice"), ("final", "bob")] if enabled else [])
+    assert observed == ([(final_artifact, "alice"), (final_artifact, "bob")] if expect_resolver else [])
 
 
 @pytest.mark.parametrize(

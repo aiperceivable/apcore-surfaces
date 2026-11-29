@@ -4371,7 +4371,7 @@ mod tests {
 
     type RetainedContext = Arc<std::sync::Mutex<Option<apcore::Context<Value>>>>;
 
-    struct NativeInteraction(RetainedContext);
+    struct NativeInteraction(RetainedContext, Option<Value>);
 
     #[async_trait::async_trait]
     impl apcore::Module for NativeInteraction {
@@ -4395,15 +4395,15 @@ mod tests {
             context
                 .report_progress(2.0, Some(3.0), Some("native progress"))
                 .await?;
-            let reply = context
-                .elicit("Native prompt?", serde_json::json!({"type":"object"}))
-                .await?;
+            let reply = context.elicit("Native prompt?", self.1.clone()).await?;
             *self.0.lock().unwrap() = Some(context.clone());
             Ok(serde_json::json!({"reply":reply}))
         }
     }
 
-    fn native_interaction_handler() -> (
+    fn native_interaction_handler(
+        requested_schema: Option<Value>,
+    ) -> (
         Arc<crate::server::server::ServerHandler>,
         String,
         RetainedContext,
@@ -4413,7 +4413,7 @@ mod tests {
         registry
             .register_module(
                 "demo.native",
-                Box::new(NativeInteraction(Arc::clone(&retained))),
+                Box::new(NativeInteraction(Arc::clone(&retained), requested_schema)),
             )
             .unwrap();
         let bridge = crate::APCoreMCP::builder()
@@ -4439,17 +4439,14 @@ mod tests {
         })
     }
 
-    fn native_prompt(progress: &Value, prompt: &Value) {
+    fn native_prompt(progress: &Value, prompt: &Value, expected_schema: &Value) {
         assert_eq!(progress["method"], "notifications/progress");
         assert_eq!(progress["params"]["progressToken"], "native");
         assert_eq!(progress["params"]["progress"], 2.0);
         assert_eq!(progress["params"]["message"], "native progress");
         assert_eq!(prompt["method"], "elicitation/create");
         assert_eq!(prompt["params"]["message"], "Native prompt?");
-        assert_eq!(
-            prompt["params"]["requestedSchema"],
-            serde_json::json!({"type":"object"})
-        );
+        assert_eq!(&prompt["params"]["requestedSchema"], expected_schema);
     }
 
     fn native_result(response: &Value) -> Value {
@@ -4460,7 +4457,9 @@ mod tests {
 
     #[tokio::test]
     async fn stdio_delivers_native_context_progress_and_elicitation() {
-        let (handler, name, retained) = native_interaction_handler();
+        let schema =
+            serde_json::json!({"type":"object","properties":{"confirmed":{"type":"boolean"}}});
+        let (handler, name, retained) = native_interaction_handler(Some(schema.clone()));
         let tm = TransportManager::new(None);
         let (client, server) = tokio::io::duplex(64 * 1024);
         let (client_read, mut client_write) = tokio::io::split(client);
@@ -4480,7 +4479,7 @@ mod tests {
         let progress = recv(&mut client_lines).await;
         assert_eq!(progress["method"], "notifications/progress");
         let prompt = recv(&mut client_lines).await;
-        native_prompt(&progress, &prompt);
+        native_prompt(&progress, &prompt, &schema);
         send(
             &mut client_write,
             serde_json::json!({
@@ -4511,7 +4510,7 @@ mod tests {
         send(&mut client_write, native_call(&name, 3)).await;
         let progress = recv(&mut client_lines).await;
         let prompt = recv(&mut client_lines).await;
-        native_prompt(&progress, &prompt);
+        native_prompt(&progress, &prompt, &schema);
         send(&mut client_write, cancel_request(3.into())).await;
         send(
             &mut client_write,
@@ -4532,14 +4531,14 @@ mod tests {
 
     #[tokio::test]
     async fn sse_delivers_native_context_interactions_on_the_calling_session() {
-        let (handler, name, _) = native_interaction_handler();
+        let (handler, name, _) = native_interaction_handler(None);
         let (app, _) = sse_test_app_parts_with(Arc::new(TransportManager::new(None)), handler);
         let (mut body, id) = open_sse_session(&app).await;
         assert_eq!(
             post_sse_raw(
                 &app,
                 &id,
-                native_init(serde_json::json!({"elicitation":{}}))
+                native_init(serde_json::json!({"elicitation":{"form":{}}}))
             )
             .await,
             StatusCode::ACCEPTED
@@ -4550,7 +4549,11 @@ mod tests {
             StatusCode::ACCEPTED
         );
         let messages = collect_sse_messages(&mut body, 2, |_| true).await;
-        native_prompt(&messages[0], &messages[1]);
+        native_prompt(
+            &messages[0],
+            &messages[1],
+            &serde_json::json!({"type":"object","properties":{}}),
+        );
         assert_eq!(
             post_sse_raw(
                 &app,
@@ -4570,8 +4573,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn stdio_without_elicitation_capability_gets_no_native_prompt() {
-        let (handler, name, _) = native_interaction_handler();
+    async fn stdio_without_form_elicitation_gets_no_native_prompt() {
+        assert_no_native_form_prompt(serde_json::json!({})).await;
+        assert_no_native_form_prompt(serde_json::json!({"elicitation":{"url":{}}})).await;
+    }
+
+    async fn assert_no_native_form_prompt(capabilities: Value) {
+        let (handler, name, _) = native_interaction_handler(None);
         let tm = TransportManager::new(None);
         let (client, server) = tokio::io::duplex(64 * 1024);
         let (client_read, mut client_write) = tokio::io::split(client);
@@ -4581,7 +4589,7 @@ mod tests {
             tm.run_stdio_with_io(server_read, server_write, handler.as_ref())
                 .await
         });
-        send(&mut client_write, native_init(serde_json::json!({}))).await;
+        send(&mut client_write, native_init(capabilities)).await;
         assert_eq!(recv(&mut client_lines).await["id"], 1);
         send(&mut client_write, native_call(&name, 2)).await;
         assert_eq!(
@@ -4600,7 +4608,7 @@ mod tests {
         use http_body_util::BodyExt;
         use tower::ServiceExt;
 
-        let (handler, name, _) = native_interaction_handler();
+        let (handler, name, _) = native_interaction_handler(None);
         let sessions = handler.session_registry().unwrap();
         let tm = Arc::new(TransportManager::new(None));
         let app = tm.build_streamable_http_app(handler, None);

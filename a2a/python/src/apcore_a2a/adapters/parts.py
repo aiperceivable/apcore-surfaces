@@ -68,7 +68,7 @@ class PartConverter:
         policy: ArtifactLinkPolicy,
     ) -> None:
         """Add authorized URL parts to an existing finalized data artifact."""
-        if isinstance(output, dict) and declaration.is_current():
+        if isinstance(output, dict) and declaration.is_current() and declaration.validates_output(output):
             parts = await policy._resolve_parts(output, declaration.fields, declaration.identity)
             if declaration.is_current():
                 artifact.parts.extend(parts)

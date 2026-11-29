@@ -45,7 +45,12 @@ describe("Core realtime interactions", () => {
     expect(sendRequest).toHaveBeenCalledOnce();
   });
 
-  it.skipIf(!nativeInteractions)("sends progress and asks for a form through a connected MCP client", async () => {
+  it.skipIf(!nativeInteractions).each([
+    { description: "form capability", capabilities: { elicitation: { form: {} } }, expectsPrompt: true },
+    { description: "legacy capability", capabilities: { elicitation: {} }, expectsPrompt: true },
+    { description: "URL-only capability", capabilities: { elicitation: { url: {} } }, expectsPrompt: false },
+    { description: "no capability", capabilities: {}, expectsPrompt: false },
+  ])("sends progress and respects $description on a connected MCP client", async ({ capabilities, expectsPrompt }) => {
     const core = new APCore();
     const name = "interaction.wire";
     await core.register(name, {
@@ -64,14 +69,14 @@ describe("Core realtime interactions", () => {
       server, factory.buildTools(core.registry as never), new ExecutionRouter(core as never),
     );
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    const client = new Client({ name: "realtime-test", version: "1" }, { capabilities: { elicitation: { form: {} } } });
+    const client = new Client({ name: "realtime-test", version: "1" }, { capabilities });
     const ask = vi.fn(async ({ params }: ElicitRequest) => {
       expect(params.message).toBe("Proceed?");
       if (params.mode === "url") throw new Error("Expected a form request");
       expect(params.requestedSchema).toEqual({ type: "object", properties: {} });
       return { action: "accept" as const, content: { yes: true } };
     });
-    client.setRequestHandler(ElicitRequestSchema, ask);
+    if (expectsPrompt) client.setRequestHandler(ElicitRequestSchema, ask);
     await server.connect(serverTransport);
     await client.connect(clientTransport);
     try {
@@ -80,9 +85,11 @@ describe("Core realtime interactions", () => {
         onprogress: update => { progress.push(update); },
       });
       expect(result.isError).not.toBe(true);
-      expect(result.structuredContent).toEqual({ response: { action: "accept", content: { yes: true } } });
+      expect(result.structuredContent).toEqual({
+        response: expectsPrompt ? { action: "accept", content: { yes: true } } : null,
+      });
       expect(progress).toMatchObject([{ progress: 1, total: 1, message: "ready" }]);
-      expect(ask).toHaveBeenCalledOnce();
+      expect(ask).toHaveBeenCalledTimes(expectsPrompt ? 1 : 0);
     } finally {
       await client.close();
       await server.close();
