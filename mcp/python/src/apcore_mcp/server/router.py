@@ -18,10 +18,12 @@ from apcore.errors import ApprovalPendingError
 from apcore.registry.types import ModuleDescriptor
 from apcore.registry.version import matches_version_hint
 from apcore.trace_context import TraceContext, TraceParent
+from mcp.server.lowlevel.server import request_ctx
+from mcp.server.session import ServerSession
 
 from apcore_mcp.adapters.approval import _capture_pending_error
 from apcore_mcp.adapters.errors import ErrorMapper
-from apcore_mcp.helpers import MCP_ELICIT_KEY, MCP_PROGRESS_KEY
+from apcore_mcp.helpers import MCP_ELICIT_KEY, MCP_PROGRESS_KEY, _bind_core_elicitation, _bind_core_progress
 
 logger = logging.getLogger(__name__)
 
@@ -561,6 +563,10 @@ class ExecutionRouter:
         # Inject elicitation callback if session available
         if session is not None:
             _session = session
+            request = request_ctx.get(None)
+            related = {}
+            if request is not None and request.session is session:
+                related["related_request_id"] = request.request_id
 
             async def _elicit_callback(
                 message: str,
@@ -570,6 +576,7 @@ class ExecutionRouter:
                     result = await _session.elicit_form(
                         message=message,
                         requestedSchema=requested_schema or {},
+                        **related,
                     )
                     return {
                         "action": result.action,
@@ -610,6 +617,15 @@ class ExecutionRouter:
             trace_parent=trace_parent,
             cancel_token=cancel_token,
         )
+
+        context = _bind_core_progress(context)
+        supports_form = session is not None
+        if isinstance(session, ServerSession):
+            params = session.client_params
+            elicitation = params.capabilities.elicitation if params is not None else None
+            supports_form = elicitation is not None and (elicitation.form is not None or elicitation.url is None)
+        if supports_form:
+            context = _bind_core_elicitation(context)
 
         # Explicit SDK hint, then MCP metadata, then descriptor default.
         version_hint = _request_version_hint(extra)

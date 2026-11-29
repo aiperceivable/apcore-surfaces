@@ -98,9 +98,9 @@ dependencies = [
 
 [[package]]
 name = "apcore"
-version = "1.0.0-alpha.5"
+version = "1.0.0-beta.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1d19939071ba2c589815c061dfb1ff827862e5f1f52251e88297d49eec500a90"
+checksum = "3b92d75b37a1a8349d47c8aa32b452c67e92171e85391d6c24ce8b3e2bef22d4"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -131,6 +131,7 @@ dependencies = [
  "apcore-toolkit",
  "async-trait",
  "axum",
+ "base64 0.22.1",
  "chrono",
  "clap",
  "futures",
