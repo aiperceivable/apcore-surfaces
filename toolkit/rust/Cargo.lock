@@ -50,7 +50,7 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 name = "apcore"
 version = "1.0.0-beta.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "145e9ba70c158b25b4bc39cc365d6bcb03d78959dd119fe4c0d6a4f1106a2a98"
+checksum = "19dc73726e9aac784e05bb9e99ee3de032b720cde10e2fefa0b5b4a93017d96c"
 dependencies = [
  "async-stream",
  "async-trait",

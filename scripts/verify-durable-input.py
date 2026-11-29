@@ -116,7 +116,7 @@ async def resume(path: Path, request_id: str, answer: str, mode: str) -> dict:
 
     def clock() -> int:
         return (
-            record["expires_at_ms"]
+            int(record["expires_at_ms"])
             if mode == "expired" and after_approval
             else now_ms()
         )
@@ -292,6 +292,18 @@ def verify() -> None:
         assert set(pending["details"]) == {"request_id", "expires_at_ms"}
         assert child("issue", path)["details"] == pending["details"]
         request_id = pending["details"]["request_id"]
+        # Another host can persist the same JSON integer with a decimal point.
+        # Resume it through a fresh process without converting it in the host.
+        with transaction(path) as db:
+            (stored,) = db.execute(
+                "SELECT record FROM requests WHERE id = ?", (request_id,)
+            ).fetchone()
+            record = json.loads(stored)
+            record["expires_at_ms"] = float(record["expires_at_ms"])
+            db.execute(
+                "UPDATE requests SET record = ? WHERE id = ?",
+                (json.dumps(record), request_id),
+            )
         for mode in (
             "denied",
             "revoked",
