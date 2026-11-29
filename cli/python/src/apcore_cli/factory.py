@@ -715,8 +715,8 @@ def _apply_toolkit_integration(
 
     Toolkit symbols are imported statically at module top — the package
     is a required runtime dep (``pyproject.toml`` pins
-    ``apcore-toolkit>=0.7.0``). Operational failures inside scanner /
-    loader / writer calls still degrade to a WARNING.
+    ``apcore-toolkit>=0.7.0``). Scan and load errors are logged. Any reported
+    registration failure aborts CLI startup after the writer has processed the batch.
     """
     if commands_dir is None and binding_path is None:
         return
@@ -754,12 +754,14 @@ def _apply_toolkit_integration(
         except Exception as e:
             logger.warning("DisplayResolver failed: %s", e)
 
-    try:
-        writer = RegistryWriter()
-        writer.write(scanned, registry, allowed_prefixes=allowed_prefixes)
-        logger.info("RegistryWriter: registered %d toolkit-sourced module(s)", len(scanned))
-    except Exception as e:
-        logger.warning("RegistryWriter failed: %s", e)
+    results = RegistryWriter().write(scanned, registry, allowed_prefixes=allowed_prefixes)
+    failures = [result for result in results if not result.verified]
+    if failures:
+        details = "\n".join(
+            f"  {result.module_id} — {result.verification_error or 'Registration failed'}" for result in failures
+        )
+        raise RuntimeError(f"Toolkit could not register the following modules\n{details}")
+    logger.info("RegistryWriter: registered %d toolkit-sourced module(s)", len(results))
 
 
 # ---------------------------------------------------------------------------
