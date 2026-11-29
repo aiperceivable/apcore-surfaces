@@ -6,6 +6,7 @@ on:
     paths: &python-paths
       - '*/python/**'
       - '*/conformance/**'
+      - 'mcp/examples/management-reference/**'
       - '.github/workflows/python.yml'
   pull_request:
     paths: *python-paths
@@ -73,6 +74,21 @@ jobs:
           PY
       - run: ruff check src/ tests/
       - run: python -m pytest
+      - name: Verify the MCP management reference with both SDK versions
+        if: matrix.component == 'mcp'
+        working-directory: .
+        shell: bash
+        run: |
+          example=mcp/examples/management-reference
+          reference="$RUNNER_TEMP/mcp-management-reference"
+          legacy="$RUNNER_TEMP/mcp-management-legacy"
+          python -m venv "$reference"
+          python -m venv "$legacy"
+          "$reference/bin/python" -m pip install -r "$example/requirements-test.txt" "$RUNNER_TEMP"/core-wheel/apcore-*.whl
+          "$reference/bin/python" -m pip check
+          "$reference/bin/python" -m pytest -q "$example"
+          "$legacy/bin/python" -m pip install 'mcp==1.30.0'
+          "$legacy/bin/python" "$example/legacy_smoke.py" "$reference/bin/python"
 
   package:
     name: Python distribution (${{ matrix.component }})

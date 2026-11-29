@@ -271,16 +271,17 @@ deployment choice.
 |---|---|---|
 | `system.health.summary` | resource | `apcore://system.health.summary` |
 | `system.health.module` | resource template | `apcore://system.health.module/{module_id}` |
-| `system.usage.summary` | resource | `apcore://system.usage.summary{?period}` |
+| `system.usage.summary` | resource | `apcore://system.usage.summary` |
 | `system.usage.module` | resource template | `apcore://system.usage.module/{module_id}{?period}` |
 | `system.manifest.full` | resource | `apcore://system.manifest.full` |
 | `system.manifest.module` | resource template | `apcore://system.manifest.module/{module_id}` |
+| `system.manifest.search` | read-only tool | `system.manifest.search` |
 | `system.control.update_config` | tool | `system.control.update_config` |
 | `system.control.reload_module` | tool | `system.control.reload_module` |
 | `system.control.toggle_feature` | tool | `system.control.toggle_feature` |
 
-The three `system.control.*` modules have side effects — that is what a tool is — and stay tools with
-the approval bridge wired on the tool-call path exactly as before. The six read-only modules are
+The three `system.control.*` tools use the approval bridge on the tool-call path.
+`system.manifest.search` is a read-only tool that accepts search criteria. The six resource modules are
 excluded from `build_tools()`'s output and are instead served by the resource-handler registration step
 (below), whichever `module_id` prefix filter or resource-handler-only variant of that step the SDK
 exposes.
@@ -296,7 +297,7 @@ uses for tool calls.
 This classification is also the reachability signal the
 [System Management Extension](./system-management-extension.md) (`com.aiperceivable/management`,
 aiperceivable/apcore-mcp#16 Phase A) advertises in `capabilities.extensions` — see that document for
-the negotiation shape. Declaring or omitting that extension has no effect on whether any of the nine
+the negotiation shape. Declaring or omitting that extension has no effect on whether any of the ten
 modules above are reachable; see its Design Constraint section.
 
 ### Unprotected control surface warning
