@@ -17,7 +17,9 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 from a2a.server.context import ServerCallContext
 from a2a.server.request_handlers import DefaultRequestHandler
-from a2a.server.routes import create_agent_card_routes, create_jsonrpc_routes, create_rest_routes
+from a2a.server.request_handlers.response_helpers import build_error_response
+from a2a.server.routes import create_agent_card_routes, create_rest_routes
+from a2a.server.routes.jsonrpc_dispatcher import JsonRpcDispatcher
 from a2a.server.tasks.inmemory_push_notification_config_store import (
     InMemoryPushNotificationConfigStore,
 )
@@ -34,15 +36,15 @@ from a2a.types import (
     TaskState,
     TaskStatusUpdateEvent,
 )
-from a2a.utils.constants import DEFAULT_LIST_TASKS_PAGE_SIZE
-from a2a.utils.errors import InvalidParamsError, TaskNotCancelableError, TaskNotFoundError
+from a2a.utils.constants import DEFAULT_LIST_TASKS_PAGE_SIZE, PROTOCOL_VERSION_0_3, VERSION_HEADER
+from a2a.utils.errors import InvalidParamsError, TaskNotCancelableError, TaskNotFoundError, VersionNotSupportedError
 from apcore.error_formatter import ErrorFormatterRegistry
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from apcore_a2a._config import register_a2a_namespace
@@ -423,6 +425,37 @@ def _warn_on_unprotected_control_surface(executor: Any) -> None:
         )
 
 
+def _jsonrpc_route(
+    handler: DefaultRequestHandler, context_builder: AuthIdentityServerCallContextBuilder, card: AgentCard
+) -> Route:
+    dispatcher = JsonRpcDispatcher(
+        request_handler=handler, context_builder=context_builder, enable_v0_3_compat=True
+    )
+    supported = {
+        interface.protocol_version for interface in card.supported_interfaces if interface.protocol_binding == "JSONRPC"
+    }
+    supported.add(PROTOCOL_VERSION_0_3)
+
+    async def dispatch(request: Request) -> Response:
+        version = request.headers.get(VERSION_HEADER)
+        if not version or version in supported:
+            return await dispatcher.handle_requests(request)
+
+        # The SDK dispatches legacy method names before it validates the
+        # version, then maps their version exception to an internal error.
+        try:
+            body = await request.json()
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return await dispatcher.handle_requests(request)
+        request_id = body.get("id") if isinstance(body, dict) else None
+        if type(request_id) not in (str, int):
+            request_id = None
+        error = VersionNotSupportedError(message="The requested A2A protocol version is not supported")
+        return JSONResponse(build_error_response(request_id, error))
+
+    return Route("/", dispatch, methods=["POST"])
+
+
 class A2AServerFactory:
     def __init__(self) -> None:
         self._schema_converter = SchemaConverter()
@@ -745,17 +778,11 @@ class A2AServerFactory:
         # bucket and ListTasks returns every caller's tasks.
         context_builder = AuthIdentityServerCallContextBuilder()
         rest_routes = create_rest_routes(request_handler=handler, context_builder=context_builder)
-        # enable_v0_3_compat: support legacy 0.3.x method names (message/send, tasks/get, etc.)
-        jsonrpc_routes = create_jsonrpc_routes(
-            request_handler=handler,
-            rpc_url="/",
-            context_builder=context_builder,
-            enable_v0_3_compat=True,
-        )
+        jsonrpc_route = _jsonrpc_route(handler, context_builder, agent_card)
 
         # custom_routes first: REST routes include Mount /{tenant} which catches all paths
         # including /explorer, /health etc. if placed before them.
-        all_routes = custom_routes + agent_card_routes + agent_card_routes_legacy + list(rest_routes) + jsonrpc_routes
+        all_routes = custom_routes + agent_card_routes + agent_card_routes_legacy + list(rest_routes) + [jsonrpc_route]
 
         app = Starlette(routes=all_routes, middleware=middleware)
 

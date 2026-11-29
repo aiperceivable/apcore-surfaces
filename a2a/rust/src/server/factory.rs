@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use axum::{
     extract::State,
-    http::StatusCode,
+    http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
@@ -24,6 +24,7 @@ use crate::server::handlers::{
     self, explorer_card as explorer_card_handler, explorer_html, jsonrpc_handler, AppState,
     AuthIdentity, FilteredCard,
 };
+use crate::server::wire::{WireVersion, VERSION_HEADER, VERSION_NOT_SUPPORTED};
 use crate::storage::{InMemoryPushConfigStore, InMemoryTaskStore, PushConfigStore, TaskStore};
 
 /// Everything [`A2AServerFactory::create`] needs to build a server.
@@ -155,7 +156,7 @@ impl A2AServerFactory {
             extended_agent_card: auth.is_some(),
         };
 
-        let agent_card = self.agent_card_builder.build(
+        let mut agent_card = self.agent_card_builder.build(
             registry,
             &name,
             &description,
@@ -279,6 +280,8 @@ impl A2AServerFactory {
             router = router.layer(AuthMiddlewareLayer::new(authenticator, exempt));
         }
 
+        // The public factory API also describes the 1.0 binding.
+        agent_card.capabilities.streaming = false;
         (router, agent_card)
     }
 }
@@ -287,8 +290,25 @@ async fn health() -> Json<Value> {
     Json(json!({ "status": "healthy" }))
 }
 
-async fn serve_card(State(state): State<AppState>) -> Json<Value> {
-    handlers::public_agent_card(State(state)).await
+async fn serve_card(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    card_response(&headers, || Some(state.agent_card.as_ref().clone()))
+}
+
+fn card_response(headers: &HeaderMap, card: impl FnOnce() -> Option<Value>) -> Response {
+    let result = match WireVersion::negotiate(headers, WireVersion::V1) {
+        Ok(version) => match card() {
+            Some(card) => Json(version.project_card(card)).into_response(),
+            None => (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "error": "Extended agent card is not configured" })),
+            ).into_response(),
+        },
+        Err(()) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": { "code": VERSION_NOT_SUPPORTED, "message": "Version not supported" } })),
+        ).into_response(),
+    };
+    ([(header::VARY, VERSION_HEADER)], result).into_response()
 }
 
 /// `GET /agent/authenticatedExtendedCard` (srs FR-AGC-004).
@@ -298,15 +318,11 @@ async fn serve_card(State(state): State<AppState>) -> Json<Value> {
 async fn serve_extended_card(
     State(state): State<AppState>,
     AuthIdentity(identity): AuthIdentity,
+    headers: HeaderMap,
 ) -> Response {
-    match handlers::extended_agent_card(&state, identity.as_ref()) {
-        Some(card) => Json(card).into_response(),
-        None => (
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": "Extended agent card is not configured" })),
-        )
-            .into_response(),
-    }
+    card_response(&headers, || {
+        handlers::extended_agent_card(&state, identity.as_ref())
+    })
 }
 
 /// Register the `apcore-a2a` config namespace. Idempotent, and shared with the

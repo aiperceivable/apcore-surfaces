@@ -143,11 +143,7 @@ async function submit(app: Express, who: string, messageId: string, skillId = "e
 }
 
 async function listTaskIds(app: Express, who: string): Promise<string[]> {
-  // An explicit status is required: a2a-js decodes an absent `status` as the
-  // proto default TASK_STATE_UNSPECIFIED (0) and then filters on it, so an
-  // unfiltered ListTasks returns nothing. That is upstream behaviour and
-  // orthogonal to scoping.
-  const body = await rpc(app, who, "ListTasks", { status: "TASK_STATE_COMPLETED" });
+  const body = await rpc(app, who, "ListTasks", {});
   expect(body.error, JSON.stringify(body)).toBeUndefined();
   const tasks = (body.result as { tasks?: { id: string }[] }).tasks ?? [];
   return tasks.map((t) => t.id).sort();
@@ -380,4 +376,40 @@ describe("task scoping", () => {
       expect((other.result as { id: string }).id).toBe(taskId);
     });
   });
+});
+
+
+
+it("paginates unfiltered and filtered results using live JSON-RPC with caller isolation", async () => {
+  const app = makeApp(bearerIsPrincipal);
+  const card = await request(await serverFor(app)).get("/.well-known/agent-card.json");
+  expect(card.body.capabilities).toMatchObject({ streaming: true, pushNotifications: true, extendedAgentCard: true });
+  const extended = await rpc(app, ALICE, "GetExtendedAgentCard", {});
+  expect(extended.result?.name).toBe(card.body.name);
+  const firstAlice = await submit(app, ALICE, "page-alice-first");
+  const secondAlice = await submit(app, ALICE, "page-alice-second");
+  const bobTask = await submit(app, BOB, "page-bob");
+
+  type Page = { tasks: { id: string; contextId: string }[]; totalSize: number; pageSize: number; nextPageToken: string };
+  for (const filter of [{}, { status: "TASK_STATE_COMPLETED" }]) {
+    const params = { pageSize: 1, ...filter };
+    const first = await rpc(app, ALICE, "ListTasks", params);
+    expect(first.error).toBeUndefined();
+    const page = first.result as Page;
+    expect(page.totalSize).toBe(2);
+    expect(page.pageSize).toBe(1);
+    expect(page.tasks).toHaveLength(1);
+    expect(page.nextPageToken).toBeTruthy();
+
+    const next = await rpc(app, ALICE, "ListTasks", { ...params, pageToken: page.nextPageToken });
+    const final = next.result as Page;
+    expect(final.totalSize).toBe(2);
+    expect(final.nextPageToken).toBe("");
+    expect([...page.tasks, ...final.tasks].map(t => t.id).sort()).toEqual([firstAlice, secondAlice].sort());
+    expect(page.tasks[0].id).not.toBe(bobTask);
+
+    const byContext = await rpc(app, ALICE, "ListTasks", { contextId: page.tasks[0].contextId, ...filter });
+    expect(byContext.result).toMatchObject({ pageSize: 50, totalSize: 1, nextPageToken: "" });
+    expect((byContext.result as Page).tasks.map(t => t.id)).toEqual([page.tasks[0].id]);
+  }
 });

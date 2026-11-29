@@ -30,6 +30,10 @@ use uuid::Uuid;
 
 use crate::adapters::errors::{carries_caller_detail, sanitize_message, ErrorMapper};
 use crate::server::executor::ApCoreAgentExecutor;
+use crate::server::wire::{
+    self, ListOptions, RpcFailure, WireVersion, INVALID_PARAMS as CODE_INVALID_PARAMS,
+    PUSH_NOT_SUPPORTED, UNSUPPORTED_OPERATION, VERSION_NOT_SUPPORTED,
+};
 use crate::storage::{CallContext, ListParams, OwnerId, PushConfigStore, StoreError, TaskStore};
 use crate::types::{
     Artifact, Message, StreamEvent, Task, TaskArtifactUpdateEvent, TaskState, TaskStatus,
@@ -84,7 +88,7 @@ pub async fn explorer_html() -> Html<&'static str> {
 /// Already filtered for the anonymous principal at build time, so this is a
 /// memory read — no `ACL::check`, no audit write, no per-caller cache lookup.
 pub async fn public_agent_card(State(state): State<AppState>) -> Json<Value> {
-    Json(state.agent_card.as_ref().clone())
+    Json(WireVersion::V1.project_card(state.agent_card.as_ref().clone()))
 }
 
 /// Serve the extended Agent Card for the authenticated caller (srs FR-AGC-004).
@@ -412,7 +416,6 @@ fn sse_event(id: &Value, event: &StreamEvent) -> Event {
 const CODE_PARSE_ERROR: i32 = -32700;
 const CODE_INVALID_REQUEST: i32 = -32600;
 const CODE_METHOD_NOT_FOUND: i32 = -32601;
-const CODE_INVALID_PARAMS: i32 = -32602;
 const CODE_TASK_NOT_FOUND: i32 = -32001;
 const CODE_TASK_NOT_CANCELABLE: i32 = -32002;
 const CODE_INTERNAL_ERROR: i32 = -32603;
@@ -594,57 +597,80 @@ pub async fn jsonrpc_handler(
     }
 
     let id = req.get("id").cloned().unwrap_or(Value::Null);
+    let Ok(version) = WireVersion::negotiate(&headers, WireVersion::Legacy) else {
+        return Json(rpc_error(
+            &id,
+            VERSION_NOT_SUPPORTED,
+            "Version not supported",
+        ))
+        .into_response();
+    };
     let method = req.get("method").and_then(Value::as_str).unwrap_or("");
-    let params = req.get("params").cloned().unwrap_or(Value::Null);
+    let params = req.get("params").unwrap_or(&Value::Null);
     let ctx = CallContext::from_identity(identity.as_ref());
 
-    match method {
-        "message/send" => match handle_send(&state, identity, &ctx, &params).await {
-            Ok(task) => Json(rpc_result(&id, task)).into_response(),
-            Err((code, msg)) => Json(rpc_error(&id, code, &msg)).into_response(),
-        },
-        "message/stream" => handle_stream(&state, identity, &ctx, &params, id).await,
-        "tasks/get" => match handle_get(&state, &ctx, &params).await {
-            Ok(task) => Json(rpc_result(&id, task)).into_response(),
-            Err((code, msg)) => Json(rpc_error(&id, code, &msg)).into_response(),
-        },
-        "tasks/cancel" => match handle_cancel(&state, &ctx, &params).await {
-            Ok(task) => Json(rpc_result(&id, task)).into_response(),
-            Err((code, msg)) => Json(rpc_error(&id, code, &msg)).into_response(),
-        },
-        "ListTasks" => match handle_list(&state, &ctx).await {
-            Ok(tasks) => Json(rpc_result(&id, json!({ "tasks": tasks }))).into_response(),
-            Err((code, msg)) => Json(rpc_error(&id, code, &msg)).into_response(),
-        },
-        // srs FR-AGC-004 / FR-AGC-006. Previously this crate advertised
-        // `capabilities.extendedAgentCard` and dispatched nothing, so a client
-        // that read the flag and called the method — which A2A §3.2.x entitles
-        // it to do — got method-not-found.
-        "GetExtendedAgentCard" => match extended_agent_card(&state, identity.as_ref()) {
-            Some(card) => Json(rpc_result(&id, card)).into_response(),
-            None => Json(rpc_error(
-                &id,
-                CODE_EXTENDED_CARD_NOT_CONFIGURED,
-                "Extended agent card is not configured",
-            ))
-            .into_response(),
-        },
-        "tasks/pushNotificationConfig/set" => match handle_push_set(&state, &ctx, &params).await {
-            Ok(v) => Json(rpc_result(&id, v)).into_response(),
-            Err((code, msg)) => Json(rpc_error(&id, code, &msg)).into_response(),
-        },
-        "tasks/pushNotificationConfig/get" => match handle_push_get(&state, &ctx, &params).await {
-            Ok(v) => Json(rpc_result(&id, v)).into_response(),
-            Err((code, msg)) => Json(rpc_error(&id, code, &msg)).into_response(),
-        },
-        "tasks/pushNotificationConfig/delete" => {
-            match handle_push_delete(&state, &ctx, &params).await {
-                Ok(v) => Json(rpc_result(&id, v)).into_response(),
-                Err((code, msg)) => Json(rpc_error(&id, code, &msg)).into_response(),
-            }
+    use WireVersion::{Legacy, V1};
+    let result = match (version, method) {
+        (Legacy, "message/send") | (V1, "SendMessage") => {
+            dispatch_send(&state, identity, &ctx, params, version).await
         }
-        _ => Json(rpc_error(&id, CODE_METHOD_NOT_FOUND, "Method not found")).into_response(),
-    }
+        (Legacy, "message/stream") => {
+            return handle_stream(&state, identity, &ctx, params, id).await
+        }
+        (Legacy, "tasks/get") | (V1, "GetTask") => {
+            dispatch_get(&state, &ctx, params, version).await
+        }
+        (Legacy, "tasks/cancel") | (V1, "CancelTask") => handle_cancel(&state, &ctx, params).await,
+        (_, "ListTasks") => match version {
+            Legacy => handle_list(&state, &ctx)
+                .await
+                .map(|tasks| json!({ "tasks": tasks })),
+            V1 => match ListOptions::parse(params) {
+                Ok(options) => handle_list(&state, &ctx)
+                    .await
+                    .and_then(|tasks| options.project(tasks)),
+                Err(error) => Err(error),
+            },
+        },
+        (_, "GetExtendedAgentCard") => match extended_agent_card(&state, identity.as_ref()) {
+            Some(card) if version == V1 => Ok(version.project_card(card)),
+            Some(card) => Ok(card),
+            None => Err((
+                if version == V1 {
+                    UNSUPPORTED_OPERATION
+                } else {
+                    CODE_EXTENDED_CARD_NOT_CONFIGURED
+                },
+                "Extended agent card is not configured".to_string(),
+            )),
+        },
+        (Legacy, "tasks/pushNotificationConfig/set") => handle_push_set(&state, &ctx, params).await,
+        (Legacy, "tasks/pushNotificationConfig/get") => handle_push_get(&state, &ctx, params).await,
+        (Legacy, "tasks/pushNotificationConfig/delete") => {
+            handle_push_delete(&state, &ctx, params).await
+        }
+        (V1, "SendStreamingMessage" | "SubscribeToTask") => Err((
+            UNSUPPORTED_OPERATION,
+            "Streaming is not supported".to_string(),
+        )),
+        (
+            V1,
+            "CreateTaskPushNotificationConfig"
+            | "GetTaskPushNotificationConfig"
+            | "ListTaskPushNotificationConfigs"
+            | "DeleteTaskPushNotificationConfig",
+        ) => Err((
+            PUSH_NOT_SUPPORTED,
+            "Push notification is not supported".to_string(),
+        )),
+        _ => Err((CODE_METHOD_NOT_FOUND, "Method not found".to_string())),
+    };
+
+    Json(match result {
+        Ok(value) => rpc_result(&id, value),
+        Err((code, message)) => rpc_error(&id, code, &message),
+    })
+    .into_response()
 }
 
 /// Outcome of a failed request parse.
@@ -817,12 +843,58 @@ fn submitted_task(task_id: &str, context_id: &str) -> Task {
 }
 
 /// `message/send` — run to completion, return the final Task.
+async fn dispatch_send(
+    state: &AppState,
+    identity: Option<Identity>,
+    ctx: &CallContext,
+    params: &Value,
+    version: WireVersion,
+) -> Result<Value, RpcFailure> {
+    if version == WireVersion::Legacy {
+        return handle_send(state, identity, ctx, params, false).await;
+    }
+
+    let options = wire::send_options(params)?;
+    if let Some(task_id) = params["message"]["taskId"]
+        .as_str()
+        .filter(|id| !id.is_empty())
+    {
+        if read_task(state, task_id, ctx).await?.is_none() {
+            return Err((CODE_TASK_NOT_FOUND, "Task not found".to_string()));
+        }
+        return Err((
+            UNSUPPORTED_OPERATION,
+            "Task continuation is not supported".to_string(),
+        ));
+    }
+    let mut task = handle_send(state, identity, ctx, params, options.return_immediately).await?;
+    wire::project_history(&mut task, options.history_length);
+    Ok(json!({ "task": task }))
+}
+
+async fn dispatch_get(
+    state: &AppState,
+    ctx: &CallContext,
+    params: &Value,
+    version: WireVersion,
+) -> Result<Value, RpcFailure> {
+    let history = if version == WireVersion::V1 {
+        wire::get_history_length(params)?
+    } else {
+        None
+    };
+    let mut task = handle_get(state, ctx, params).await?;
+    wire::project_history(&mut task, history);
+    Ok(task)
+}
+
 async fn handle_send(
     state: &AppState,
     identity: Option<Identity>,
     ctx: &CallContext,
     params: &Value,
-) -> Result<Value, (i32, String)> {
+    return_immediately: bool,
+) -> Result<Value, RpcFailure> {
     let (skill_id, task_id, context_id, inputs) = match parse_request(state, params) {
         Ok(v) => v,
         Err(ParseFailure::Rpc(code, msg)) => return Err((code, msg)),
@@ -846,62 +918,97 @@ async fn handle_send(
         .await;
     }
 
-    let mut task = submitted_task(&task_id, &context_id);
+    let task = submitted_task(&task_id, &context_id);
+    let submitted = serde_json::to_value(&task).unwrap();
 
     let running = state.running_tasks.register(&task_id, ctx);
-    let execution = &running.execution;
 
-    save_task(
-        state,
-        &task_id,
-        serde_json::to_value(&task).unwrap(),
-        ctx,
-        Some(&skill_id),
-    )
-    .await?;
+    save_task(state, &task_id, submitted.clone(), ctx, Some(&skill_id)).await?;
 
-    let result = state
-        .executor
-        .call(&skill_id, inputs, identity, execution.token.clone())
+    let submission = SubmittedSend {
+        task,
+        running,
+        skill_id,
+        inputs,
+    };
+    if return_immediately {
+        let state = state.clone();
+        let ctx = ctx.clone();
+        tokio::spawn(async move {
+            // Store failures are logged by the common save/read path.
+            let _ = submission.complete(&state, identity, &ctx).await;
+        });
+        Ok(submitted)
+    } else {
+        submission.complete(state, identity, ctx).await
+    }
+}
+
+struct SubmittedSend {
+    task: Task,
+    running: RunningTask,
+    skill_id: String,
+    inputs: Value,
+}
+
+impl SubmittedSend {
+    async fn complete(
+        self,
+        state: &AppState,
+        identity: Option<Identity>,
+        ctx: &CallContext,
+    ) -> Result<Value, RpcFailure> {
+        let SubmittedSend {
+            mut task,
+            running,
+            skill_id,
+            inputs,
+        } = self;
+        let task_id = &task.id;
+        let execution = &running.execution;
+        let result = state
+            .executor
+            .call(&skill_id, inputs, identity, execution.token.clone())
+            .await;
+
+        let terminal = execution.terminal.lock().await;
+        if execution.canceled_status().is_some() {
+            return read_task(state, task_id, ctx)
+                .await?
+                .ok_or((CODE_TASK_NOT_FOUND, "Task not found".to_string()));
+        }
+
+        match result {
+            Ok(output) => {
+                let artifact = state
+                    .executor
+                    .part_converter()
+                    .output_to_parts(&output, task_id);
+                task.artifacts = vec![artifact];
+                task.status = TaskStatus::new(TaskState::Completed);
+            }
+            Err(err) => {
+                task.status = error_to_status(&err, state.executor.disclose_refusal_reason());
+            }
+        }
+        let task_json = serde_json::to_value(&task).unwrap();
+        save_task(state, task_id, task_json.clone(), ctx, Some(&skill_id)).await?;
+        drop(terminal);
+
+        // Deliver the terminal status to any registered webhook.
+        notify_push(
+            state,
+            task_id,
+            ctx,
+            &StreamEvent::StatusUpdate(TaskStatusUpdateEvent {
+                task_id: task_id.clone(),
+                context_id: task.context_id.clone(),
+                status: task.status.clone(),
+            }),
+        )
         .await;
-
-    let terminal = execution.terminal.lock().await;
-    if execution.canceled_status().is_some() {
-        return read_task(state, &task_id, ctx)
-            .await?
-            .ok_or((CODE_TASK_NOT_FOUND, "Task not found".to_string()));
+        Ok(task_json)
     }
-
-    match result {
-        Ok(output) => {
-            let artifact = state
-                .executor
-                .part_converter()
-                .output_to_parts(&output, &task_id);
-            task.artifacts = vec![artifact];
-            task.status = TaskStatus::new(TaskState::Completed);
-        }
-        Err(err) => {
-            task.status = error_to_status(&err, state.executor.disclose_refusal_reason());
-        }
-    }
-    let task_json = serde_json::to_value(&task).unwrap();
-    save_task(state, &task_id, task_json.clone(), ctx, Some(&skill_id)).await?;
-    drop(terminal);
-
-    // Deliver the terminal status to any registered webhook.
-    notify_push(
-        state,
-        &task_id,
-        ctx,
-        &StreamEvent::StatusUpdate(TaskStatusUpdateEvent {
-            task_id: task_id.clone(),
-            context_id: context_id.clone(),
-            status: task.status.clone(),
-        }),
-    )
-    .await;
-    Ok(task_json)
 }
 
 /// `message/stream` — SSE stream of A2A 1.0 events.
