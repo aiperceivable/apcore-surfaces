@@ -62,6 +62,31 @@ async function invoke(args: string[], inputSchema = fixture.schema, generic = fa
 }
 
 describe("structured generated flags", () => {
+  it("keeps a schema maxInputBytes flag independent from the built-in limit", async () => {
+    const schema = {
+      type: "object",
+      properties: { maxInputBytes: { type: "string" } },
+      required: ["maxInputBytes"],
+    };
+    const named = await invoke(["--maxInputBytes", "normal-text", "--max-input-bytes", "99"], schema);
+    expect(named.inputs).toEqual([{ maxInputBytes: "normal-text" }]);
+    expect((await invoke(["--max-input-bytes", "99"], schema)).inputs).toEqual([]);
+  });
+
+  it.each([
+    ["integer", "10.5"],
+    ["integer", "19x"],
+    ["number", "19x"],
+    ["number", "1e1000"],
+  ])("rejects a positional %s that cannot be parsed in full (%s)", async (type, value) => {
+    const schema = {
+      type: "object",
+      properties: { count: { type, "x-cli-positional": 1 } },
+      required: ["count"],
+    };
+    await expect(invoke([value], schema)).rejects.toMatchObject({ code: "commander.invalidArgument" });
+  });
+
   it.each(fixture.test_cases)("$id", async ({ args, expected }) => {
     const result = await invoke(args);
     expect(result.exitCode).toBe(expected.exit_code);

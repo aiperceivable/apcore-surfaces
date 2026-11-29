@@ -1169,6 +1169,10 @@ export function buildModuleCommand(
   const largeInputOpt = new Option("--large-input", "Disable the byte limit for stdin and JSON files.").default(false);
   const maxInputBytesOpt = new Option("--max-input-bytes <bytes>", "Maximum bytes per stdin or JSON file input (default 10 MiB).")
     .argParser(parseMaxInputBytes);
+  // Commander normally maps this to maxInputBytes, which can also be a
+  // module's schema option. Schema attribute names cannot contain hyphens.
+  const maxInputBytesKey = "--max-input-bytes";
+  maxInputBytesOpt.attributeName = () => maxInputBytesKey;
   const formatOpt = new Option("--format <format>", "Output format: json, table, csv, yaml, jsonl.")
     .choices(["json", "table", "csv", "yaml", "jsonl"]);
   const fieldsOpt = new Option("--fields <fields>", "Comma-separated dot-paths to select from the result (e.g., 'status,data.count').");
@@ -1287,7 +1291,7 @@ export function buildModuleCommand(
     const stdinFlag = options.input as string | undefined;
     const autoApprove = options.yes as boolean;
     const largeInput = options.largeInput as boolean;
-    const maxInputBytes = options.maxInputBytes as string | undefined;
+    const maxInputBytes = options[maxInputBytesKey] as string | undefined;
     const outputFormat = options.format as string | undefined;
     const outputFields = options.fields as string | undefined;
     const sandboxEnabled = options.sandbox as boolean;

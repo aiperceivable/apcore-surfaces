@@ -5,7 +5,7 @@ mod common;
 
 use std::collections::HashMap;
 
-use apcore_cli::schema_parser::{reconvert_enum_values, schema_to_clap_args};
+use apcore_cli::schema_parser::{reconvert_enum_values, schema_to_clap_args, SchemaParserError};
 use serde_json::{json, Value};
 
 fn find_arg<'a>(args: &'a [clap::Arg], long: &str) -> Option<&'a clap::Arg> {
@@ -26,6 +26,17 @@ fn test_schema_to_clap_args_empty_schema() {
     assert!(result.args.is_empty(), "empty schema must produce no args");
     assert!(result.bool_pairs.is_empty());
     assert!(result.enum_maps.is_empty());
+}
+
+#[test]
+fn test_schema_parser_error_is_exhaustive() {
+    let schema = json!({"properties": {"input": {"type": "string"}}});
+    let error = schema_to_clap_args(&schema, None).unwrap_err();
+    let name = match error {
+        SchemaParserError::ReservedPropertyName { name } => name,
+        SchemaParserError::FlagCollision { flag_name, .. } => flag_name,
+    };
+    assert_eq!(name, "input");
 }
 
 #[test]

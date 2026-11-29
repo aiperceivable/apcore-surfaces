@@ -225,6 +225,25 @@ fn test_e2e_input_byte_limit_precedence() {
 }
 
 #[test]
+fn test_e2e_inline_json_is_available_with_a_smaller_file_limit() {
+    for command in [&["math.add"][..], &["apcli", "exec", "math.add"][..]] {
+        let args: Vec<_> = ["--extensions-dir", "./examples/extensions"]
+            .into_iter()
+            .chain(command.iter().copied())
+            .chain(["--max-input-bytes", "1", "--input", r#"{"a":1,"b":2}"#])
+            .collect();
+        let out = run_apcore(&args);
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{command:?}: {}",
+            String::from_utf8_lossy(&out.stderr),
+        );
+        assert!(String::from_utf8_lossy(&out.stdout).contains("\"sum\""));
+    }
+}
+
+#[test]
 fn test_e2e_unknown_module_exits_44() {
     let out = run_apcore(&[
         "--extensions-dir",
@@ -453,6 +472,47 @@ fn script_extensions_dir(script: &str, output_schema: serde_json::Value) -> temp
         std::fs::set_permissions(&script_path, perms).expect("chmod +x run.sh");
     }
     tmp
+}
+
+#[test]
+fn test_e2e_invalid_positional_metadata_only_blocks_the_generated_command() {
+    let tmp = script_extensions_dir(
+        "#!/bin/sh\nprintf '{}'",
+        serde_json::json!({"type": "object"}),
+    );
+    let manifest_path = tmp.path().join("test/script/module.json");
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
+    manifest["input_schema"]["properties"]["message"]["x-cli-positional"] = serde_json::json!(2);
+    std::fs::write(&manifest_path, manifest.to_string()).unwrap();
+    let extensions = tmp.path().to_str().unwrap();
+
+    let generated = run_apcore(&["--extensions-dir", extensions, "test.script", "--help"]);
+    assert_eq!(
+        generated.status.code(),
+        Some(apcore_cli::EXIT_SCHEMA_CIRCULAR_REF)
+    );
+    assert!(
+        String::from_utf8_lossy(&generated.stderr)
+            .contains("x-cli-positional indices must be consecutive starting at 1."),
+        "{}",
+        String::from_utf8_lossy(&generated.stderr)
+    );
+    let generic = run_apcore(&[
+        "--extensions-dir",
+        extensions,
+        "apcli",
+        "exec",
+        "test.script",
+        "--input",
+        r#"{"message":"hello"}"#,
+    ]);
+    assert_eq!(
+        generic.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&generic.stderr)
+    );
 }
 
 #[test]

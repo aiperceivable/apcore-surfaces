@@ -1,3 +1,4 @@
+import * as childProcess from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +9,8 @@ import { createCli } from "../src/main.js";
 import { AuthProvider } from "../src/security/auth.js";
 import { _setKeytarForTesting } from "../src/security/config-encryptor.js";
 import { createDeviceAuthClient } from "../src/security/device-login.js";
+
+vi.mock("node:child_process", { spy: true });
 
 describe("device login", () => {
   let dir: string;
@@ -45,7 +48,7 @@ describe("device login", () => {
     obtainedAt: 0,
   });
 
-  it("prints the verification address and code on stderr without printing tokens", async () => {
+  it.each([true, false])("prints verification instructions without printing tokens (manual=%s)", async (manual) => {
     const settings = new ConfigResolver(undefined, configPath).resolveObject("auth.device");
     const resolveObject = ConfigResolver.prototype.resolveObject;
     vi.spyOn(ConfigResolver.prototype, "resolveObject").mockImplementation(function (this: ConfigResolver, key) {
@@ -61,13 +64,25 @@ describe("device login", () => {
       });
       return tokens;
     });
+    const browser = { once: vi.fn(), unref: vi.fn() };
+    const launch = vi.spyOn(childProcess, "spawn").mockReturnValue(browser as unknown as childProcess.ChildProcess);
     const cli = await createCli();
-    await cli.parseAsync(["apcli", "login", "--no-browser"], { from: "user" });
+    await cli.parseAsync(["apcli", "login", ...(manual ? ["--no-browser"] : [])], { from: "user" });
     const output = stderr.mock.calls.map(([chunk]) => String(chunk)).join("");
     expect(output).toContain("https://auth.example.test/verify");
     expect(output).toContain("TEST-CODE");
     expect(output).not.toContain("test-access-secret");
     expect(output).not.toContain("test-refresh-secret");
+    if (manual) {
+      expect(launch).not.toHaveBeenCalled();
+    } else {
+      expect(launch).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.arrayContaining(["https://auth.example.test/verify"]),
+        { detached: true, stdio: "ignore" },
+      );
+      expect(browser.unref).toHaveBeenCalledOnce();
+    }
   });
 
   it("uses the device client's validated token for requests", async () => {

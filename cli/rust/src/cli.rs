@@ -479,6 +479,42 @@ pub fn build_module_command_with_limit(
     module_def: &apcore::registry::registry::ModuleDescriptor,
     help_text_max_length: usize,
 ) -> Result<clap::Command, CliError> {
+    let generated = build_module_command_parts(module_def, help_text_max_length)?;
+    // The embeddable builder retains a flag-only command when a positional
+    // declaration is malformed. The standalone CLI reports that configuration error.
+    Ok(generated
+        .command
+        .args(generated.positionals.unwrap_or_default()))
+}
+
+/// Build the standalone generated command and report positional configuration errors.
+#[doc(hidden)]
+pub fn build_standalone_module_command(
+    module_def: &apcore::registry::registry::ModuleDescriptor,
+) -> Result<clap::Command, (i32, String)> {
+    let generated = build_module_command_parts(module_def, crate::schema_parser::HELP_TEXT_MAX_LEN)
+        .map_err(|error| (error.exit_code(), error.to_string()))?;
+    let positionals = generated.positionals.map_err(|message| {
+        (
+            crate::EXIT_SCHEMA_CIRCULAR_REF,
+            format!(
+                "schema parse error for module '{}': {message}",
+                module_def.module_id
+            ),
+        )
+    })?;
+    Ok(generated.command.args(positionals))
+}
+
+struct GeneratedModuleCommand {
+    command: clap::Command,
+    positionals: Result<Vec<clap::Arg>, String>,
+}
+
+fn build_module_command_parts(
+    module_def: &apcore::registry::registry::ModuleDescriptor,
+    help_text_max_length: usize,
+) -> Result<GeneratedModuleCommand, CliError> {
     let module_id = &module_def.module_id;
 
     // Guard: reject reserved command names immediately (FE-13 §4.10).
@@ -544,14 +580,14 @@ pub fn build_module_command_with_limit(
     }
     let footer = footer_parts.join("\n");
 
-    let mut cmd = add_dispatch_flags(clap::Command::new(module_id.clone()).after_help(footer));
-
-    // Attach schema-derived args.
-    for arg in schema_args.args {
-        cmd = cmd.arg(arg);
-    }
-
-    Ok(cmd)
+    let positionals =
+        crate::schema_parser::generate_positional_args(&resolved_schema, &schema_args.args);
+    let command = add_dispatch_flags(clap::Command::new(module_id.clone()).after_help(footer))
+        .args(schema_args.args);
+    Ok(GeneratedModuleCommand {
+        command,
+        positionals,
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -1256,7 +1292,7 @@ fn extract_cli_kwargs(
         }
     }
 
-    for positional in positional_properties(schema).map_err(|error| error.to_string())? {
+    for positional in positional_properties(schema).unwrap_or_default() {
         let explicit = read_scalar_arg(matches, &positional.id);
         if explicit.is_some()
             && matches.value_source(positional.name) == Some(clap::parser::ValueSource::CommandLine)
@@ -1723,7 +1759,7 @@ async fn run_module_dispatch(
             collect_input_from_reader_with_limit(
                 Some("-"),
                 cli_inputs.kwargs,
-                input_limit,
+                None,
                 source.as_bytes(),
             )
         }

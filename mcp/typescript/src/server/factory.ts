@@ -644,23 +644,30 @@ export class MCPServerFactory {
 
   private _visibleTools(
     tools: readonly Tool[],
-    resolve: (moduleId: string, versionHint?: string) => ModuleDescriptor | null,
+    resolve?: (moduleId: string, versionHint?: string) => ModuleDescriptor | null,
   ): Tool[] {
     const visible: Tool[] = [];
     for (const tool of tools) {
       const source = this._toolSources.get(tool);
-      if (!source && tool.name.startsWith(APCORE_META_TOOL_PREFIX)) {
-        visible.push(tool);
-        continue;
+      const moduleId = source?.moduleId ?? tool.name;
+      let listed = tool;
+      if (resolve && (source || !tool.name.startsWith(APCORE_META_TOOL_PREFIX))) {
+        const descriptor = resolve(moduleId, source?.versionHint);
+        if (descriptor === null) continue;
+        try {
+          // Keep the registered MCP name while projecting the live definition.
+          listed = { ...this.buildTool(descriptor), name: tool.name };
+        } catch {
+          // A replacement may no longer have an MCP-compatible schema.
+          continue;
+        }
       }
-      const descriptor = resolve(source?.moduleId ?? tool.name, source?.versionHint);
-      if (descriptor === null) continue;
-      try {
-        // Keep the registered MCP name while projecting the live definition.
-        visible.push({ ...this.buildTool(descriptor), name: tool.name });
-      } catch {
-        // A replacement may no longer have an MCP-compatible schema.
+      if (moduleId !== listed.name) {
+        // Describe the exact canonical target used by the aliased tools/call
+        // after the caller-specific visibility check above.
+        listed = { ...listed, _meta: { ...listed._meta, apcore: { moduleId } } };
       }
+      visible.push(listed);
     }
     return visible;
   }
@@ -698,7 +705,7 @@ export class MCPServerFactory {
     // Handle tools/list requests
     server.setRequestHandler(ListToolsRequestSchema, async (_request, extra) => {
       const resolve = router.discoveryResolver?.();
-      const visibleTools = resolve ? this._visibleTools(allTools, resolve) : allTools;
+      const visibleTools = this._visibleTools(allTools, resolve);
       const listedTools = supportsStructuredOutput(server, extra) ? visibleTools : visibleTools.map(tool => {
         const { outputSchema: _outputSchema, ...legacyTool } = tool;
         return legacyTool;

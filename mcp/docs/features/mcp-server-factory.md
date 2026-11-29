@@ -334,6 +334,14 @@ extension in `initialize` when its module preview tool is available.
 Clients can call `previewTool` with the target `module_id`, the intended `arguments`, and the same
 authenticated session as the planned call. Read `requires_approval` on a successful preflight to
 show the server's current assessment. The server still enforces current policy during execution.
+When a TypeScript tool is published under an alias, its `tools/list` entry includes
+`_meta.apcore.moduleId` for use as the preview's `module_id`.
+
+On Python, send the same `_meta.apcore.version` as the planned call if it has an explicit
+version hint. For caller-visible modules, preview uses the same configured default. An
+incompatible published contract or a hint for a module outside the caller's discovery scope
+returns `PREVIEW_UNAVAILABLE`. Preview results retain their JSON format even when tool execution
+uses a custom output formatter.
 
 The capability depends on the preview tool and its Core validation handler. It applies to servers
 with or without management resources, and conveys no information about the loaded ACL or the

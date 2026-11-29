@@ -48,8 +48,6 @@ pub enum SchemaParserError {
     /// Caller must exit 48.
     #[error("Schema property '{name}' conflicts with built-in CLI flag")]
     ReservedPropertyName { name: String },
-    #[error("{0}")]
-    InvalidPositional(String),
 }
 
 // ---------------------------------------------------------------------------
@@ -180,9 +178,7 @@ pub(crate) struct PositionalProperty<'a> {
     pub(crate) id: String,
 }
 
-pub(crate) fn positional_properties(
-    schema: &Value,
-) -> Result<Vec<PositionalProperty<'_>>, SchemaParserError> {
+pub(crate) fn positional_properties(schema: &Value) -> Result<Vec<PositionalProperty<'_>>, String> {
     let Some(properties) = schema["properties"].as_object() else {
         return Ok(Vec::new());
     };
@@ -195,24 +191,20 @@ pub(crate) fn positional_properties(
             .as_u64()
             .filter(|index| *index > 0 && !indexed.contains_key(index))
             .ok_or_else(|| {
-                SchemaParserError::InvalidPositional(
-                    "x-cli-positional indices must be unique positive integers.".into(),
-                )
+                "x-cli-positional indices must be unique positive integers.".to_string()
             })?;
         if !matches!(
             property["type"].as_str(),
             Some("string" | "integer" | "number")
         ) {
-            return Err(SchemaParserError::InvalidPositional(format!(
+            return Err(format!(
                 "x-cli-positional is only supported on scalar property '{name}'."
-            )));
+            ));
         }
         indexed.insert(index, name.as_str());
     }
     if indexed.keys().copied().ne(1..=indexed.len() as u64) {
-        return Err(SchemaParserError::InvalidPositional(
-            "x-cli-positional indices must be consecutive starting at 1.".into(),
-        ));
+        return Err("x-cli-positional indices must be consecutive starting at 1.".into());
     }
     Ok(indexed
         .into_iter()
@@ -512,31 +504,38 @@ pub fn schema_to_clap_args_with_limit(
         args.push(arg);
     }
 
-    for (index, positional) in positional_properties(schema)?.into_iter().enumerate() {
-        let flag = args
-            .iter()
-            .find(|arg| arg.get_id().as_str() == positional.name)
-            .expect("scalar positional property has a matching flag");
-        let numeric = matches!(
-            properties[positional.name]["type"].as_str(),
-            Some("integer" | "number")
-        );
-        let mut arg = Arg::new(positional.id)
-            .index(index + 1)
-            .value_name(prop_name_to_flag_name(positional.name))
-            .value_parser(flag.get_value_parser().clone())
-            .allow_negative_numbers(numeric);
-        if let Some(help) = flag.get_help() {
-            arg = arg.help(help.clone());
-        }
-        args.push(arg);
-    }
-
     Ok(SchemaArgs {
         args,
         bool_pairs,
         enum_maps,
     })
+}
+
+/// Compose generated-command positionals from the existing flag definitions.
+pub(crate) fn generate_positional_args(schema: &Value, flags: &[Arg]) -> Result<Vec<Arg>, String> {
+    positional_properties(schema)?
+        .into_iter()
+        .enumerate()
+        .map(|(index, positional)| {
+            let flag = flags
+                .iter()
+                .find(|arg| arg.get_id().as_str() == positional.name)
+                .ok_or_else(|| format!("Positional property '{}' has no flag.", positional.name))?;
+            let numeric = matches!(
+                schema["properties"][positional.name]["type"].as_str(),
+                Some("integer" | "number")
+            );
+            let mut arg = Arg::new(positional.id)
+                .index(index + 1)
+                .value_name(prop_name_to_flag_name(positional.name))
+                .value_parser(flag.get_value_parser().clone())
+                .allow_negative_numbers(numeric);
+            if let Some(help) = flag.get_help() {
+                arg = arg.help(help.clone());
+            }
+            Ok(arg)
+        })
+        .collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -628,11 +627,9 @@ mod tests {
             json!({"a": {"type": "number", "x-cli-positional": 0}}),
             json!({"a": {"type": "integer", "x-cli-positional": "1"}}),
         ] {
-            let result = schema_to_clap_args(&json!({"properties": properties}), None);
-            assert!(matches!(
-                result,
-                Err(SchemaParserError::InvalidPositional(_))
-            ));
+            let schema = json!({"properties": properties});
+            let flags = schema_to_clap_args(&schema, None).unwrap();
+            assert!(generate_positional_args(&schema, &flags.args).is_err());
         }
     }
 

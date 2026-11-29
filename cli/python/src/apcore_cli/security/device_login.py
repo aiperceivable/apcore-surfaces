@@ -6,6 +6,7 @@ import hashlib
 import json
 import webbrowser
 from contextlib import suppress
+from threading import Thread
 from urllib.parse import urlsplit
 
 import click
@@ -128,6 +129,7 @@ def _safe_verification_url(value: str) -> bool:
         return False
     try:
         url = urlsplit(value)
+        _ = url.port  # urllib checks the port while reading this property.
         return bool(
             url.hostname
             and url.username is None
@@ -138,6 +140,11 @@ def _safe_verification_url(value: str) -> bool:
         )
     except ValueError:
         return False
+
+
+def _open_browser(url: str) -> None:
+    with suppress(webbrowser.Error, OSError):
+        webbrowser.open(url)
 
 
 def register_login_command(apcli: click.Group) -> None:
@@ -159,8 +166,7 @@ def register_login_command(apcli: click.Group) -> None:
                     complete = urlsplit(verification_uri_complete)
                     if complete.scheme == "https" and complete.netloc == urlsplit(verification_uri).netloc:
                         url = verification_uri_complete
-                with suppress(webbrowser.Error):
-                    webbrowser.open(url)
+                Thread(target=_open_browser, args=(url,), daemon=True).start()
 
         def show_poll(attempt: int, interval: int, elapsed: float) -> None:
             if attempt == 1:

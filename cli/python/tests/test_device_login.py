@@ -1,6 +1,7 @@
 import json
 import sys
 import time
+from threading import Event
 
 import pytest
 from apcore_toolkit.auth import ConfigurationError, FileTokenStore, HttpResponse, TokenSet
@@ -105,6 +106,47 @@ def test_unsafe_verification_address_fails_before_polling(device_config, monkeyp
     with pytest.raises(ConfigurationError, match="unsafe device login instructions"):
         client.login()
     assert requests == ["https://auth.example.test/device"]
+
+
+def test_login_rejects_an_invalid_endpoint_port(device_config, monkeypatch, capsys):
+    device_config.write_text(device_config.read_text().replace("/device", ":wrong/device"))
+    monkeypatch.setattr(sys, "argv", ["apcore-cli", "apcli", "login", "--no-browser"])
+    with pytest.raises(SystemExit) as result:
+        main()
+    assert result.value.code == 47
+    assert "Device login configuration error" in capsys.readouterr().err
+
+
+def test_browser_launcher_does_not_hold_up_polling(device_config, monkeypatch):
+    from apcore_cli.security import device_login
+
+    opened, release, returned = Event(), Event(), Event()
+
+    def open_browser(_url):
+        opened.set()
+        release.wait(timeout=2)
+        returned.set()
+
+    def login(_client, *, on_user_code, on_poll, timeout_seconds):
+        on_user_code(
+            verification_uri="https://auth.example.test/verify",
+            verification_uri_complete=None,
+            user_code="ABCD",
+            expires_in=60,
+        )
+        assert opened.wait(timeout=1)
+        assert not returned.is_set()
+        return TokenSet("sample-token")
+
+    monkeypatch.setattr(device_login.webbrowser, "open", open_browser)
+    monkeypatch.setattr(device_login.DeviceAuthClient, "login", login)
+    monkeypatch.setattr(sys, "argv", ["apcore-cli", "apcli", "login"])
+    try:
+        with pytest.raises(SystemExit) as result:
+            main()
+        assert result.value.code == 0
+    finally:
+        release.set()
 
 
 def test_default_keyring_storage_isolated_by_client(device_config, monkeypatch):

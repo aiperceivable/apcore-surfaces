@@ -986,16 +986,18 @@ async fn main() {
             // If found, build the full command with --a, --b, etc. from input_schema.
             // If not found, use basic dispatch flags (dispatch_module will exit 44).
             let temp_cmd = match registry_provider.get_module_descriptor(&external) {
-                Some(descriptor) => match apcore_cli::build_module_command(&descriptor) {
-                    Ok(cmd) => cmd.no_binary_name(true),
-                    Err(e) => {
-                        // Surface schema-resolution failures with the
-                        // protocol-spec exit code rather than degrading
-                        // silently to an empty command (review #8).
-                        eprintln!("Error: {e}");
-                        apcore_cli::exit::exit_with(e.exit_code());
+                Some(descriptor) => {
+                    match apcore_cli::cli::build_standalone_module_command(&descriptor) {
+                        Ok(cmd) => cmd.no_binary_name(true),
+                        Err((exit_code, message)) => {
+                            // Surface schema-resolution failures with the
+                            // protocol-spec exit code rather than degrading
+                            // silently to an empty command (review #8).
+                            eprintln!("Error: {message}");
+                            apcore_cli::exit::exit_with(exit_code);
+                        }
                     }
-                },
+                }
                 None => apcore_cli::cli::add_dispatch_flags(
                     clap::Command::new(&external).no_binary_name(true),
                 ),

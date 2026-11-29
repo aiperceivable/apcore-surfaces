@@ -5,6 +5,7 @@
  */
 
 import { resolve } from "node:path";
+import { InvalidArgumentError } from "commander";
 import type { OptionConfig } from "./main.js";
 import { EXIT_CODES, InvalidCliInputError, SchemaValidationError } from "./errors.js";
 import { exitWith } from "./exit.js";
@@ -94,6 +95,8 @@ function parseStructuredValue(value: string, flag: string, types: readonly strin
 
 const POSITIONAL_TYPES = new Set(["string", "integer", "number"]);
 const SCALAR_ITEM_TYPES = new Set([...POSITIONAL_TYPES, "boolean"]);
+const INTEGER_ARGUMENT = /^[+-]?\d+$/u;
+const NUMBER_ARGUMENT = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/u;
 
 type SchemaFlag = [option: OptionConfig, key: string];
 
@@ -101,7 +104,7 @@ export function getPositionalOptions(schema: Record<string, unknown>, flags: Sch
   const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
   const byIndex = new Map<number, SchemaFlag>();
   for (const flag of flags) {
-    const [option] = flag;
+    const [option, key] = flag;
     const property = properties[option.name];
     if (!Object.hasOwn(property, "x-cli-positional")) continue;
     const index = property["x-cli-positional"];
@@ -111,7 +114,20 @@ export function getPositionalOptions(schema: Record<string, unknown>, flags: Sch
     if (typeof property.type !== "string" || !POSITIONAL_TYPES.has(property.type)) {
       throw new SchemaValidationError(`x-cli-positional is only supported on scalar property '${option.name}'.`);
     }
-    byIndex.set(index, flag);
+    if (option.parseArg && (property.type === "integer" || property.type === "number")) {
+      const integer = property.type === "integer";
+      const pattern = integer ? INTEGER_ARGUMENT : NUMBER_ARGUMENT;
+      const parseArg = (value: string): number => {
+        const number = Number(value);
+        if (!pattern.test(value) || !(integer ? Number.isSafeInteger(number) : Number.isFinite(number))) {
+          throw new InvalidArgumentError(integer ? "Expected an integer." : "Expected a finite number.");
+        }
+        return number;
+      };
+      byIndex.set(index, [{ ...option, parseArg }, key]);
+    } else {
+      byIndex.set(index, flag);
+    }
   }
   const positionals: SchemaFlag[] = [];
   for (let index = 1; index <= byIndex.size; index += 1) {

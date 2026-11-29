@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 import anyio
 import pytest
-from apcore import Executor, Registry
+from apcore import ACL, ACLRule, Executor, Registry
 from mcp import ClientSession, types
 
 from apcore_mcp import APCoreMCP
@@ -38,7 +38,7 @@ class Report:
 
 
 @asynccontextmanager
-async def connected_client(registry: Registry, **options) -> AsyncIterator[ClientSession]:
+async def connected_client(registry: Registry | Executor, **options) -> AsyncIterator[ClientSession]:
     server, _, _, init, _ = APCoreMCP(registry, **options)._build_server_components()
     send_client, read_server = anyio.create_memory_object_stream(10)
     send_server, read_client = anyio.create_memory_object_stream(10)
@@ -136,6 +136,86 @@ async def test_configured_default_uses_its_advertised_contract() -> None:
         assert tools.tools[0].outputSchema["required"] == ["count"]
         assert default.isError
         assert (older.calls, current.calls) == (0, 0)
+
+
+async def test_preview_follows_the_approval_contract_of_the_selected_tool_version() -> None:
+    registry = Registry()
+    older = Report("count", 1)
+    older.annotations = {"requires_approval": True}
+    current = Report("count", 2)
+    current.annotations = {"requires_approval": False}
+    registry.register(_MODULE, older, version="1.0.0")
+    registry.register(_MODULE, current, version="2.0.0", metadata={"version_hint": "^1.0"})
+    preview_args = {"module_id": _MODULE, "arguments": {}}
+
+    async with connected_client(registry) as session:
+        published = next(tool for tool in (await session.list_tools()).tools if tool.name == _MODULE)
+        assert published.meta["requiresApproval"] is True
+        for meta in (None, {"apcore": {"version": "^1.0"}}):
+            preview = await session.call_tool("__apcore_module_preview", preview_args, meta=meta)
+            assert not preview.isError
+            result = json.loads(preview.content[0].text)
+            assert result["valid"] is True
+            assert result["requires_approval"] is True
+            called = await session.call_tool(_MODULE, {}, meta=meta)
+            assert called.isError
+            assert "approval" in called.content[0].text.lower()
+
+        newer_hint = {"apcore": {"version": "^2.0"}}
+        preview = await session.call_tool("__apcore_module_preview", preview_args, meta=newer_hint)
+        called = await session.call_tool(_MODULE, {}, meta=newer_hint)
+        assert preview.isError
+        assert json.loads(preview.content[0].text)["error"] == "PREVIEW_UNAVAILABLE"
+        assert called.isError
+        assert "does not match the advertised tool contract" in called.content[0].text
+
+    assert (older.calls, current.calls) == (0, 0)
+
+
+async def test_denied_preview_does_not_disclose_which_versions_are_registered() -> None:
+    registry = Registry()
+    registry.register(_MODULE, Report("count", 1), version="1.0.0")
+    registry.register(_MODULE, Report("count", 2), version="2.0.0")
+    executor = Executor(
+        registry=registry,
+        acl=ACL(
+            [ACLRule(callers=["*"], targets=[_MODULE], effect="deny")],
+            default_effect="allow",
+        ),
+    )
+
+    async with connected_client(executor) as session:
+        assert all(tool.name != _MODULE for tool in (await session.list_tools()).tools)
+        available = await session.call_tool(
+            "__apcore_module_preview", {"module_id": _MODULE}, meta={"apcore": {"version": "^1.0"}},
+        )
+        unavailable = await session.call_tool(
+            "__apcore_module_preview", {"module_id": _MODULE}, meta={"apcore": {"version": "^3.0"}},
+        )
+        unhinted = await session.call_tool("__apcore_module_preview", {"module_id": _MODULE})
+
+    assert available.isError is unavailable.isError is True
+    assert available.content == unavailable.content
+    assert json.loads(available.content[0].text)["error"] == "PREVIEW_UNAVAILABLE"
+    assert not unhinted.isError
+    assert json.loads(unhinted.content[0].text)["valid"] is False
+
+
+async def test_visible_canonical_preview_uses_version_even_when_omitted_by_prefix() -> None:
+    registry = Registry()
+    older = Report("count", 1)
+    older.annotations = {"requires_approval": True}
+    registry.register(_MODULE, older, version="1.0.0")
+    registry.register(_MODULE, Report("count", 2), version="2.0.0")
+
+    async with connected_client(registry, prefix="different.") as session:
+        assert all(tool.name != _MODULE for tool in (await session.list_tools()).tools)
+        preview = await session.call_tool(
+            "__apcore_module_preview", {"module_id": _MODULE}, meta={"apcore": {"version": "^1.0"}},
+        )
+
+    assert not preview.isError
+    assert json.loads(preview.content[0].text)["requires_approval"] is True
 
 
 async def test_background_hint_reports_unavailable_before_submission() -> None:

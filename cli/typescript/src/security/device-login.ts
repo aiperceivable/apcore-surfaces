@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   DeviceAuthClient,
@@ -142,7 +142,9 @@ function openBrowser(url: string): void {
     : process.platform === "win32"
       ? ["rundll32.exe", "url.dll,FileProtocolHandler", url]
       : ["xdg-open", url];
-  execFile(program, args, () => { /* Manual instructions are already visible. */ }).unref();
+  const browser = spawn(program, args, { detached: true, stdio: "ignore" });
+  browser.once("error", () => { /* Manual instructions are already visible. */ });
+  browser.unref();
 }
 
 export function registerLoginCommand(apcli: Command): void {
