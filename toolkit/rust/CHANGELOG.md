@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.1-alpha.2] - Unreleased
+
+### Changed
+
+- Resolve Core `1.0.0-beta.1` in the release lockfile. The manifest continues to support Core `0.33.0` through `1.0.0-beta.1`.
+
 ## [0.15.1-alpha.1] - Unreleased
 
 ### Added

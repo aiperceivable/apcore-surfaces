@@ -7,6 +7,7 @@ on:
       - '*/typescript/**'
       - '*/conformance/**'
       - '.github/workflows/typescript.yml'
+      - 'scripts/verify-typescript-surface-package.sh'
   pull_request:
     paths: *typescript-paths
   workflow_dispatch:
@@ -15,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  CORE_REF: e4e2329de4ce8fa45669572ef9bd81c48da0d746
+  CORE_REF: dfc747852c4178f20ccc8d3b03933d28b8f89147
 
 jobs:
   test:
@@ -44,7 +45,7 @@ jobs:
         with:
           version: '10.30.1'
       - &build-core-npm
-        name: Build the in-review Core npm distribution
+        name: Build the pinned Core npm distribution
         run: |
           core="$GITHUB_WORKSPACE/.ci-apcore-core/typescript"
           pnpm --dir "$core" install --frozen-lockfile
@@ -134,27 +135,6 @@ jobs:
         env:
           COMPONENT: ${{ matrix.component }}
         run: |
-          temporary=$(mktemp -d)
-          pnpm pack --pack-destination "$temporary"
-          if [[ "$COMPONENT" != toolkit ]]; then
-            toolkit="$GITHUB_WORKSPACE/toolkit/typescript"
-            pnpm --dir "$toolkit" pack --pack-destination "$temporary"
-          fi
-          archives=( "$temporary"/*.tgz "$RUNNER_TEMP"/apcore-js-*.tgz )
-          toolkit_archive=( "$temporary"/apcore-toolkit-*.tgz )
-          cd "$temporary"
-          npm init -y
-          npm install "${archives[@]}"
-          node --input-type=module - "apcore-$COMPONENT" "${toolkit_archive[0]}" <<'JS'
-          import assert from 'node:assert/strict';
-          import { readFileSync, realpathSync } from 'node:fs';
-          import { resolve } from 'node:path';
-
-          const [, , name, toolkitArchive] = process.argv;
-          const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-          const lockedToolkit = lock.packages['node_modules/apcore-toolkit'].resolved;
-          assert.ok(lockedToolkit.startsWith('file:'));
-          assert.equal(realpathSync(resolve(lockedToolkit.slice('file:'.length))), realpathSync(toolkitArchive));
-          await import(name);
-          if (name === 'apcore-toolkit') await import(name + '/browser');
-          JS
+          archives=( "$RUNNER_TEMP"/apcore-js-*.tgz )
+          bash "$GITHUB_WORKSPACE/scripts/verify-typescript-surface-package.sh" \
+            "$COMPONENT" "${archives[0]}" 1.0.0-beta.1

@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.8a2] - Unreleased
+
+### Added
+
+- Pilot opt-in hosted media links derived from the final validated A2A output.
+
+### Changed
+
+- Require Core `1.0.0b1`.
+
+### Fixed
+
+- Preserve legacy JSON-RPC requests with omitted or empty version headers. Reject unsupported explicit versions with `-32009` before dispatch and preserve the request identifier. [PR #132](https://github.com/aiperceivable/apcore-surfaces/pull/132)
+
 ## [0.8.8a1] - Unreleased
 
 ### Added
