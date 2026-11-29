@@ -52,6 +52,7 @@ _NO_APPROVAL_CREDENTIAL = object()
 
 
 _AI_INTENT_KEYS = ("x-when-to-use", "x-when-not-to-use", "x-common-mistakes", "x-workflow-hints")
+_ARTIFACT_REFERENCE_ASSERTIONS = frozenset({"x-artifact-ref", "x-media-types", "x-max-bytes"})
 
 # aiperceivable/apcore-mcp#15: the three read-only `system.*` namespaces.
 # `system.control.*` is deliberately excluded -- it performs writes and stays
@@ -1031,16 +1032,19 @@ class MCPServerFactory:
                 continue
             value = result.structuredContent.get(name)
             reference = None
-            if isinstance(value, dict):
+            if not _ARTIFACT_REFERENCE_ASSERTIONS.isdisjoint(definition):
                 if (
                     is_direct_artifact_reference is None
                     or parse_artifact_reference is None
+                    or not isinstance(value, dict)
                     or not is_direct_artifact_reference(schema, definition)
                 ):
                     continue
                 reference = parse_artifact_reference(value, definition)
                 if reference is None:
                     continue
+            elif definition.get("type") != "string":
+                continue
             key = reference.id if reference is not None else value
             if not isinstance(key, str) or len(key) != 32 or key in emitted:
                 continue

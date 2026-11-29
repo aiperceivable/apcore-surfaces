@@ -264,7 +264,7 @@ wheels = [
 [[package]]
 name = "apcore"
 version = "1.0.0b1"
-source = { git = "https://github.com/aiperceivable/apcore.git?subdirectory=python&rev=2941f3f0fcab076c16ea40db2558e088bc345c3d#2941f3f0fcab076c16ea40db2558e088bc345c3d" }
+source = { git = "https://github.com/aiperceivable/apcore.git?subdirectory=python&rev=fcbd92f351f4182b28a5374b4ea2f07141968ae8#fcbd92f351f4182b28a5374b4ea2f07141968ae8" }
 dependencies = [
     { name = "jsonschema" },
     { name = "pydantic" },
@@ -310,7 +310,7 @@ openapi = [
 [package.metadata]
 requires-dist = [
     { name = "a2a-sdk", extras = ["http-server"], specifier = ">=1.1.2" },
-    { name = "apcore", extras = ["config", "discovery"], git = "https://github.com/aiperceivable/apcore.git?subdirectory=python&rev=2941f3f0fcab076c16ea40db2558e088bc345c3d" },
+    { name = "apcore", extras = ["config", "discovery"], git = "https://github.com/aiperceivable/apcore.git?subdirectory=python&rev=fcbd92f351f4182b28a5374b4ea2f07141968ae8" },
     { name = "apcore-toolkit", editable = "toolkit/python" },
     { name = "apcore-toolkit", extras = ["http-proxy"], marker = "extra == 'openapi'", editable = "toolkit/python" },
     { name = "apdev", extras = ["dev"], marker = "extra == 'dev'", specifier = ">=0.2.1" },
@@ -353,7 +353,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "apcore", extras = ["config", "discovery"], git = "https://github.com/aiperceivable/apcore.git?subdirectory=python&rev=2941f3f0fcab076c16ea40db2558e088bc345c3d" },
+    { name = "apcore", extras = ["config", "discovery"], git = "https://github.com/aiperceivable/apcore.git?subdirectory=python&rev=fcbd92f351f4182b28a5374b4ea2f07141968ae8" },
     { name = "apcore-toolkit", extras = ["http-proxy"], editable = "toolkit/python" },
     { name = "apdev", extras = ["dev"], marker = "extra == 'dev'", specifier = ">=0.2.3" },
     { name = "click", specifier = ">=8.1" },
@@ -402,7 +402,7 @@ openapi = [
 
 [package.metadata]
 requires-dist = [
-    { name = "apcore", extras = ["config", "discovery"], git = "https://github.com/aiperceivable/apcore.git?subdirectory=python&rev=2941f3f0fcab076c16ea40db2558e088bc345c3d" },
+    { name = "apcore", extras = ["config", "discovery"], git = "https://github.com/aiperceivable/apcore.git?subdirectory=python&rev=fcbd92f351f4182b28a5374b4ea2f07141968ae8" },
     { name = "apcore-toolkit", marker = "extra == 'markdown'", editable = "toolkit/python" },
     { name = "apcore-toolkit", extras = ["http-proxy"], marker = "extra == 'dev'", editable = "toolkit/python" },
     { name = "apcore-toolkit", extras = ["http-proxy"], marker = "extra == 'openapi'", editable = "toolkit/python" },
@@ -466,7 +466,7 @@ json-schema = [
 
 [package.metadata]
 requires-dist = [
-    { name = "apcore", git = "https://github.com/aiperceivable/apcore.git?subdirectory=python&rev=2941f3f0fcab076c16ea40db2558e088bc345c3d" },
+    { name = "apcore", git = "https://github.com/aiperceivable/apcore.git?subdirectory=python&rev=fcbd92f351f4182b28a5374b4ea2f07141968ae8" },
     { name = "apdev", extras = ["dev"], marker = "extra == 'dev'", specifier = ">=0.2.1" },
     { name = "httpx", marker = "extra == 'auth'", specifier = ">=0.24" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.24" },

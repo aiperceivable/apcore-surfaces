@@ -148,7 +148,6 @@ class ArtifactLinkPolicy:
             artifact_id = reference.id if reference is not None else value
             if not isinstance(artifact_id, str) or not _OPAQUE_ID.fullmatch(artifact_id) or artifact_id in unique_ids:
                 continue
-            unique_ids.add(artifact_id)
             try:
                 metadata = await self._resolve(artifact_id, identity)
             except Exception:
@@ -160,12 +159,13 @@ class ArtifactLinkPolicy:
                 reference.size_bytes,
             ):
                 continue
-            artifacts.append(metadata)
+            if self._is_allowed(metadata):
+                unique_ids.add(artifact_id)
+                artifacts.append(metadata)
 
         return [
             Part(url=artifact.url, media_type=artifact.media_type, filename=artifact.filename)
             for artifact in artifacts
-            if self._is_allowed(artifact)
         ]
 
 

@@ -232,6 +232,16 @@ jobs:
         if: matrix.component == 'mcp' && matrix.core == 'candidate'
         working-directory: core-source/examples/python/golden-path
         run: python verify.py
+      - name: Verify durable input across MCP process restarts
+        if: matrix.component == 'mcp' && matrix.core == 'candidate'
+        run: python "$GITHUB_WORKSPACE/scripts/verify-durable-input.py"
+      - name: Verify artifact references through MCP and A2A
+        if: matrix.component == 'a2a' && matrix.core == 'candidate'
+        run: |
+          python -m pip install -e "$GITHUB_WORKSPACE/mcp/python"
+          python -m pip check
+          python "$GITHUB_WORKSPACE/scripts/verify-media-pilots.py" --artifact-ref
+          python "$GITHUB_WORKSPACE/scripts/verify-media-pilots.py" --artifact-ref --mismatch
 
   typescript:
     name: TypeScript / ${{ matrix.component }} / ${{ matrix.core }}

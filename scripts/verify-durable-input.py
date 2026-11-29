@@ -219,9 +219,9 @@ async def resume(path: Path, request_id: str, answer: str, mode: str) -> dict:
             arguments = binding.arguments
             pending = await session.call_tool(MODULE, arguments)
             assert pending.isError
-            if mode == "invalid-answer" and not (pending.meta or {}).get(
-                "apcore", {}
-            ).get("approval"):
+            if mode == "invalid-answer":
+                assert not (pending.meta or {}).get("apcore", {}).get("approval")
+                assert "validation" in pending.content[0].text.lower()
                 return {"mode": mode}
             if mode == "wrong-version":
                 assert "policy denied" in pending.content[0].text.lower()
@@ -252,8 +252,6 @@ async def resume(path: Path, request_id: str, answer: str, mode: str) -> dict:
                 "expired",
                 "expired-at-write",
                 "conflicting",
-                "invalid-answer",
-                "wrong-version",
             }:
                 assert resumed.isError, resumed
                 if mode == "conflicting":
