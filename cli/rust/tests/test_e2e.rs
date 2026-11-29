@@ -367,30 +367,28 @@ fn test_prog_name_in_version_output() {
 // Regression: null exec result must write zero bytes to stdout
 // ---------------------------------------------------------------------------
 
-/// Build a scratch extensions directory holding a single filesystem-script
-/// module (`test.nullresult`) whose `run.sh` always emits the JSON literal
-/// `null`, then return the tempdir (kept alive for the caller's process
-/// invocation) alongside its path.
-fn null_result_extensions_dir() -> tempfile::TempDir {
+/// Build a scratch extensions directory holding one executable script module.
+fn script_extensions_dir(script: &str, output_schema: serde_json::Value) -> tempfile::TempDir {
     let tmp = tempfile::tempdir().expect("tempdir");
-    let module_dir = tmp.path().join("test/nullresult");
+    let module_dir = tmp.path().join("test/script");
     std::fs::create_dir_all(&module_dir).expect("mkdir module dir");
     std::fs::write(
         module_dir.join("module.json"),
-        r#"{
-  "name": "test.nullresult",
-  "description": "Always returns a null result (regression fixture)",
-  "input_schema": {
-    "type": "object",
-    "properties": {}
-  },
-  "output_schema": { "type": "null" },
-  "executable": "run.sh"
-}"#,
+        serde_json::json!({
+            "name": "test.script",
+            "description": "Executable script fixture",
+            "input_schema": {
+                "type": "object",
+                "properties": {"message": {"type": "string"}}
+            },
+            "output_schema": output_schema,
+            "executable": "run.sh"
+        })
+        .to_string(),
     )
     .expect("write module.json");
     let script_path = module_dir.join("run.sh");
-    std::fs::write(&script_path, "#!/usr/bin/env bash\necho null\n").expect("write run.sh");
+    std::fs::write(&script_path, script).expect("write run.sh");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -412,16 +410,19 @@ fn test_e2e_null_exec_result_writes_zero_bytes_to_stdout() {
     // result, so the documented byte-for-byte stdout equivalence across the
     // three SDKs requires the same here: this must be an EMPTY stdout, not
     // "\n".
-    let tmp = null_result_extensions_dir();
+    let tmp = script_extensions_dir(
+        "#!/usr/bin/env bash\necho null\n",
+        serde_json::json!({"type": "null"}),
+    );
     let out = run_apcore(&[
         "--extensions-dir",
         tmp.path().to_str().expect("utf8 tmp path"),
-        "test.nullresult",
+        "test.script",
     ]);
     assert_eq!(
         out.status.code(),
         Some(0),
-        "test.nullresult must exit 0, stderr: {}",
+        "test.script must exit 0, stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     assert!(
@@ -430,4 +431,55 @@ fn test_e2e_null_exec_result_writes_zero_bytes_to_stdout() {
         String::from_utf8_lossy(&out.stdout),
         out.stdout.len()
     );
+}
+
+#[cfg(unix)]
+fn run_script_with_unread_input(script: &str) -> std::process::Output {
+    let tmp = script_extensions_dir(script, serde_json::json!({"type": "object"}));
+    let input = tmp.path().join("input.json");
+    // Use more data than a stdin pipe can buffer so the child must either
+    // consume input or close the pipe before the full write completes.
+    std::fs::write(
+        &input,
+        serde_json::json!({"message": "x".repeat(2 * 1024 * 1024)}).to_string(),
+    )
+    .expect("write large JSON input");
+    run_apcore(&[
+        "--extensions-dir",
+        tmp.path().to_str().expect("utf8 tmp path"),
+        "test.script",
+        "--input",
+        input.to_str().expect("utf8 input path"),
+    ])
+}
+
+#[cfg(unix)]
+#[test]
+fn test_e2e_script_that_closes_stdin_can_return_json() {
+    let out =
+        run_script_with_unread_input("#!/bin/sh\nexec 0<&-\nprintf '%s\\n' '{\"ok\":true}'\n");
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&out.stdout).expect("JSON output"),
+        serde_json::json!({"ok": true})
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn test_e2e_script_that_closes_stdin_preserves_exit_and_stderr() {
+    let out =
+        run_script_with_unread_input("#!/bin/sh\nexec 0<&-\necho 'script failure' >&2\nexit 7\n");
+    assert_eq!(
+        out.status.code(),
+        Some(apcore_cli::EXIT_MODULE_EXECUTE_ERROR)
+    );
+    assert!(out.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("script exited with code 7"), "{stderr}");
+    assert!(stderr.contains("script failure"), "{stderr}");
 }
