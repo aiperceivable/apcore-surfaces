@@ -1,6 +1,6 @@
 [package]
 name = "apcore-toolkit"
-version = "0.15.1-alpha.2"
+version = "0.16.0-beta.1"
 edition = "2021"
 description = "Shared scanner, schema extraction, and output toolkit for apcore framework adapters"
 license = "Apache-2.0"

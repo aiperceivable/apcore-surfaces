@@ -5,7 +5,7 @@ All notable changes to apcore-cli (Python SDK) will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.14.2a2] - Unreleased
+## [0.15.0b1] - Unreleased
 
 ### Added
 
@@ -16,15 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Require Core `1.0.0b1`.
+- Use `apcore-toolkit 0.16.0b1` for the coordinated Beta.1 candidate.
 
 ### Fixed
 
 - Fail standalone startup when Toolkit reports registration errors for commands or binding files. Report the rejected modules instead of starting with a partial command set. [PR #131](https://github.com/aiperceivable/apcore-surfaces/pull/131)
-
-## [0.14.2a1] - Unreleased
-
-### Fixed
-
 - Accept structured arguments and enforce strict stream completion on supported in-process execution paths.
 
 ## [0.14.1] - 2026-11-20

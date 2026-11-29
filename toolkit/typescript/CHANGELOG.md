@@ -2,22 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.15.1-alpha.2] - Unreleased
+## [0.16.0-beta.1] - Unreleased
 
 ### Added
 
 - Export delegated JWT verification for host adapters that bind caller delegation to a verified transport identity.
 - Export `normalizeModuleId` and `legalityWarning` from the root and browser entry points for adapters that need the OpenAPI scanner's dotted-ID policy. [Issue #117](https://github.com/aiperceivable/apcore-surfaces/issues/117)
+- Add a standalone Prometheus listener with liveness and readiness endpoints and isolate it from Core metrics rendering.
 
 ### Changed
 
 - Admit `apcore-js@1.0.0-beta.1` in the dependency range while preserving the `0.33.0` minimum.
-
-## [0.15.1-alpha.1] - Unreleased
-
-### Added
-
-- Add a standalone Prometheus listener with liveness and readiness endpoints and isolate it from Core metrics rendering.
 
 ### Fixed
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "apcore-mcp"
-version = "0.23.5a2"
+version = "0.24.0b1"
 description = "Automatic MCP Server & OpenAI Tools Bridge for apcore"
 readme = "README.md"
 license = "Apache-2.0"
@@ -51,7 +51,7 @@ markdown = [
 # entry point raises with an actionable install message instead of returning
 # None.
 openapi = [
-    "apcore-toolkit[http-proxy]==0.15.1a2",
+    "apcore-toolkit[http-proxy]==0.16.0b1",
 ]
 
 dev = [
@@ -61,7 +61,7 @@ dev = [
     "mypy>=1.0",
     "ruff>=0.1",
     "apdev[dev]>=0.2.3",
-    "apcore-toolkit[http-proxy]==0.15.1a2",
+    "apcore-toolkit[http-proxy]==0.16.0b1",
 ]
 
 [project.scripts]

@@ -2,21 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.15.1a2] - Unreleased
+## [0.16.0b1] - Unreleased
 
 ### Added
 
 - Export `normalize_module_id` and `legality_warning` for adapters that need the OpenAPI scanner's dotted-ID policy. [Issue #117](https://github.com/aiperceivable/apcore-surfaces/issues/117)
+- Add a standalone Prometheus listener with liveness and readiness endpoints and isolate it from Core metrics rendering.
 
 ### Changed
 
 - Extend the supported Core dependency range through `1.0.0b1`. The minimum remains `0.33.0`.
-
-## [0.15.1a1] - Unreleased
-
-### Added
-
-- Add a standalone Prometheus listener with liveness and readiness endpoints and isolate it from Core metrics rendering.
 
 ## [0.15.0] - Unreleased
 

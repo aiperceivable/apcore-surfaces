@@ -5,22 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.8.9-alpha.2] - Unreleased
+## [0.9.0-beta.1] - Unreleased
+
+### Added
+
+- Provide an opt-in A2A event subscriber for migration from Core. Preserve a single terminal task state under cancellation or backpressure and reject incomplete OpenAPI registration.
 
 ### Changed
 
 - Require `apcore-js@1.0.0-beta.1`.
+- Use `apcore-toolkit 0.16.0-beta.1` for the coordinated Beta.1 candidate.
 
 ### Fixed
 
 - Preserve request ID `0` in unsupported-version errors. Keep omitted status filters unfiltered and include mandatory paging fields for empty and final pages. [PR #132](https://github.com/aiperceivable/apcore-surfaces/pull/132)
 - Apply the inclusive `statusTimestampAfter` cutoff before counting and paging results in the SDK in-memory store. Compare sub-millisecond timestamps at nanosecond precision. [PR #133](https://github.com/aiperceivable/apcore-surfaces/pull/133)
-
-## [0.8.9-alpha.1] - Unreleased
-
-### Added
-
-- Provide an opt-in A2A event subscriber for migration from Core. Preserve a single terminal task state under cancellation or backpressure and reject incomplete OpenAPI registration.
 
 ## [0.8.8] - 2026-11-20
 
