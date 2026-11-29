@@ -201,7 +201,14 @@ class TaskPersistence implements TaskStore {
     // Page and count the visible results, never expose storage cursors or counts.
     const tasks: Task[] = [];
     const seenTokens = new Set<string>();
-    const storeParams = after === undefined ? params : { ...params, statusTimestampAfter: undefined };
+    const storeParams = { ...params };
+    if (after !== undefined && params.statusTimestampAfter) {
+      // Start one whole millisecond earlier so the stock store retains every
+      // possible match even when it uses a strict millisecond comparison.
+      const previousMillisecond = new Date(Date.parse(params.statusTimestampAfter) - 1);
+      storeParams.statusTimestampAfter = Number.isNaN(previousMillisecond.getTime())
+        ? undefined : previousMillisecond.toISOString();
+    }
     let storageToken = "";
     let totalSize = 0;
     do {

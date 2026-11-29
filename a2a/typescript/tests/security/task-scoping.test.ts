@@ -468,17 +468,31 @@ it.each(["anonymous", "scoped"])("includes the exact status timestamp boundary i
 it("compares fractional timestamps in an explicitly provided SDK store", async () => {
   const store = new InMemoryTaskStore();
   const context = anonymousContext();
+  const state = TaskState.TASK_STATE_COMPLETED;
+  // A recent filter should not require loading past the store's scan page size.
+  for (let index = 0; index < 100; index++) {
+    await store.save({
+      id: `old-${index}`, contextId: "fractional",
+      status: { state, timestamp: "2026-02-01T01:59:59.999Z" },
+    }, context);
+  }
   for (const [id, fraction] of [["older", "001"], ["equal", "002"], ["newer", "003"]]) {
     await store.save({
       id, contextId: "fractional",
-      status: { state: TaskState.TASK_STATE_COMPLETED, timestamp: `2026-02-01T02:00:00.000000${fraction}Z` },
+      status: { state, timestamp: `2026-02-01T02:00:00.000000${fraction}Z` },
     }, context);
   }
   const app = makeApp(undefined, store);
   const filter = { statusTimestampAfter: "2026-02-01T03:00:00.000000002+01:00" };
-  const response = await rpc(app, ALICE, "ListTasks", filter);
-  expect(response.error).toBeUndefined();
-  expect(response.result).toMatchObject({ tasks: [{ id: "newer" }, { id: "equal" }], totalSize: 2, pageSize: 50 });
+  const list = vi.spyOn(InMemoryTaskStore.prototype, "list");
+  try {
+    const response = await rpc(app, ALICE, "ListTasks", filter);
+    expect(response.error).toBeUndefined();
+    expect(response.result).toMatchObject({ tasks: [{ id: "newer" }, { id: "equal" }], totalSize: 2, pageSize: 50 });
+    expect(list).toHaveBeenCalledTimes(1);
+  } finally {
+    list.mockRestore();
+  }
 
   const maxPage = await rpc(app, ALICE, "ListTasks", { ...filter, pageSize: 100 });
   expect(maxPage.result).toMatchObject({ totalSize: 2, pageSize: 100 });
