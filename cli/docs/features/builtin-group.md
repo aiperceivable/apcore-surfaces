@@ -107,6 +107,10 @@ Hiding is an output filter; registered subcommands remain reachable via `<cli> a
 
 Rationale: these three flags only have meaning when apcore-cli performs its own filesystem discovery. In embedded mode — where the integrator has pre-built the `registry` and passes it programmatically — the flags are inert (do nothing) and pollute `--help --all-options` output. Omitting them entirely in embedded mode results in cleaner help and an explicit "unknown option" error if a user attempts them.
 
+When Python starts the standalone CLI with `--commands-dir` or `--binding`,
+it reports each failed Toolkit registration by module ID and cause. Startup
+exits with code 47 before dispatching a command if any registration fails.
+
 **Under `apcli` group:**
 
 | Subcommand | Source | Notes |

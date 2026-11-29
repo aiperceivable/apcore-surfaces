@@ -299,6 +299,40 @@ class TestBindingPathStandaloneE2E:
         # allowed_prefixes propagated end-to-end.
         assert fake_writer.write.call_args.kwargs["allowed_prefixes"] == ["sandbox"]
 
+    def test_standalone_rejects_failed_binding_registration(self, tmp_path, monkeypatch, capsys):
+        from apcore_toolkit import ScannedModule
+
+        from apcore_cli.__main__ import main
+        from apcore_cli.exit_codes import EXIT_CONFIG_NOT_FOUND
+
+        binding = tmp_path / "bad.binding.yaml"
+        scanned = ScannedModule(
+            module_id="broken.task",
+            description="Fixture module with no importable target",
+            input_schema={"type": "object"},
+            output_schema={"type": "object"},
+            tags=[],
+            target="unimportable_apcore_binding_fixture:run",
+        )
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(
+            "sys.argv",
+            ["apcore-cli", "--extensions-dir", str(tmp_path), "--binding", str(binding), "apcli", "list"],
+        )
+        with (
+            patch("apcore_cli.factory.BindingLoader") as loader,
+            patch("apcore_cli.factory.DisplayResolver") as resolver,
+        ):
+            loader.return_value.load.return_value = [scanned]
+            resolver.return_value.resolve.return_value = [scanned]
+            with pytest.raises(SystemExit) as exc:
+                main()
+
+        assert exc.value.code == EXIT_CONFIG_NOT_FOUND
+        captured = capsys.readouterr()
+        assert "broken.task" in captured.err
+        assert "unimportable_apcore_binding_fixture" in captured.err
+
 
 class TestCommandsDirReadmeExampleE2E:
     """README.md's "Zero-import way" (`--commands-dir`) example, exercised
