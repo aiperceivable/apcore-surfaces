@@ -12,6 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Warn when an explicitly configured extensions directory contains no executable modules.
+- Preserve a script's JSON result or exit diagnostic when it closes stdin before consuming all input.
 
 ## [0.14.2-alpha.1] - Unreleased
 

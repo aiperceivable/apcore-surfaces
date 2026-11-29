@@ -1148,15 +1148,17 @@ async fn execute_script(executable: &std::path::Path, input: &Value) -> Result<V
         .spawn()
         .map_err(|e| format!("failed to spawn {}: {}", executable.display(), e))?;
 
-    // Write JSON input to child stdin then close it.
     if let Some(mut stdin) = child.stdin.take() {
         let payload =
             serde_json::to_vec(input).map_err(|e| format!("failed to serialize input: {e}"))?;
-        stdin
-            .write_all(&payload)
-            .await
-            .map_err(|e| format!("failed to write to stdin: {e}"))?;
-        drop(stdin);
+        // A script may close stdin without consuming the JSON. Still collect
+        // its exit status and output so they determine the result.
+        match stdin.write_all(&payload).await {
+            Err(e) if e.kind() != std::io::ErrorKind::BrokenPipe => {
+                return Err(format!("failed to write to stdin: {e}"));
+            }
+            _ => {}
+        }
     }
 
     let output = child
