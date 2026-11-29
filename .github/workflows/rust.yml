@@ -28,7 +28,7 @@ env:
   # while the matching prerelease is unpublished.
   CORE_REF: fcbd92f351f4182b28a5374b4ea2f07141968ae8
   CORE_CRATE_VERSION: 1.0.0-beta.1
-  CORE_CRATE_SHA256: d20b433d198ab5ddce6afcd1e13c6e8e45ef2a583f6eda0c1e7eaa9135a7a4e6
+  CORE_CRATE_SHA256: 145e9ba70c158b25b4bc39cc365d6bcb03d78959dd119fe4c0d6a4f1106a2a98
 
 jobs:
   source:
