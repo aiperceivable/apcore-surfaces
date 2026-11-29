@@ -400,10 +400,8 @@ pub struct TransportManager {
     module_count: usize,
     metrics_exporter: Option<Arc<dyn MetricsExporter>>,
     usage_exporter: Option<Arc<dyn UsageExporter>>,
-    /// Optional handler called when the transport detects a session
-    /// disconnect / cancellation notification. Used by
-    /// [`AsyncTaskBridge::cancel_session_tasks`] to forward cancellation
-    /// to any tasks launched from that session.
+    /// Optional session teardown handler for background tasks.
+    /// In-flight tool calls use the session's `DirectRequests` instead.
     #[allow(clippy::type_complexity)]
     cancel_handler: Option<Arc<dyn Fn(&str) + Send + Sync>>,
 }
@@ -425,16 +423,14 @@ impl TransportManager {
         self.usage_exporter = exporter;
     }
 
-    /// Install a cancellation handler invoked with the session id when the
-    /// transport observes a client disconnect or explicit cancel. The
-    /// handler typically forwards to
-    /// [`AsyncTaskBridge::cancel_session_tasks`].
+    /// Install a handler invoked with the session ID on transport teardown.
+    /// The handler typically calls [`AsyncTaskBridge::cancel_session_tasks`].
     #[allow(clippy::type_complexity)]
     pub fn set_cancel_handler(&mut self, handler: Option<Arc<dyn Fn(&str) + Send + Sync>>) {
         self.cancel_handler = handler;
     }
 
-    /// Invoke the cancellation handler with the given session id.
+    /// Invoke the session teardown handler with the given session ID.
     /// No-op when no handler is installed.
     pub fn notify_cancel(&self, session_id: &str) {
         if let Some(h) = &self.cancel_handler {
@@ -1350,12 +1346,9 @@ struct SseMessageQuery {
 /// This is the Rust counterpart of the TypeScript SDK's `extra.sessionId`
 /// (supplied by `SSEServerTransport`) and of the Python SDK's
 /// `transport_session_var` ContextVar, which `_scoped_session` sets around the
-/// server run. All three publish the *transport's own* id, not the client's:
-/// the value keys [`AsyncTaskBridge::session_tasks`], and
-/// `notifications/cancelled` already routes a caller-supplied key into
-/// `cancel_session_tasks`, so a client permitted to choose its own session id
-/// could name — and mass-cancel — another connection's tasks. The write is
-/// therefore an unconditional **overwrite**, never a default-if-absent.
+/// server run. The transport-owned ID keys [`AsyncTaskBridge::session_tasks`]
+/// during submission and teardown. Always overwrite client-supplied metadata
+/// so one connection cannot register tasks to another connection's session.
 ///
 /// Requests with absent `params` receive an empty object so list operations
 /// retain connection-scoped protocol negotiation. Malformed non-object params
@@ -1641,6 +1634,7 @@ mod tests {
     use super::*;
     use std::error::Error;
 
+    use crate::conformance_fixtures;
     use crate::server::router::SessionHandle;
 
     // -----------------------------------------------------------------------
@@ -3922,8 +3916,48 @@ mod tests {
         })
     }
 
+    #[derive(serde::Deserialize)]
+    struct CancellationCase {
+        id: String,
+        transport: String,
+        target: String,
+        peer: String,
+        expected: CancellationOutcome,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct CancellationOutcome {
+        cancelled: String,
+        peer_result: Value,
+    }
+
+    fn cancellation_case(transport: &str) -> Option<CancellationCase> {
+        #[derive(serde::Deserialize)]
+        struct Fixture {
+            test_cases: Vec<CancellationCase>,
+        }
+
+        let fixture: Fixture = conformance_fixtures::load_fixture("request_cancellation.json")?;
+        Some(
+            fixture
+                .test_cases
+                .into_iter()
+                .find(|case| case.transport == transport)
+                .unwrap_or_else(|| panic!("missing {transport} request cancellation case")),
+        )
+    }
+
+    fn assert_cancellation_peer_result(response: &Value, expected: &Value) {
+        assert_eq!(response["result"]["isError"], false);
+        let content = response["result"]["content"][0]["text"].as_str().unwrap();
+        assert_eq!(&serde_json::from_str::<Value>(content).unwrap(), expected);
+    }
+
     #[tokio::test]
     async fn stdio_notification_cancels_only_the_matching_wire_request() {
+        let Some(case) = cancellation_case("stdio") else {
+            return;
+        };
         let GatedCalls {
             handler,
             mut entries,
@@ -3946,8 +3980,8 @@ mod tests {
             clients.push((BufReader::new(reader).lines(), writer));
         }
 
-        send(&mut clients[0].1, gated_call(7.into(), "target")).await;
-        send(&mut clients[0].1, gated_call("7".into(), "same-session")).await;
+        send(&mut clients[0].1, gated_call(7.into(), &case.target)).await;
+        send(&mut clients[0].1, gated_call("7".into(), &case.peer)).await;
         send(&mut clients[1].1, gated_call(7.into(), "second-session")).await;
 
         let deadline = std::time::Duration::from_secs(3);
@@ -3960,11 +3994,18 @@ mod tests {
         send(&mut clients[0].1, cancel_request(7.into())).await;
         let target = tokio::time::timeout(deadline, cancellations.recv()).await;
         release.add_permits(2);
-        assert_eq!(target.unwrap().as_deref(), Some("target"));
-        assert_eq!(recv(&mut clients[0].0).await["id"], "7");
-        let peer = recv(&mut clients[1].0).await;
-        assert_eq!(peer["id"], 7);
-        assert_eq!(peer["result"]["isError"], false);
+        assert_eq!(
+            target.unwrap().unwrap(),
+            case.expected.cancelled,
+            "{}",
+            case.id
+        );
+        let peer = recv(&mut clients[0].0).await;
+        assert_eq!(peer["id"], "7");
+        assert_cancellation_peer_result(&peer, &case.expected.peer_result);
+        let second_session_peer = recv(&mut clients[1].0).await;
+        assert_eq!(second_session_peer["id"], 7);
+        assert_eq!(second_session_peer["result"]["isError"], false);
         assert!(cancellations.try_recv().is_err());
 
         drop(clients);
@@ -4000,6 +4041,9 @@ mod tests {
     async fn http_notification_cancels_only_the_request_in_the_initialized_session() {
         use tower::ServiceExt;
 
+        let Some(case) = cancellation_case("streamable-http") else {
+            return;
+        };
         let GatedCalls {
             handler,
             mut entries,
@@ -4032,12 +4076,14 @@ mod tests {
         let a = tokio::spawn({
             let app = app.clone();
             let session = sessions[0].clone();
-            async move { post_http_rpc(&app, Some(&session), gated_call(2.into(), "target")).await }
+            let call = gated_call(2.into(), &case.target);
+            async move { post_http_rpc(&app, Some(&session), call).await }
         });
         let b = tokio::spawn({
             let app = app.clone();
             let session = sessions[1].clone();
-            async move { post_http_rpc(&app, Some(&session), gated_call(2.into(), "peer")).await }
+            let call = gated_call(2.into(), &case.peer);
+            async move { post_http_rpc(&app, Some(&session), call).await }
         });
 
         let deadline = std::time::Duration::from_secs(3);
@@ -4055,7 +4101,12 @@ mod tests {
         );
         let target = tokio::time::timeout(deadline, cancellations.recv()).await;
         release.add_permits(1);
-        assert_eq!(target.unwrap().as_deref(), Some("target"));
+        assert_eq!(
+            target.unwrap().unwrap(),
+            case.expected.cancelled,
+            "{}",
+            case.id
+        );
         assert_eq!(a.await.unwrap().status(), StatusCode::ACCEPTED);
         let peer = b.await.unwrap();
         assert_eq!(peer.status(), StatusCode::OK);
@@ -4063,7 +4114,8 @@ mod tests {
             .await
             .unwrap();
         let peer: Value = serde_json::from_slice(&bytes).unwrap();
-        assert_eq!(peer["result"]["isError"], false);
+        assert_eq!(peer["id"], 2);
+        assert_cancellation_peer_result(&peer, &case.expected.peer_result);
         assert!(cancellations.try_recv().is_err());
 
         let delete = Request::builder()

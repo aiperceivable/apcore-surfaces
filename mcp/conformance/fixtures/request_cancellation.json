@@ -1,0 +1,29 @@
+{
+  "description": "A wire cancellation notification reaches the Context token of a running direct tool call. The selected tool observes cancellation and exits before the test releases the peer, which returns its normal result.",
+  "entry_point": "MCP tools/call and notifications/cancelled",
+  "spec": "features/execution-router.md#cancellation-handling",
+  "test_cases": [
+    {
+      "id": "stdio_other_request_survives",
+      "description": "Two calls with distinct request IDs share a stdio connection. Only the selected call is cancelled.",
+      "transport": "stdio",
+      "target": "selected-stdio",
+      "peer": "parallel-stdio",
+      "expected": {
+        "cancelled": "selected-stdio",
+        "peer_result": { "name": "parallel-stdio" }
+      }
+    },
+    {
+      "id": "http_same_request_id_in_another_session_survives",
+      "description": "Two initialized Streamable HTTP sessions run calls with the same request ID. Only the call in the notifying session is cancelled.",
+      "transport": "streamable-http",
+      "target": "selected-http",
+      "peer": "parallel-http",
+      "expected": {
+        "cancelled": "selected-http",
+        "peer_result": { "name": "parallel-http" }
+      }
+    }
+  ]
+}

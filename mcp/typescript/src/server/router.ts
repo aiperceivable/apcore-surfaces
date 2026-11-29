@@ -288,8 +288,8 @@ export class ExecutionRouter {
    * subsequent same-id submit immediately sees the cancellation.
    *
    * Returns true when a token was found and cancelled; false when the
-   * callId was unknown (tombstone recorded). Wired by transport-level
-   * handlers parsing inbound MCP `notifications/cancelled` messages.
+   * callId was unknown (tombstone recorded). For wire requests the MCP SDK
+   * supplies a request-scoped abort signal to `handleCall`.
    */
   cancel(callId: string, reason?: string): boolean {
     const existing = this._cancelTokens.get(callId);
@@ -467,11 +467,7 @@ export class ExecutionRouter {
     args: Record<string, unknown>,
     extra?: HandleCallExtra,
   ): Promise<CallResult> {
-    // [B-002] Register a CancelToken for this call so that an inbound
-    // MCP `notifications/cancelled` (forwarded by the transport into
-    // `router.cancel(callId, reason)`) cooperatively cancels in-flight
-    // work. The callId is sourced from `extra.callId`,
-    // `_meta.progressToken`, or generated. Released in `finally`.
+    // [B-002] Bridge the MCP SDK's abort signal to the invocation token.
     const rawCallId =
       (extra as { callId?: string | number } | undefined)?.callId ??
       extra?._meta?.progressToken;

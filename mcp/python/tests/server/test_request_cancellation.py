@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 from typing import Any
 
 import anyio
 import httpx
+import pytest
 from apcore import Context, Executor, Identity, Registry
 from apcore.async_task import AsyncTaskManager, TaskStatus
-from mcp import types
-from mcp.shared.message import SessionMessage
+from mcp.server.stdio import stdio_server
 from pydantic import BaseModel
 
 from apcore_mcp.auth.middleware import AuthMiddleware
@@ -19,6 +20,13 @@ from apcore_mcp.server.async_task_bridge import AsyncTaskBridge
 from apcore_mcp.server.factory import MCPServerFactory
 from apcore_mcp.server.router import ExecutionRouter
 from apcore_mcp.server.transport import TransportManager, transport_session_var
+from tests.conformance_fixtures import load_fixture
+
+
+def _cancellation_case(transport: str) -> dict:
+    cases = load_fixture("request_cancellation.json")["test_cases"]
+    (case,) = (case for case in cases if case["transport"] == transport)
+    return case
 
 
 class _Inputs(BaseModel):
@@ -34,43 +42,69 @@ class _GatedModule:
     output_schema = _Outputs
     description = "Await the test gate and record the invocation token at exit"
 
-    def __init__(self) -> None:
+    def __init__(self, subprocess_target: str | None = None) -> None:
         self.entered = asyncio.Queue[str]()
         self.exited = asyncio.Queue[tuple[str, bool]]()
         self.release = asyncio.Event()
         self.sessions: dict[str, str | None] = {}
+        self.subprocess_target = subprocess_target
+        self.child: asyncio.subprocess.Process | None = None
 
     async def execute(self, inputs: dict[str, Any], context: Context) -> dict[str, str]:
         name = inputs["name"]
         assert context.cancel_token is not None
         self.sessions[name] = transport_session_var.get()
-        await self.entered.put(name)
+        child = None
         try:
+            if name == self.subprocess_target:
+                child = self.child = await asyncio.create_subprocess_exec(
+                    sys.executable, "-c", "import time; time.sleep(60)", stdin=asyncio.subprocess.DEVNULL
+                )
+            self.entered.put_nowait(name)
             while not self.release.is_set():
                 context.cancel_token.check()
                 await asyncio.sleep(0.01)
             return {"name": name}
         finally:
+            if child is not None:
+                with anyio.CancelScope(shield=True):
+                    if child.returncode is None:
+                        child.terminate()
+                    await child.wait()
             self.exited.put_nowait((name, context.cancel_token.is_cancelled))
 
 
-async def test_wire_cancel_marks_only_the_target_module_token() -> None:
-    module = _GatedModule()
+async def test_stdio_wire_cancellation(monkeypatch: pytest.MonkeyPatch) -> None:
+    case = _cancellation_case("stdio")
+    module = _GatedModule(subprocess_target=case["target"])
     registry = Registry()
     registry.register("test.gated", module)
     factory = MCPServerFactory()
     server = factory.create_server()
     factory.register_handlers(server, factory.build_tools(registry), ExecutionRouter(Executor(registry=registry)))
     init = factory.build_init_options(server, "test", "1")
-    send_client, read_server = anyio.create_memory_object_stream(10)
-    send_server, read_client = anyio.create_memory_object_stream(10)
+    send_client, read_server = anyio.create_memory_object_stream[str](10)
+    send_server, read_client = anyio.create_memory_object_stream[str](10)
+
+    class ProtocolOutput:
+        async def write(self, line: str) -> None:
+            await send_server.send(line)
+
+        async def flush(self) -> None:
+            pass
+
+    # Replace only the OS streams. The SDK still parses and emits real JSON-RPC lines.
+    monkeypatch.setattr(
+        "apcore_mcp.server.transport.stdio_server",
+        lambda **_: stdio_server(stdin=read_server, stdout=ProtocolOutput()),
+    )
 
     async def send(message: dict[str, Any]) -> None:
-        await send_client.send(SessionMessage(types.JSONRPCMessage.model_validate({"jsonrpc": "2.0", **message})))
+        await send_client.send(json.dumps({"jsonrpc": "2.0", **message}) + "\n")
 
     with anyio.fail_after(5):
         async with anyio.create_task_group() as group:
-            group.start_soon(TransportManager()._run_scoped, server, read_server, send_server, init, "test")
+            group.start_soon(TransportManager().run_stdio, server, init)
             await send(
                 {
                     "id": 1,
@@ -82,9 +116,9 @@ async def test_wire_cancel_marks_only_the_target_module_token() -> None:
                     },
                 }
             )
-            assert (await read_client.receive()).message.root.id == 1
+            assert json.loads(await read_client.receive())["id"] == 1
             await send({"method": "notifications/initialized"})
-            for request_id, name in [(2, "target"), (3, "peer")]:
+            for request_id, name in [(2, case["target"]), (3, case["peer"])]:
                 await send(
                     {
                         "id": request_id,
@@ -92,21 +126,22 @@ async def test_wire_cancel_marks_only_the_target_module_token() -> None:
                         "params": {"name": "test.gated", "arguments": {"name": name}},
                     }
                 )
-            assert {await module.entered.get(), await module.entered.get()} == {"target", "peer"}
+            assert {await module.entered.get(), await module.entered.get()} == {case["target"], case["peer"]}
+            assert module.child is not None and module.child.returncode is None
 
             await send({"method": "notifications/cancelled", "params": {"requestId": 2}})
             try:
-                assert await module.exited.get() == ("target", True)
+                assert await module.exited.get() == (case["expected"]["cancelled"], True), case["id"]
+                assert module.child.returncode is not None
             finally:
                 module.release.set()
-            assert await module.exited.get() == ("peer", False)
+            assert await module.exited.get() == (case["peer"], False), case["id"]
 
             while True:
-                response = (await read_client.receive()).message.root
-                if response.id == 3:
-                    assert isinstance(response, types.JSONRPCResponse)
-                    assert not response.result["isError"]
-                    assert json.loads(response.result["content"][0]["text"]) == {"name": "peer"}
+                response = json.loads(await read_client.receive())
+                if response.get("id") == 3:
+                    assert not response["result"]["isError"]
+                    assert json.loads(response["result"]["content"][0]["text"]) == case["expected"]["peer_result"]
                     break
             group.cancel_scope.cancel()
 
@@ -120,6 +155,7 @@ async def test_http_sessions_isolate_same_request_id_and_cancel_tasks_on_close()
             await self.closed.put(session_key)
             return 0
 
+    case = _cancellation_case("streamable-http")
     module = _GatedModule()
     registry = Registry()
     registry.register("test.gated", module)
@@ -171,10 +207,10 @@ async def test_http_sessions_isolate_same_request_id_and_cancel_tasks_on_close()
                     },
                 )
 
-            first_call = asyncio.create_task(call(first_headers, "target"))
-            second_call = asyncio.create_task(call(second_headers, "peer"))
+            first_call = asyncio.create_task(call(first_headers, case["target"]))
+            second_call = asyncio.create_task(call(second_headers, case["peer"]))
             try:
-                assert {await module.entered.get(), await module.entered.get()} == {"target", "peer"}
+                assert {await module.entered.get(), await module.entered.get()} == {case["target"], case["peer"]}
                 response = await client.post(
                     "/mcp/",
                     headers=first_headers,
@@ -185,19 +221,23 @@ async def test_http_sessions_isolate_same_request_id_and_cancel_tasks_on_close()
                     },
                 )
                 assert response.status_code == 202
-                assert await module.exited.get() == ("target", True)
+                assert await module.exited.get() == (case["expected"]["cancelled"], True), case["id"]
             finally:
                 module.release.set()
                 await asyncio.gather(first_call, second_call)
 
             assert first_call.result().status_code == 200
-            assert "peer" in second_call.result().text
-            assert await module.exited.get() == ("peer", False)
-            assert module.sessions["target"] != module.sessions["peer"]
+            peer = second_call.result()
+            peer.raise_for_status()
+            result = next(json.loads(line[5:])["result"] for line in peer.iter_lines() if line.startswith("data:"))
+            assert not result["isError"]
+            assert json.loads(result["content"][0]["text"]) == case["expected"]["peer_result"]
+            assert await module.exited.get() == (case["peer"], False), case["id"]
+            assert module.sessions[case["target"]] != module.sessions[case["peer"]]
             assert None not in module.sessions.values()
             removed = await client.delete("/mcp/", headers=first_headers)
             assert removed.status_code == 200
-            assert await bridge.closed.get() == module.sessions["target"]
+            assert await bridge.closed.get() == module.sessions[case["target"]]
             assert bridge.closed.empty()
 
 

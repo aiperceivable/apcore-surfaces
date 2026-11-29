@@ -92,7 +92,7 @@ The manager installs signal handlers that trigger an internal shutdown event. Th
 
 - `streamable-http` is the modern, recommended network transport, replacing the legacy `sse` transport.
 - For embedded use (e.g., within a larger FastAPI app), the manager yields an ASGI app rather than running its own Uvicorn instance.
-- **Cancellation Forwarding:** Rust: `set_cancel_handler` / `notify_cancel` (since 0.13.0). Python (post-TM-4 fix in 0.14.0): `set_async_task_bridge` + `transport_session_var` ContextVar — auto-wired by `serve()`/`async_serve()`. TypeScript: `setAsyncTaskBridge` (analogous wiring). The cross-SDK `ExecutionRouter.cancel(call_id, reason)` dispatcher remains a 0.15.0 roadmap item — see Execution Router "Cancellation Handling" section.
+- On stdio and initialized Streamable HTTP sessions, `notifications/cancelled` signals the matching call's execution token. See [Execution Router cancellation handling](execution-router.md#cancellation-handling).
 
 ---
 
@@ -107,9 +107,9 @@ The manager installs signal handlers that trigger an internal shutdown event. Th
 - No explicit bind errors (stdio is process-bound)
 
 ### Returns
-- On success: None — blocks until the stdio connection closes (parent process terminates or closes pipe); in-flight calls are abandoned on close (no cooperative drain)
+- Returns `None` in Python after the stdio connection closes and session cleanup runs.
 - Per-language method names: Python `run_stdio`, TypeScript `runStdio`, Rust `run_stdio`. All three SDKs implement this transport.
-- Graceful teardown is signal-driven: the method installs SIGINT/SIGTERM handlers internally and returns when a shutdown signal fires or the stdio pipe closes. There is no separate `shutdown()` method — teardown is owned by this `run_*` call's signal-handling lifecycle.
+- At end of input, Python tears down the MCP session, TypeScript closes its SDK transport and drains tracked work, and Rust drains requests already in flight. Use an explicit cancellation notification to signal an individual call while the connection is open.
 
 ### Properties
 - async: true
@@ -185,7 +185,7 @@ The manager installs signal handlers that trigger an internal shutdown event. Th
 
 TM-4 transport-disconnect cancellation forwarding (0.14.0). Per-language method names: Python `set_async_task_bridge(bridge)`, TypeScript `setAsyncTaskBridge(bridge)`, Rust `set_cancel_handler(handler)` (with companion `notify_cancel(session_id)` since 0.13.0). All three SDKs share the contract below.
 
-The transport scopes a per-connection session id (Python: `transport_session_var` ContextVar; TS: per-request closure; Rust: tokio task-local). When `factory.handle_call_tool` runs, it forwards that session id as `session_key` to `bridge.submit(...)` so async tasks are tagged with the connection that started them. On transport teardown, the manager calls `bridge.cancel_session_tasks(session_id)` to cancel all in-flight async tasks for the disconnecting client. `serve()` / `async_serve()` / `APCoreMCP.serve` / `async_serve` wire this automatically when an `AsyncTaskBridge` is present.
+The bridge can tag submissions with the transport-owned session ID as `session_key`. The teardown hook calls `bridge.cancel_session_tasks(session_id)` for session-bound background tasks. The server wires this when an `AsyncTaskBridge` is present. Python and TypeScript run this cleanup on stdio and Streamable HTTP session teardown, and Rust runs the hook on stdio and legacy SSE teardown. TypeScript detaches background tasks when it evicts an idle HTTP session to free capacity.
 
 ### Inputs
 - bridge: AsyncTaskBridge, required, validates[not_null], reject_with=TypeError(code=INVALID_ARG)
@@ -200,7 +200,7 @@ The transport scopes a per-connection session id (Python: `transport_session_var
 
 ### Returns
 - On success: None / void / `()`
-- Side effect: stores the bridge reference on the TransportManager instance; subsequent transport-disconnect events will call `bridge.cancel_session_tasks(session_id)` with the per-connection session id captured at request time
+- Installs the session teardown hook for background tasks.
 
 ### Properties
 - async: false

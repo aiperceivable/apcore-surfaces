@@ -143,37 +143,37 @@ When the request carries `_meta.trace == true`, `version_hint` may be unavailabl
 
 ## Cancellation Handling
 
-> **Status (v0.14.x, post-sync):** The `ExecutionRouter.cancel(call_id, reason)` public API now exists in all three SDKs (Python `ExecutionRouter.cancel`, TypeScript `ExecutionRouter.cancel`, Rust `ExecutionRouter::cancel_call`) with end-to-end wiring through `handle_call` (auto-registers a CancelToken per call, releases in a `finally` block / RAII guard, with FIFO-bounded eviction at 4096 entries). The router's cancel layer is now functional for callers that invoke `router.cancel(call_id)` directly.
->
-> **MCP `notifications/cancelled` integration (clarification):** The MCP Python and TypeScript SDKs both ALREADY handle inbound `notifications/cancelled` *internally* — Python via `mcp.shared.session._receive_loop` which calls `self._in_flight[cancelled_id].cancel()` (anyio cancel scope), TypeScript via the SDK's built-in `setNotificationHandler(CancelledNotificationSchema, ...)` registered at protocol construction time. So inbound MCP cancel notifications **already** abort the in-flight `tools/call` request task at the SDK level — the executing `handle_call` will see a `CancelledError` / equivalent at its next `.await`. The router-level `cancel(call_id)` API is therefore a *cooperative* additional layer for modules that want to check `ctx.cancel_token.is_cancelled` and exit gracefully without raising; it is orthogonal to MCP-level task cancellation, not a replacement.
+### In-flight tool calls
 
-### What works today (v0.14.0)
+Python, TypeScript, and Rust forward [MCP request cancellation](https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/cancellation)
+to the APCore `CancelToken` for the in-flight `tools/call` on stdio and
+initialized Streamable HTTP sessions. The transport resolves
+`params.requestId` within the connection or HTTP session that sent the
+notification. Other calls in that session and calls with the same request ID
+in other sessions continue.
 
-- **Process-level cancellation (stdio):** When the parent MCP client closes the stdio pipe, the transport manager exits the read loop and the server shuts down. In-flight tool calls are abandoned (no cooperative drain). All three SDKs (Python, TypeScript, Rust) behave this way.
-- **Async-task cancellation (Rust only):** Rust's `TransportManager` accepts a `cancel_handler` callback (`set_cancel_handler` / `notify_cancel`). At server build time, `apcore_mcp::APCoreMCP` wires this callback to `AsyncTaskBridge::cancel_session_tasks(session_key)` and `AsyncTaskBridge::cancel(task_id)`. When an MCP `notifications/cancelled` message is received, async-task-bridge tasks bound to that session are cooperatively cancelled. **Synchronous** tool calls (those routed through `ExecutionRouter::handle_call`) are NOT cancelled — there is no `CancelToken` map and no `ContextVar` propagation. Python and TypeScript SDKs do not implement this at all.
-- **Error mapping for explicit `ExecutionCancelledError`:** if a module itself raises `ExecutionCancelledError` (e.g., on a timeout), the router catches it and forwards to the Error Mapper, which emits MCP error code `EXECUTION_CANCELLED`. This is downstream-only; nothing in the router *initiates* cancellation in response to MCP `notifications/cancelled`.
+| SDK | How the notification reaches the module |
+|---|---|
+| Python | The MCP SDK cancels the request coroutine. The factory flips the invocation token before cancelling and awaiting the router task. |
+| TypeScript | The MCP SDK aborts the request signal. The router's abort listener flips the invocation token. |
+| Rust | The transport flips the request-scoped token. Its child token is attached to the module's execution context. |
 
-### What's still missing today
+Modules can poll the token in synchronous work or check it at asynchronous
+work boundaries. Cancellation is cooperative. A module that starts a
+subprocess or acquires a resource must stop that work and release the resource
+when it observes cancellation or otherwise unwinds. Clients should discard
+any response that races with their cancellation notification.
 
-What's still missing today is automatic transport-level wiring of MCP `notifications/cancelled` for sync calls in Python+TS — Rust handles this via `TransportManager::set_cancel_handler` / `notify_cancel`. The cross-SDK ExecutionRouter dispatcher is a 0.15.0 roadmap item.
+### Programmatic calls and background tasks
 
-> **Note:** Rust uses `cancel_call(call_id, reason)` instead of `cancel` due to Rust naming idiom — same semantics.
+Programmatic callers use `ExecutionRouter.cancel(call_id, reason)` in Python
+and TypeScript or `ExecutionRouter::cancel_call` in Rust. These APIs take the
+router's call ID. If a module raises `ExecutionCancelledError` and the router
+returns an error result, the Error Mapper uses `EXECUTION_CANCELLED`.
 
-### Roadmap (planned for 0.15.0)
-
-The following design is preserved verbatim from earlier drafts as the implementation target:
-
-- A per-server `Dict[call_id, CancelToken]` (guarded by a lock). On tool-call entry, the router generates/extracts the MCP `call_id`, creates a fresh `CancelToken`, inserts into the map, and attaches it to the `Context` via `Context.create(cancel_token=token)`. On completion the entry is removed in `finally`.
-- An `ExecutionRouter.cancel(call_id, reason)` method that:
-  1. Looks up the `CancelToken` for `call_id`.
-  2. Calls `token.cancel()` (cooperative signal picked up by the module's next `token.check()`).
-  3. Also calls `executor.cancel(call_id)` when the apcore feature is available.
-  4. Emits a `mcp.call.cancelled` observability event with the reason.
-- `ContextVar` propagation so the active token is visible across `asyncio.to_thread()` boundaries.
-- Race handling: before-start tombstones, after-complete no-op-with-debug, idempotent concurrent-cancel.
-- Cross-transport parity (stdio, streamable-http, sse) — all transports parse `notifications/cancelled` and forward to `ExecutionRouter.cancel`.
-
-The `EXECUTION_CANCELLED` error code is already reserved in all three SDKs for this purpose; only the dispatcher half of the contract remains to be implemented.
+APCore background tasks have their own lifecycle. Cancel a submitted task
+with `__apcore_task_cancel` and its `task_id`. Session teardown has a
+[separate background-task hook](transport-manager.md#contract-transportmanagerset_async_task_bridge).
 
 ## Notes
 
@@ -192,7 +192,7 @@ The `EXECUTION_CANCELLED` error code is already reserved in all three SDKs for t
 ### Errors
 - Returns `(content, is_error=True, trace_id)` with ErrorMapper output — for all execution exceptions (ModuleNotFoundError, ACLDeniedError, etc.)
 - Returns `(content, is_error=True, None)` with validation message — when `validate_inputs=True` and schema fails
-- Never raises; all exceptions are caught and converted to error tuples
+- The router converts execution exceptions to error tuples. Transport-level request cancellation can interrupt the call.
 
 ### Returns
 - On success: tuple `(content: list[dict], is_error: bool, trace_id: str|None)`
