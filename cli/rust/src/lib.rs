@@ -143,6 +143,10 @@ pub fn register_apcli_subcommands(
         // FE-15a: `openapi` needs neither registry nor executor — it reads a
         // document and writes files (spec §4.7).
         ("openapi", Box::new(openapi_cmd::register_openapi_command)),
+        (
+            "login",
+            Box::new(security::device_login::register_login_command),
+        ),
     ];
 
     // The six system subcommands register atomically: either all appear (the

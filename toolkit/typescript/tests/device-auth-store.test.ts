@@ -232,6 +232,17 @@ describe('FileTokenStore — record handling', () => {
     expect(loaded?.obtainedAt).toBe(1000);
   });
 
+  it('loads a credential written by the Python and Rust SDKs', async () => {
+    const { store, path } = makeStore();
+    writeFileSync(path, JSON.stringify({
+      [KEY]: {
+        access_token: 'access-value', token_type: 'Bearer', expires_at: 4600,
+        refresh_token: 'refresh-value', scope: ['openid'], obtained_at: 1000,
+      },
+    }), { mode: 0o600 });
+    expect((await store.load(KEY))?.toRecord()).toEqual(sampleTokens().toRecord());
+  });
+
   it('clears idempotently, including a key that was never stored', async () => {
     const { store } = makeStore();
     await expect(store.clear(KEY)).resolves.toBeUndefined();

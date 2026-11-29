@@ -4,6 +4,7 @@
 pub mod audit;
 pub mod auth;
 pub mod config_encryptor;
+pub mod device_login;
 pub mod sandbox;
 
 pub use audit::{AuditLogError, AuditLogger};

@@ -22,12 +22,7 @@ from apcore import MODULE_ID_PATTERN
 
 import apcore_toolkit
 import apcore_toolkit.openapi_scanner as openapi_scanner_module
-from apcore_toolkit.openapi_scanner import (
-    OpenAPIScanner,
-    _legality_warning,
-    _normalize_module_id,
-    derive_module_id,
-)
+from apcore_toolkit import OpenAPIScanner, derive_module_id, legality_warning, normalize_module_id
 from apcore_toolkit.types import ScannedModule
 
 _BASE = {"openapi": "3.0.3", "info": {"title": "t", "version": "1.0.0"}}
@@ -47,7 +42,7 @@ def _expected_warning(module_id: str, segment: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# _normalize_module_id
+# normalize_module_id
 # ---------------------------------------------------------------------------
 
 
@@ -68,7 +63,7 @@ def _expected_warning(module_id: str, segment: str) -> str:
     ],
 )
 def test_normalize_acronym_boundaries(raw: str, expected: str) -> None:
-    assert _normalize_module_id(raw) == expected
+    assert normalize_module_id(raw) == expected
 
 
 @pytest.mark.parametrize(
@@ -82,7 +77,7 @@ def test_normalize_acronym_boundaries(raw: str, expected: str) -> None:
     ],
 )
 def test_normalize_digits(raw: str, expected: str) -> None:
-    assert _normalize_module_id(raw) == expected
+    assert normalize_module_id(raw) == expected
 
 
 @pytest.mark.parametrize(
@@ -110,7 +105,7 @@ def test_normalize_digits(raw: str, expected: str) -> None:
     ],
 )
 def test_normalize_separators_and_underscore_runs(raw: str, expected: str) -> None:
-    assert _normalize_module_id(raw) == expected
+    assert normalize_module_id(raw) == expected
 
 
 @pytest.mark.parametrize(
@@ -136,14 +131,14 @@ def test_normalize_separators_and_underscore_runs(raw: str, expected: str) -> No
     ],
 )
 def test_normalize_non_ascii_never_survives(raw: str, expected: str) -> None:
-    result = _normalize_module_id(raw)
+    result = normalize_module_id(raw)
     assert result == expected
     assert result.isascii()
 
 
 @pytest.mark.parametrize("raw", ["", "_", "___", ".", "_._", "-", "\U0001f600", "\u212a"])
 def test_normalize_can_return_empty(raw: str) -> None:
-    assert _normalize_module_id(raw) == ""
+    assert normalize_module_id(raw) == ""
 
 
 _IDEMPOTENCE_PROBES = [
@@ -166,8 +161,8 @@ _IDEMPOTENCE_PROBES = [
 
 @pytest.mark.parametrize("raw", _IDEMPOTENCE_PROBES)
 def test_normalize_is_idempotent_and_in_alphabet(raw: str) -> None:
-    once = _normalize_module_id(raw)
-    assert _normalize_module_id(once) == once
+    once = normalize_module_id(raw)
+    assert normalize_module_id(once) == once
     assert re.fullmatch(r"[a-z0-9_.]*", once)
     for segment in once.split(".") if once else []:
         assert segment, "empty segments are dropped"
@@ -188,7 +183,7 @@ def test_normalize_is_idempotent_and_in_alphabet(raw: str) -> None:
 def test_normalize_returns_a_legal_id_unchanged(legal_id: str) -> None:
     """The spec's MUST: a name apcore already accepts is never rewritten."""
     assert MODULE_ID_PATTERN.fullmatch(legal_id)
-    assert _normalize_module_id(legal_id) == legal_id
+    assert normalize_module_id(legal_id) == legal_id
 
 
 def test_normalize_returns_every_short_legal_id_unchanged() -> None:
@@ -200,7 +195,7 @@ def test_normalize_returns_every_short_legal_id_unchanged() -> None:
             candidate = "".join(chars)
             if MODULE_ID_PATTERN.fullmatch(candidate):
                 checked += 1
-                assert _normalize_module_id(candidate) == candidate
+                assert normalize_module_id(candidate) == candidate
     assert checked == 516
 
 
@@ -209,16 +204,19 @@ def test_normalize_is_segment_local() -> None:
     may normalise one segment at a time."""
     pieces = ["getUser", "-x-", "", "__y", "Kz", "a  b", "2fa", "HTTPServer"]
     for left, right in itertools.product(pieces, repeat=2):
-        joined = ".".join(part for part in (_normalize_module_id(left), _normalize_module_id(right)) if part)
-        assert _normalize_module_id(f"{left}.{right}") == joined
+        joined = ".".join(part for part in (normalize_module_id(left), normalize_module_id(right)) if part)
+        assert normalize_module_id(f"{left}.{right}") == joined
 
 
-def test_normalize_is_not_public_api() -> None:
-    """The scanner owns the alphabet; the helper is deliberately private."""
-    assert "normalize_module_id" not in openapi_scanner_module.__all__
-    assert "_normalize_module_id" not in openapi_scanner_module.__all__
-    assert not hasattr(apcore_toolkit, "normalize_module_id")
-    assert "normalize_module_id" not in apcore_toolkit.__all__
+def test_normalize_and_diagnostic_are_public_api() -> None:
+    for name in ("normalize_module_id", "legality_warning"):
+        assert name in openapi_scanner_module.__all__
+        assert name in apcore_toolkit.__all__
+        assert getattr(apcore_toolkit, name) is getattr(openapi_scanner_module, name)
+
+    candidate = apcore_toolkit.normalize_module_id("API.2FA")
+    assert candidate == "api.2_fa"
+    assert apcore_toolkit.legality_warning(candidate) == _expected_warning(candidate, "2_fa")
 
 
 # ---------------------------------------------------------------------------
@@ -264,13 +262,13 @@ def test_derive_module_id(path: str, method: str, operation: dict[str, Any], exp
 
 
 # ---------------------------------------------------------------------------
-# _legality_warning
+# legality_warning
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("module_id", ["users.get", "get_user_by_id", "v2_items", "a.b_c.d9"])
 def test_legality_warning_none_for_legal_ids(module_id: str) -> None:
-    assert _legality_warning(module_id) is None
+    assert legality_warning(module_id) is None
 
 
 @pytest.mark.parametrize(
@@ -283,7 +281,7 @@ def test_legality_warning_none_for_legal_ids(module_id: str) -> None:
     ],
 )
 def test_legality_warning_names_first_bad_segment(module_id: str, segment: str) -> None:
-    assert _legality_warning(module_id) == _expected_warning(module_id, segment)
+    assert legality_warning(module_id) == _expected_warning(module_id, segment)
 
 
 def test_legality_check_does_not_accept_trailing_newline() -> None:
@@ -291,7 +289,7 @@ def test_legality_check_does_not_accept_trailing_newline() -> None:
     would accept `"abc\\n"` where JavaScript and Rust reject it. The check uses
     `fullmatch`. Unreachable from the scanner (normalisation replaces `\\n`),
     pinned here so a refactor to `^...$` cannot quietly reintroduce it."""
-    assert _legality_warning("abc\n") == _expected_warning("abc\n", "abc\n")
+    assert legality_warning("abc\n") == _expected_warning("abc\n", "abc\n")
 
 
 # ---------------------------------------------------------------------------
@@ -472,7 +470,7 @@ def test_long_capital_run_is_linear_time() -> None:
     # inserts the `_` in the same place.
     crafted = "A" * 200_000 + "b"
     start = time.perf_counter()
-    result = _normalize_module_id(crafted)
+    result = normalize_module_id(crafted)
     elapsed = time.perf_counter() - start
     assert result == "a" * 199_999 + "_ab"
     assert elapsed < 2.0, f"normalisation took {elapsed:.2f}s on a 200,001-character input"

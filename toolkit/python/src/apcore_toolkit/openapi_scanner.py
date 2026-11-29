@@ -23,7 +23,7 @@ from apcore_toolkit.openapi_parameters import _diagnostic_reference, _effective_
 from apcore_toolkit.scanner import BaseScanner
 from apcore_toolkit.types import ScannedModule
 
-__all__ = ["OpenAPIScanner", "derive_module_id", "load_spec"]
+__all__ = ["OpenAPIScanner", "derive_module_id", "legality_warning", "load_spec", "normalize_module_id"]
 
 
 class _OpenApiScanOptions(TypedDict, total=False):
@@ -56,7 +56,7 @@ _OUTSIDE_ID_ALPHABET_RE = re.compile(r"[^A-Za-z0-9_.]")
 _LEGAL_SEGMENT_RE = re.compile(r"[a-z][a-z0-9_]*")
 
 
-def _normalize_module_id(candidate: str) -> str:
+def normalize_module_id(candidate: str) -> str:
     """Normalise a module-id candidate into apcore's Canonical ID alphabet.
 
     Implements ``normalize_module_id`` from ``apcore-toolkit/docs/features/
@@ -80,8 +80,7 @@ def _normalize_module_id(candidate: str) -> str:
     :func:`derive_module_id`'s ``operationId`` branch strips it. Also
     idempotent and segment-local. The result can still be illegal — a
     segment beginning with a digit, or empty — because repairing either
-    would invent a name; the scanner reports that with a warning.
-    Private: the scanner owns the alphabet, and hooks choose only the words.
+    would invent a name. Use :func:`legality_warning` to check the result.
     """
     candidate = _ACRONYM_BOUNDARY_RE.sub(r"\1_\2", candidate)
     candidate = _WORD_BOUNDARY_RE.sub(r"\1_\2", candidate)
@@ -91,14 +90,13 @@ def _normalize_module_id(candidate: str) -> str:
     return ".".join(seg for seg in segments if seg)
 
 
-def _legality_warning(module_id: str) -> str | None:
-    """Return the pinned warning if *module_id* is not a legal apcore ID.
+def legality_warning(module_id: str) -> str | None:
+    """Return a warning for the first malformed ID segment, or ``None``.
 
-    Checks only the alphabet the registries enforce (PROTOCOL_SPEC §2.7's
-    pattern): the first dot-separated segment that is not a full match of
+    Checks the structural grammar in PROTOCOL_SPEC §2.7: the first
+    dot-separated segment that is not a full match of
     ``^[a-z][a-z0-9_]*$`` is named — for an empty ID, the empty string.
-    §2.7's no-``__`` clause, the length limit and reserved first segments
-    are the registry's to enforce, not the scanner's.
+    The registry enforces the full ID length limit and reserved namespaces.
     """
     for segment in module_id.split("."):
         if _LEGAL_SEGMENT_RE.fullmatch(segment) is None:
@@ -144,7 +142,7 @@ def derive_module_id(path: str, method: str, operation: dict[str, Any]) -> str:
     if isinstance(operation_id, str) and operation_id != "":
         # The trailing-"_" strip belongs to this branch only: the scanner's
         # final normalisation must not rewrite a legal ID a hook returned.
-        candidate = _normalize_module_id(operation_id).rstrip("_")
+        candidate = normalize_module_id(operation_id).rstrip("_")
         if candidate:
             return candidate
 
@@ -152,7 +150,7 @@ def derive_module_id(path: str, method: str, operation: dict[str, Any]) -> str:
     for seg in path.split("/"):
         if len(seg) >= 2 and seg.startswith("{") and seg.endswith("}"):
             seg = seg[1:-1]
-        part = _normalize_module_id(seg)
+        part = normalize_module_id(seg)
         if part:
             parts.append(part)
 
@@ -459,7 +457,7 @@ class OpenAPIScanner(BaseScanner):
                 # emitted ID. A legal ID passes through unchanged. `replace()`
                 # rather than mutation: a `transform_module` hook may still hold
                 # the object it returned.
-                final_id = _normalize_module_id(module.module_id)
+                final_id = normalize_module_id(module.module_id)
                 if final_id != module.module_id:
                     module = replace(module, module_id=final_id)
 
@@ -474,7 +472,7 @@ class OpenAPIScanner(BaseScanner):
     @staticmethod
     def _with_legality_warning(module: ScannedModule) -> ScannedModule:
         """Append the pinned legality warning if *module*'s ID is still illegal."""
-        warning = _legality_warning(module.module_id)
+        warning = legality_warning(module.module_id)
         if warning is None:
             return module
         return replace(module, warnings=[*module.warnings, warning])

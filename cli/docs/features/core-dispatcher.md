@@ -44,6 +44,16 @@ The Core Dispatcher is the primary entry point for `apcore-cli`. It provides the
 
 ## 4. Implementation Details
 
+### Input size limit
+
+Generated commands and `apcli exec` default to 10 MiB (10,485,760 bytes) for
+input read from stdin and any JSON files accepted by the command. Precedence is
+`--max-input-bytes`, `APCORE_CLI_STDIN_BUFFER_LIMIT`,
+`apcore-cli.stdin_buffer_limit` in `apcore.yaml` (with legacy
+`cli.stdin_buffer_limit` accepted), then the default. Limits are positive
+integers up to `9007199254740991`. `--large-input` disables the limit for
+the invocation. File input includes `@file` on object flags.
+
 ## Contract: LazyModuleGroup.__init__
 
 ### Inputs
@@ -112,7 +122,7 @@ The Core Dispatcher is the primary entry point for `apcore-cli`. It provides the
 
 ### Inputs
 - stdin_flag: str | None, required — Input source: `None` or `""` = CLI only; `"-"` = stdin; any other string = file path.
-  validates: STDIN must be ≤10 MB unless `large_input=True`; STDIN/file content must be valid JSON object
+  validates: STDIN/file content must respect the configured byte limit and parse as a JSON object
   reject_with: SystemExit(2) — on oversized input, invalid JSON, or non-object JSON
 - cli_kwargs: dict[str, Any], required — Parsed CLI keyword arguments; None values are stripped before merge.
 - large_input: bool, optional — When True, bypasses the 10 MB size guard. Default: `False`.

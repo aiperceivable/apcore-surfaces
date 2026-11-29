@@ -974,7 +974,7 @@ async function serveInternal(
       asyncTaskBridge: asyncBridge ?? undefined,
     });
     const createSessionServer = () => {
-      const server = factory.createServer(name, version, managementSurfaces);
+      const server = factory.createServer(name, version, managementSurfaces, asyncBridge);
       factory.registerHandlers(server, tools, router, scopedApproval ? { approvalBridge: scopedApproval.bridge } : undefined);
       factory.registerResourceHandlers(server, registry, router);
       return server;
@@ -1323,7 +1323,7 @@ export async function asyncServe(
     asyncTaskBridge: asyncBridge ?? undefined,
   });
   const createSessionServer = () => {
-    const server = factory.createServer(name, version, managementSurfaces);
+    const server = factory.createServer(name, version, managementSurfaces, asyncBridge);
     factory.registerHandlers(server, tools, router, scopedApproval ? { approvalBridge: scopedApproval.bridge } : undefined);
     factory.registerResourceHandlers(server, registry, router);
     return server;

@@ -116,6 +116,11 @@ class AsyncTaskBridge:
     DEFAULT_MAX_CONCURRENT = 10
     DEFAULT_MAX_TASKS = 1000
 
+    @property
+    def supports_preview(self) -> bool:
+        """Whether the module preview can run the Core validation preflight."""
+        return callable(getattr(self._executor, "validate", None))
+
     def __init__(
         self,
         manager: AsyncTaskManager,

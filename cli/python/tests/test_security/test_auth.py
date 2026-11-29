@@ -10,6 +10,7 @@ from apcore_cli.security.auth import AuthenticationError, AuthProvider
 def _make_config(api_key=None):
     config = MagicMock()
     config.resolve.return_value = api_key
+    config.resolve_object.return_value = None
     return config
 
 

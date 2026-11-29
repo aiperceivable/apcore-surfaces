@@ -101,6 +101,7 @@ APCLI_SUBCOMMAND_NAMES: frozenset[str] = frozenset(
         # the canonical set from 13 to 15.
         "acl",
         "openapi",
+        "login",
     }
 )
 

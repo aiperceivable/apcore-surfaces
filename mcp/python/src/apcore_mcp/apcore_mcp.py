@@ -773,7 +773,11 @@ class APCoreMCP:
         # system.* surfaces are actually registered.
         management_surfaces = _compute_management_surfaces(self._registry)
         init_options = factory.build_init_options(
-            server, name=self._name, version=version, management_surfaces=management_surfaces
+            server,
+            name=self._name,
+            version=version,
+            management_surfaces=management_surfaces,
+            async_bridge=async_bridge,
         )
 
         # [aiperceivable/apcore-mcp#15(b)] Advisory-only startup check: warn

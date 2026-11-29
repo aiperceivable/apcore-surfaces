@@ -340,6 +340,12 @@ def register_exec_command(
         default=None,
         help="JSON object passed as input to the module. Use '-' to read JSON from stdin.",
     )
+    @click.option("--large-input", is_flag=True, help="Disable the byte limit for stdin JSON.")
+    @click.option(
+        "--max-input-bytes",
+        type=click.IntRange(min=1, max=9_007_199_254_740_991),
+        help="Maximum bytes of stdin JSON (default 10 MiB).",
+    )
     @click.option("-y", "--yes", "auto_approve", is_flag=True, default=False, help="Auto-approve.")
     @click.option(
         "--approval-timeout",
@@ -365,6 +371,8 @@ def register_exec_command(
         output_format: str | None,
         fields: str | None,
         stdin_input: str | None,
+        large_input: bool,
+        max_input_bytes: int | None,
         auto_approve: bool,
         approval_timeout: int | None,
         sandbox: bool,
@@ -393,7 +401,7 @@ def register_exec_command(
                 raise ModuleNotFoundError(f"Module '{module_id}' not found.")
 
             if stdin_input == "-":
-                merged = _read_module_input("-", {})
+                merged = _read_module_input("-", {}, large_input, max_input_bytes)
             elif stdin_input is not None:
                 try:
                     parsed = json.loads(stdin_input)

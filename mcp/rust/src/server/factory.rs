@@ -15,7 +15,7 @@ use apcore::registry::{ModuleDescriptor, Registry};
 use crate::adapters::annotations::{AnnotationMapper, McpAnnotations};
 use crate::artifacts::{MCPArtifactStore, ARTIFACT_URI_PREFIX};
 use crate::auth::middleware::AUTH_IDENTITY;
-use crate::server::async_task_bridge::AsyncTaskBridge;
+use crate::server::async_task_bridge::{AsyncTaskBridge, META_TOOL_PREVIEW};
 use crate::server::router::ExecutionRouter;
 use crate::server::server::{FactoryError, MCPServer, MCPServerConfig};
 use crate::server::types::{
@@ -206,6 +206,7 @@ pub fn is_readonly_system_resource_module_id(module_id: &str) -> bool {
 /// `capabilities.extensions` when at least one management surface
 /// (health / usage / manifest / control) is registered.
 pub const MANAGEMENT_EXTENSION_ID: &str = "com.aiperceivable/management";
+const APPROVAL_PREFLIGHT_EXTENSION_ID: &str = "com.aiperceivable/approval-preflight";
 
 /// The apcore PROTOCOL_SPEC version this bridge's `system.*` surface
 /// implements, reported in the `com.aiperceivable/management` extension.
@@ -905,6 +906,8 @@ impl MCPServerFactory {
         tools: Vec<Tool>,
         router: Arc<ExecutionRouter>,
     ) {
+        server.approval_preview = router.async_bridge().is_some()
+            && tools.iter().any(|tool| tool.name == META_TOOL_PREVIEW);
         let tools = Arc::new(tools);
 
         // Share the router's session registry with the transport layer. The
@@ -1237,7 +1240,12 @@ impl MCPServerFactory {
             None
         };
 
-        let extensions = management.and_then(ManagementCapabilities::to_extensions_value);
+        let mut extensions = management.and_then(ManagementCapabilities::to_extensions_value);
+        if server.approval_preview {
+            extensions.get_or_insert_with(|| serde_json::json!({}))
+                [APPROVAL_PREFLIGHT_EXTENSION_ID] =
+                serde_json::json!({"toolListApproval": "static", "previewTool": META_TOOL_PREVIEW});
+        }
 
         InitializationOptions {
             server_name: name.to_string(),

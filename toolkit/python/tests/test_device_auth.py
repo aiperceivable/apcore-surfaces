@@ -105,6 +105,20 @@ def test_file_store_load_missing_returns_none(tmp_path: Path) -> None:
     assert store.load("k") is None
 
 
+def test_file_store_loads_typescript_credentials(tmp_path: Path) -> None:
+    path = tmp_path / "credentials.json"
+    path.write_text(json.dumps({
+        "provider|client": {
+            "accessToken": "sample", "tokenType": "Bearer", "expiresAt": 60,
+            "refreshToken": "refresh", "scope": ["read"], "obtainedAt": 10,
+        },
+    }))
+    path.chmod(0o600)
+    assert FileTokenStore(path).load("provider|client") == TokenSet(
+        "sample", expires_at=60, refresh_token="refresh", scope=["read"], obtained_at=10
+    )
+
+
 def test_file_store_clear_is_idempotent(tmp_path: Path) -> None:
     store = FileTokenStore(tmp_path / "credentials.json")
     store.clear("absent")  # no file at all

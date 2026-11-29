@@ -132,6 +132,92 @@ async fn generated_commands_decode_structured_flags_from_shared_fixture() {
 }
 
 #[tokio::test]
+async fn object_flags_read_json_files_under_the_input_limit() {
+    use std::io::Write;
+
+    let schema = json!({
+        "type": "object",
+        "properties": {"filters": {"type": "object"}},
+        "required": ["filters"],
+    });
+    let mut file = tempfile::NamedTempFile::new().unwrap();
+    file.write_all(br#"{"enabled":true}"#).unwrap();
+    let option = format!("@{}", file.path().display());
+    for (id, limit, exit_code, input) in [
+        (
+            "within limit",
+            "16",
+            0,
+            Some(json!({"filters": {"enabled": true}})),
+        ),
+        ("over limit", "15", 45, None),
+    ] {
+        run_case(
+            &schema,
+            &[
+                "--filters".into(),
+                option.clone(),
+                "--max-input-bytes".into(),
+                limit.into(),
+            ],
+            id,
+            &Expected {
+                exit_code,
+                calls: usize::from(exit_code == 0),
+                input,
+            },
+        )
+        .await;
+    }
+}
+
+#[tokio::test]
+async fn positional_order_and_scalar_types_follow_the_schema() {
+    let schema = json!({
+        "type": "object",
+        "properties": {
+            "a_number": {"type": "number", "x-cli-positional": 2},
+            "z_integer": {"type": "integer", "x-cli-positional": 1},
+            "samples": {"type": "array", "items": {"type": "number"}},
+            "states": {"type": "array", "items": {"type": "boolean"}},
+            "counts": {"type": "array", "items": {"type": "integer"}},
+        },
+        "required": ["a_number", "z_integer", "samples", "states", "counts"],
+    });
+    let flags = [
+        "--samples",
+        "-3.5",
+        "--samples",
+        "2",
+        "--states",
+        "true",
+        "--states",
+        "false",
+        "--counts",
+        "7.0",
+        "--counts",
+        "3",
+    ];
+    let expected = Expected {
+        exit_code: 0,
+        calls: 1,
+        input: Some(
+            json!({"a_number": 2.5, "z_integer": -17, "samples": [-3.5, 2], "states": [true, false], "counts": [7.0, 3]}),
+        ),
+    };
+    for (id, args) in [
+        ("ordered typed positionals", ["-17", "2.5"]),
+        (
+            "compatible typed flags",
+            ["--z-integer=-17", "--a-number=2.5"],
+        ),
+    ] {
+        let args: Vec<String> = args.into_iter().chain(flags).map(str::to_owned).collect();
+        run_case(&schema, &args, id, &expected).await;
+    }
+}
+
+#[tokio::test]
 async fn structured_defaults_follow_json_input_and_explicit_flag_precedence() {
     let schema = json!({
         "type": "object",

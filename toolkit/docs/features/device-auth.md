@@ -1,5 +1,5 @@
 ---
-description: "PROPOSED (not implemented) RFC 8628 Device Authorization Flow client: a deterministic polling state machine, TokenSet lifecycle, and a portable TokenStore protocol — protocol only, no terminal UI."
+description: "RFC 8628 Device Authorization Flow client with polling, TokenSet lifecycle, and a portable TokenStore protocol."
 ---
 
 # Device Authorization Flow — V1 Proposal
@@ -9,9 +9,8 @@ description: "PROPOSED (not implemented) RFC 8628 Device Authorization Flow clie
     `FileTokenStore`, `Grant` / `DeviceCodeGrant` and the four extension hooks
     ship in `apcore-toolkit-{python,typescript,rust}` 0.12.0, asserted
     behaviourally equivalent by the shared 65-case corpus below. Rust gates it
-    behind a `device-auth` cargo feature. **Phase 3 — the terminal UI half in
-    `apcore-cli-*` — has not started**; the toolkit still writes nothing to a
-    terminal, by design.
+    behind a `device-auth` cargo feature. The CLI's `apcli login` command
+    supplies the terminal interface.
 
     This document is the relocated, re-scoped form of a proposal originally
     filed against `apcore-cli` as "Standardized RFC 8628 (Device Authorization
@@ -1983,17 +1982,16 @@ In `apcore-toolkit-{python,typescript,rust}`:
 8. Docs: flip this file's status banner, update `overview.md`, `README.md`,
    `mkdocs.yml`.
 
-### Phase 3 — `apcore-cli` (separate PR per SDK)
+### Phase 3 — `apcore-cli`
 
 1. A `login` command rendering the user code, opening the browser, and
    showing poll progress via the callbacks.
-2. A `KeychainTokenStore` **adapting the existing `config_encryptor`** (OS
-   keyring + AES-256-GCM fallback, already shipped in all three CLI SDKs) to
-   the toolkit's `TokenStore` protocol. This is an adapter, not a new
-   integration.
+2. A `TokenStore` adapter for the OS keyring, with explicit opt-in to
+   Toolkit's file store where the keyring is unavailable.
 3. Extend the existing `AuthProvider` to source its bearer token from the
    device-auth client when configured, keeping the static API-key path as-is.
-4. Wire `as_auth_header_factory()` into the existing HTTP-proxy path.
+4. Applications call the device-capable `AuthProvider` before sending requests
+   to their configured API. Built-in CLI proxy dispatch is tracked as FE-15b.
 
 ### Phase 4 — Ecosystem note
 

@@ -113,6 +113,7 @@ def is_readonly_system_module(module_id: str) -> bool:
 # array is emitted in.
 _MANAGEMENT_EXTENSION_KEY = "com.aiperceivable/management"
 _MANAGEMENT_SURFACE_ORDER = ("health", "usage", "manifest", "control")
+_APPROVAL_PREFLIGHT_EXTENSION_KEY = "com.aiperceivable/approval-preflight"
 # apcore's PROTOCOL_SPEC version as of this file's last sync (PROTOCOL_SPEC.md
 # header, apcore repo, 2026-08-31: "Version: 1.30.0"). apcore does not export
 # this as a runtime constant (`apcore.__version__` is the *package* version,
@@ -1049,6 +1050,7 @@ class MCPServerFactory:
         version: str,
         *,
         management_surfaces: dict[str, bool] | None = None,
+        async_bridge: AsyncTaskBridge | None = None,
     ) -> InitializationOptions:
         """Build InitializationOptions for running the server.
 
@@ -1067,6 +1069,8 @@ class MCPServerFactory:
                 purely additive discovery, not a behaviour gate. ``None`` or
                 all-false omits the capability entirely, matching pre-#16
                 behaviour.
+            async_bridge: The bridge registered for this server. A working
+                preview handler enables the approval preflight capability.
 
         Returns:
             InitializationOptions ready for server.run().
@@ -1084,20 +1088,22 @@ class MCPServerFactory:
             experimental_capabilities={},
         )
 
+        extensions: dict[str, dict[str, Any]] = {}
         if management_surfaces:
             surfaces = [key for key in _MANAGEMENT_SURFACE_ORDER if management_surfaces.get(key)]
             if surfaces:
-                # `ServerCapabilities` declares `model_config = ConfigDict(extra="allow")`,
-                # so setting an undeclared attribute is a supported way to add a
-                # top-level capability key this MCP SDK version has no dedicated
-                # field for -- it round-trips through model_dump()/model_dump_json()
-                # like any other field.
-                capabilities.extensions = {  # type: ignore[attr-defined]
-                    _MANAGEMENT_EXTENSION_KEY: {
-                        "surfaces": surfaces,
-                        "protocolVersion": _PROTOCOL_SPEC_VERSION,
-                    }
+                extensions[_MANAGEMENT_EXTENSION_KEY] = {
+                    "surfaces": surfaces,
+                    "protocolVersion": _PROTOCOL_SPEC_VERSION,
                 }
+        if async_bridge is not None and async_bridge.supports_preview:
+            extensions[_APPROVAL_PREFLIGHT_EXTENSION_KEY] = {
+                "toolListApproval": "static",
+                "previewTool": "__apcore_module_preview",
+            }
+        if extensions:
+            # ServerCapabilities allows extra fields and serializes them on the wire.
+            capabilities.extensions = extensions  # type: ignore[attr-defined]
 
         return InitializationOptions(
             server_name=name,

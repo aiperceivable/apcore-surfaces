@@ -21,18 +21,23 @@ Cross-language counterparts: `tests/acl-approval-gating-e2e.test.ts`
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
+import anyio
 import pytest
 from apcore import Executor, Registry
 from apcore.acl import ACL, ACLRule
 from apcore.approval import ApprovalRequest, ApprovalResult
+from mcp import ClientSession
 from mcp import types as mcp_types
 from mcp.server.lowlevel import Server
 from pydantic import AnyUrl, BaseModel
 
+from apcore_mcp import APCoreMCP
 from apcore_mcp.server.factory import MCPServerFactory
 from apcore_mcp.server.router import ExecutionRouter
+from apcore_mcp.server.transport import TransportManager
 
 
 class _Inputs(BaseModel):
@@ -72,7 +77,7 @@ class _RecordingApprovalHandler:
         return ApprovalResult(status="approved", approved_by="test", approval_id=approval_id)
 
 
-def _build_router() -> tuple[ExecutionRouter, _RecordingApprovalHandler]:
+def _build_executor() -> tuple[Executor, _RecordingApprovalHandler]:
     """A real executor whose only approval source is an argument-scoped ACL rule."""
     registry = Registry()
     registry.register("files.delete", _DeleteModule())
@@ -96,12 +101,13 @@ def _build_router() -> tuple[ExecutionRouter, _RecordingApprovalHandler]:
 
     handler = _RecordingApprovalHandler()
     executor = Executor(registry=registry, acl=acl, approval_handler=handler)
-    return ExecutionRouter(executor), handler
+    return executor, handler
 
 
 @pytest.mark.asyncio
 async def test_call_matching_the_argument_scoped_rule_is_gated() -> None:
-    router, handler = _build_router()
+    executor, handler = _build_executor()
+    router = ExecutionRouter(executor)
 
     content, is_error, _trace = await router.handle_call("files.delete", {"path": "/tmp/x", "recursive": True})
 
@@ -115,7 +121,8 @@ async def test_call_matching_the_argument_scoped_rule_is_gated() -> None:
 
 @pytest.mark.asyncio
 async def test_call_not_matching_the_rule_is_not_gated() -> None:
-    router, handler = _build_router()
+    executor, handler = _build_executor()
+    router = ExecutionRouter(executor)
 
     content, is_error, _trace = await router.handle_call("files.delete", {"path": "/tmp/x"})
 
@@ -124,6 +131,54 @@ async def test_call_not_matching_the_rule_is_not_gated() -> None:
         "a call without `recursive` does not match the approval rule and MUST NOT "
         "be put to a human — gating it would be the over-refusal §6.1.7 exists to prevent"
     )
+
+
+@pytest.mark.parametrize("async_tasks", [True, False])
+async def test_initialize_advertises_call_approval_preflight_when_available(async_tasks: bool) -> None:
+    from apcore.config import Config
+    from apcore.sys_modules.registration import register_sys_modules
+
+    executor, handler = _build_executor()
+    register_sys_modules(
+        registry=executor.registry,
+        executor=executor,
+        config=Config(data={"sys_modules": {"enabled": True}}),
+    )
+    mcp = APCoreMCP(executor, async_tasks=async_tasks)
+    server, _, _, init, _ = mcp._build_server_components()
+    send_client, read_server = anyio.create_memory_object_stream(10)
+    send_server, read_client = anyio.create_memory_object_stream(10)
+    with anyio.fail_after(5):
+        async with anyio.create_task_group() as group:
+            group.start_soon(TransportManager()._run_scoped, server, read_server, send_server, init, "test")
+            async with ClientSession(read_client, send_client) as session:
+                initialized = await session.initialize()
+                capabilities = initialized.capabilities.model_dump(exclude_none=True)
+                extensions = capabilities["extensions"]
+                assert "com.aiperceivable/management" in extensions
+                approval_preflight = extensions.get("com.aiperceivable/approval-preflight")
+                tools = {tool.name: tool for tool in (await session.list_tools()).tools}
+                assert (tools["files.delete"].meta or {}).get("requiresApproval") is not True
+                assert ("__apcore_module_preview" in tools) is async_tasks
+                if async_tasks:
+                    assert approval_preflight == {
+                        "toolListApproval": "static",
+                        "previewTool": "__apcore_module_preview",
+                    }
+                    for arguments, expected in [
+                        ({"path": "/tmp/x", "recursive": True}, True),
+                        ({"path": "/tmp/x"}, False),
+                    ]:
+                        result = await session.call_tool(
+                            approval_preflight["previewTool"],
+                            {"module_id": "files.delete", "arguments": arguments},
+                        )
+                        assert not result.isError
+                        assert json.loads(result.content[0].text)["requires_approval"] is expected
+                else:
+                    assert approval_preflight is None
+                assert not handler.requests
+            group.cancel_scope.cancel()
 
 
 # ---------------------------------------------------------------------------

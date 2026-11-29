@@ -380,9 +380,10 @@ class TestReservedNames:
             "describe-pipeline",
             "acl",
             "openapi",
+            "login",
         ):
             assert name in APCLI_SUBCOMMAND_NAMES
-        assert len(APCLI_SUBCOMMAND_NAMES) == 15
+        assert len(APCLI_SUBCOMMAND_NAMES) == 16
 
     def test_registrar_table_covers_the_canonical_set(self):
         """Drift guard: every name in the set must have a registrar row."""

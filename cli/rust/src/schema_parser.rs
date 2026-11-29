@@ -1,7 +1,7 @@
 // apcore-cli — JSON Schema → clap Arg translator.
 // Protocol spec: FE-09 (schema_to_clap_args, reconvert_enum_values)
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
 use clap::Arg;
@@ -19,6 +19,7 @@ pub const RESERVED_PROPERTY_NAMES: &[&str] = &[
     "input",
     "yes",
     "large_input",
+    "max_input_bytes",
     "format",
     "fields",
     "sandbox",
@@ -47,6 +48,8 @@ pub enum SchemaParserError {
     /// Caller must exit 48.
     #[error("Schema property '{name}' conflicts with built-in CLI flag")]
     ReservedPropertyName { name: String },
+    #[error("{0}")]
+    InvalidPositional(String),
 }
 
 // ---------------------------------------------------------------------------
@@ -163,6 +166,66 @@ pub(crate) fn is_structured_option(prop_schema: &Value) -> bool {
     }
 }
 
+pub(crate) fn repeated_item_type(prop_schema: &Value) -> Option<&str> {
+    if prop_schema["type"].as_str() != Some("array") {
+        return None;
+    }
+    prop_schema["items"]["type"]
+        .as_str()
+        .filter(|kind| matches!(*kind, "string" | "integer" | "number" | "boolean"))
+}
+
+pub(crate) struct PositionalProperty<'a> {
+    pub(crate) name: &'a str,
+    pub(crate) id: String,
+}
+
+pub(crate) fn positional_properties(
+    schema: &Value,
+) -> Result<Vec<PositionalProperty<'_>>, SchemaParserError> {
+    let Some(properties) = schema["properties"].as_object() else {
+        return Ok(Vec::new());
+    };
+    let mut indexed = BTreeMap::new();
+    for (name, property) in properties {
+        let Some(index) = property.get("x-cli-positional") else {
+            continue;
+        };
+        let index = index
+            .as_u64()
+            .filter(|index| *index > 0 && !indexed.contains_key(index))
+            .ok_or_else(|| {
+                SchemaParserError::InvalidPositional(
+                    "x-cli-positional indices must be unique positive integers.".into(),
+                )
+            })?;
+        if !matches!(
+            property["type"].as_str(),
+            Some("string" | "integer" | "number")
+        ) {
+            return Err(SchemaParserError::InvalidPositional(format!(
+                "x-cli-positional is only supported on scalar property '{name}'."
+            )));
+        }
+        indexed.insert(index, name.as_str());
+    }
+    if indexed.keys().copied().ne(1..=indexed.len() as u64) {
+        return Err(SchemaParserError::InvalidPositional(
+            "x-cli-positional indices must be consecutive starting at 1.".into(),
+        ));
+    }
+    Ok(indexed
+        .into_iter()
+        .map(|(index, name)| {
+            let mut id = format!("_apcore_positional_{index}");
+            while properties.contains_key(&id) {
+                id.insert(0, '_');
+            }
+            PositionalProperty { name, id }
+        })
+        .collect())
+}
+
 /// Map a single schema property to a clap::Arg.
 ///
 /// Returns an error only for flag collisions (detected at schema_to_clap_args level).
@@ -173,7 +236,14 @@ pub fn map_type(prop_name: &str, prop_schema: &Value) -> Result<Arg, SchemaParse
 
     let arg = Arg::new(prop_name.to_string()).long(flag_long);
     if is_structured_option(prop_schema) {
-        return Ok(arg.value_name("JSON").allow_negative_numbers(true));
+        let arg = arg.allow_negative_numbers(true);
+        return Ok(if repeated_item_type(prop_schema).is_some() {
+            arg.action(clap::ArgAction::Append).value_name("VALUE|JSON")
+        } else if schema_type == Some("object") {
+            arg.value_name("JSON|@FILE")
+        } else {
+            arg.value_name("JSON")
+        });
     }
 
     // Keep argument values available to the dispatcher as strings, except
@@ -442,6 +512,26 @@ pub fn schema_to_clap_args_with_limit(
         args.push(arg);
     }
 
+    for (index, positional) in positional_properties(schema)?.into_iter().enumerate() {
+        let flag = args
+            .iter()
+            .find(|arg| arg.get_id().as_str() == positional.name)
+            .expect("scalar positional property has a matching flag");
+        let numeric = matches!(
+            properties[positional.name]["type"].as_str(),
+            Some("integer" | "number")
+        );
+        let mut arg = Arg::new(positional.id)
+            .index(index + 1)
+            .value_name(prop_name_to_flag_name(positional.name))
+            .value_parser(flag.get_value_parser().clone())
+            .allow_negative_numbers(numeric);
+        if let Some(help) = flag.get_help() {
+            arg = arg.help(help.clone());
+        }
+        args.push(arg);
+    }
+
     Ok(SchemaArgs {
         args,
         bool_pairs,
@@ -528,6 +618,23 @@ pub fn reconvert_enum_values(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn positional_metadata_requires_supported_types_and_a_contiguous_unique_order() {
+        for properties in [
+            json!({"a": {"type": "integer", "x-cli-positional": 2}}),
+            json!({"a": {"type": "string", "x-cli-positional": 1}, "b": {"type": "string", "x-cli-positional": 1}}),
+            json!({"a": {"type": "boolean", "x-cli-positional": 1}}),
+            json!({"a": {"type": "number", "x-cli-positional": 0}}),
+            json!({"a": {"type": "integer", "x-cli-positional": "1"}}),
+        ] {
+            let result = schema_to_clap_args(&json!({"properties": properties}), None);
+            assert!(matches!(
+                result,
+                Err(SchemaParserError::InvalidPositional(_))
+            ));
+        }
+    }
 
     // Helper: find an Arg by long name.
     fn find_arg<'a>(args: &'a [clap::Arg], long: &str) -> Option<&'a clap::Arg> {

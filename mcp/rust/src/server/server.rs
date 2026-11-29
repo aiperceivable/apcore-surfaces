@@ -285,6 +285,8 @@ pub struct MCPServer {
     pub(crate) list_tools_handler: Option<Arc<dyn Fn() -> Vec<Tool> + Send + Sync>>,
     /// Handler for `call_tool` requests.
     pub(crate) call_tool_handler: Option<CallToolHandler>,
+    /// Whether the registered tool handlers include a working approval preview.
+    pub(crate) approval_preview: bool,
     /// Handler for `list_resources` requests.
     pub(crate) list_resources_handler: Option<Arc<dyn Fn() -> Vec<Resource> + Send + Sync>>,
     /// Handler for `read_resource` requests.
@@ -320,6 +322,7 @@ impl MCPServer {
             registry_or_executor: None,
             list_tools_handler: None,
             call_tool_handler: None,
+            approval_preview: false,
             list_resources_handler: None,
             read_resource_handler: None,
             list_resource_templates_handler: None,
@@ -339,6 +342,7 @@ impl MCPServer {
             registry_or_executor: Some(registry_or_executor),
             list_tools_handler: None,
             call_tool_handler: None,
+            approval_preview: false,
             list_resources_handler: None,
             read_resource_handler: None,
             list_resource_templates_handler: None,
@@ -459,27 +463,12 @@ impl MCPServer {
         let (started_tx, started_rx) = tokio::sync::oneshot::channel::<()>();
 
         // Build a transport handler from the registered tool handlers, if any.
-        let init_options = InitializationOptions {
-            server_name: self.config.name.clone(),
-            server_version: self
-                .config
-                .version
-                .clone()
-                .unwrap_or_else(|| crate::VERSION.to_string()),
-            capabilities: crate::server::types::ServerCapabilities {
-                tools: if self.has_tool_handlers() {
-                    Some(crate::server::types::ToolsCapability { list_changed: true })
-                } else {
-                    None
-                },
-                resources: if self.has_resource_handlers() {
-                    Some(crate::server::types::ResourcesCapability { list_changed: true })
-                } else {
-                    None
-                },
-                extensions: None,
-            },
-        };
+        let init_options = super::factory::MCPServerFactory::new().build_init_options(
+            self,
+            &self.config.name,
+            crate::VERSION,
+            None,
+        );
         let handler: Option<Arc<dyn crate::server::transport::McpHandler>> =
             ServerHandler::from_server(self, init_options)
                 .map(|h| Arc::new(h) as Arc<dyn crate::server::transport::McpHandler>);
@@ -814,11 +803,8 @@ impl crate::server::transport::McpHandler for ServerHandler {
                     "tools": { "listChanged": true },
                     "resources": { "listChanged": false }
                 });
-                // aiperceivable/apcore-mcp#16: broadcast the
-                // `com.aiperceivable/management` extension when this server
-                // exposes at least one management surface. A client that
-                // never declares support for it is unaffected either way —
-                // this key gates nothing.
+                // Advertise the enabled discovery extensions. Their presence
+                // has no effect on a client's access to resources or tools.
                 if let Some(ref extensions) = self.init_options.capabilities.extensions {
                     capabilities["extensions"] = extensions.clone();
                 }

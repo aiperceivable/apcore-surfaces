@@ -588,9 +588,8 @@ describe("ApcliGroup unknown subcommand warnings (Issue 7)", () => {
     warnSpy.mockRestore();
   });
 
-  it("APCLI_SUBCOMMAND_NAMES exports all 15 canonical names", () => {
-    // 13 through v0.11; FE-14 added `acl` and FE-15a added `openapi`.
-    expect(APCLI_SUBCOMMAND_NAMES.size).toBe(15);
+  it("APCLI_SUBCOMMAND_NAMES exports all 16 canonical names", () => {
+    expect(APCLI_SUBCOMMAND_NAMES.size).toBe(16);
     for (const name of [
       "list",
       "describe",
@@ -607,6 +606,7 @@ describe("ApcliGroup unknown subcommand warnings (Issue 7)", () => {
       "describe-pipeline",
       "acl",
       "openapi",
+      "login",
     ]) {
       expect(APCLI_SUBCOMMAND_NAMES.has(name)).toBe(true);
     }

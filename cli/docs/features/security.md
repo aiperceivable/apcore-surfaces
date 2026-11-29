@@ -174,6 +174,36 @@ Module execution rejects an enabled sandbox combined with `--trace`, `--strategy
 
 ## Contract: AuthProvider.authenticate_request
 
+### Device authorization
+
+Configure a public device-flow client in `apcore.yaml`.
+
+```yaml
+auth:
+  device:
+    client_id: my-cli
+    issuer: https://auth.example.com
+    scope: [api.read]
+    token_storage: keyring
+```
+
+The client discovers endpoints from `issuer`. Set
+`device_authorization_endpoint` and `token_endpoint` to use explicit
+endpoints. Client configuration and verification links accept HTTPS and
+loopback HTTP. Automatic browser launch uses HTTPS. Run
+`apcore-cli apcli login --no-browser` to enter the code manually. Login
+prints progress to stderr and stores the resulting credentials in the OS
+keyring. Use `token_storage: file` to opt into Toolkit's user-only
+credential file on a host without a usable keyring.
+
+For applications making authorized HTTP requests, use Python's
+`AuthProvider.authenticate_request`, TypeScript's async `authenticateRequest`,
+or Rust's async `authenticate_request_async` for the intended API.
+Configured API keys take precedence. Otherwise, the provider loads the
+device credential and refreshes it if needed before supplying the bearer
+header. Local module execution has no need for a token. Built-in OpenAPI
+proxy execution is tracked under [FE-15b](openapi-import.md).
+
 ### Inputs
 - headers: dict, required — HTTP headers dict to augment with the Authorization header.
 
@@ -186,9 +216,8 @@ Module execution rejects an enabled sandbox combined with `--trace`, `--strategy
 - On no key or malformed key: raises AuthenticationError
 
 ### Properties
-- async: depends_on_language — Python and Rust expose `authenticate_request` as synchronous (the underlying keyring APIs on those platforms are blocking). TypeScript exposes it as `async` because Node.js `keytar` is asynchronous. Callers MUST treat the return as awaitable in TypeScript and as a direct return in Python/Rust. A sync façade in TypeScript (e.g., a `warm()` method that pre-loads the cached API key into a private field, after which `authenticate_request` is synchronous) is acceptable as an alternative implementation strategy if cross-language sync parity is desired by an embedder.
-- thread_safe: true (reads config and env; no mutable shared state)
-- pure: false (reads env vars and config file)
+- async: depends_on_language — Python exposes a synchronous method. TypeScript's method and Rust's device-capable method are asynchronous. Rust also provides a synchronous method for API keys.
+- pure: false (reads configuration and credentials and may refresh a device token)
 
 ---
 
@@ -458,7 +487,7 @@ Logic steps:
 
 Logic steps:
 1. Call `key = self.get_api_key()`.
-2. If `key is None`: raise `AuthenticationError("Remote registry requires authentication. Set --api-key, APCORE_AUTH_API_KEY, or auth.api_key in config.")`.
+2. If `key is None` and device authorization is configured, obtain a valid device bearer token. If neither credential is available, raise `AuthenticationError`.
 3. If `"\r" in key` or `"\n" in key`: raise `AuthenticationError("Malformed API key: contains invalid characters (CR or LF). Re-export the variable or update the config without trailing newlines.")`. This is a defensive guard against header injection / shell-newline-bleed (a stray `\n` from `export VAR="$(...)"` would otherwise produce a multi-line `Authorization` header).
 4. Mutate `headers` in place: `headers["Authorization"] = f"Bearer {key.strip()}"`.
 5. Return `headers` — the same reference as the input. Callers that share the headers dict observe the new `Authorization` entry without re-reading the return value.

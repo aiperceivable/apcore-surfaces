@@ -92,12 +92,8 @@ const LEGAL_SEGMENT_RE = /^[a-z][a-z0-9_]*$/;
  * step is the identity on the Canonical ID grammar. So runs of `_` are kept
  * (FastAPI's `read_item_items__item_id__get` passes through) and a trailing
  * `_` is kept (a hook's `abc_` passes through). The function is also
- * idempotent. The result can still be illegal (a segment beginning with a
- * digit, or empty); the scanner reports that, this function does not.
- *
- * @internal Exported from this file for unit tests only. It is deliberately
- * not re-exported from `apcore-toolkit` or `apcore-toolkit/browser`: the
- * public surface is {@link deriveModuleId} and {@link OpenAPIScanner.scan}.
+ * idempotent. The result can still have a segment beginning with a digit,
+ * or be empty. Use {@link legalityWarning} to check the result.
  */
 export function normalizeModuleId(s: string): string {
   const ascii = s
@@ -113,22 +109,14 @@ export function normalizeModuleId(s: string): string {
 }
 
 /**
- * The first dot-separated segment of `moduleId` that is not a full match of
- * `^[a-z][a-z0-9_]*$`, or `null` when every segment is legal. An empty ID
- * has one segment, the empty string, which fails.
+ * Return the scanner's warning for the first malformed dot-separated segment
+ * of `moduleId`, or `null` if every segment fully matches `^[a-z][a-z0-9_]*$`.
+ * An empty ID has one malformed segment, the empty string.
+ * The registry enforces the full ID length limit and reserved namespaces.
  */
-function illegalSegment(moduleId: string): string | null {
-  for (const seg of moduleId.split('.')) {
-    if (!LEGAL_SEGMENT_RE.test(seg)) return seg;
-  }
-  return null;
-}
-
-/**
- * The pinned legality warning (spec § What normalisation will not repair).
- * The snake_case names are part of the byte-pinned text in every SDK.
- */
-function legalityWarning(moduleId: string, segment: string): string {
+export function legalityWarning(moduleId: string): string | null {
+  const segment = moduleId.split('.').find((value) => !LEGAL_SEGMENT_RE.test(value));
+  if (segment === undefined) return null;
   return (
     `module_id '${moduleId}' is not a legal apcore module ID: segment '${segment}' ` +
     'must match ^[a-z][a-z0-9_]*$; name this operation with a derive_module_id ' +
@@ -535,10 +523,8 @@ export class OpenAPIScanner extends BaseScanner {
     // names the ID actually emitted (`3ds_2`, not `3ds`) and follows any
     // rename warning.
     return modules.map((m) => {
-      const badSegment = illegalSegment(m.moduleId);
-      return badSegment === null
-        ? m
-        : cloneModule(m, { warnings: [...m.warnings, legalityWarning(m.moduleId, badSegment)] });
+      const warning = legalityWarning(m.moduleId);
+      return warning === null ? m : cloneModule(m, { warnings: [...m.warnings, warning] });
     });
   }
 

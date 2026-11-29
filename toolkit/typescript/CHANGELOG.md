@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - Export delegated JWT verification for host adapters that bind caller delegation to a verified transport identity.
+- Export `normalizeModuleId` and `legalityWarning` from the root and browser entry points for adapters that need the OpenAPI scanner's dotted-ID policy. [Issue #117](https://github.com/aiperceivable/apcore-surfaces/issues/117)
 
 ### Changed
 

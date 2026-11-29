@@ -86,13 +86,8 @@ class ConfigResolver:
         "expose.include": [],
         "expose.exclude": [],
     }
-    # Audit D9 (config cleanup): the unused entries `sandbox.enabled`,
-    # `cli.stdin_buffer_limit`, `cli.auto_approve`, and the four
-    # `apcore-cli.*` namespace aliases were removed in v0.6.x. None of
-    # them were ever read by `resolve()` at runtime — sandbox/auto-approve
-    # come from CLI flags, the stdin buffer is hard-coded, and the
-    # namespace aliases are registered separately via the Config Bus
-    # `register_namespace()` call in `apcore_cli/__init__.py`.
+    # Sandbox and auto-approve are CLI flags. The input reader supplies its
+    # own stdin/file limit default after checking both configuration aliases.
 
     def __init__(
         self,

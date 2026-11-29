@@ -128,6 +128,7 @@ exits with code 47 before dispatching a command if any registration fails.
 | `apcli config get / set` | `system_cmd.py` | Renamed from root `config`. |
 | `apcli completion <shell>` | `shell.py` | Renamed from root `completion`. |
 | `apcli describe-pipeline` | `strategy.py` | Renamed from root `describe-pipeline`. |
+| `apcli login` | Security Manager | Signs in using the configured device authorization provider. |
 
 ### 4.2 Configuration Schema
 

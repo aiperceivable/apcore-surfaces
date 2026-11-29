@@ -161,18 +161,23 @@ export class TokenSet {
     };
   }
 
-  /** Rebuild from {@link toRecord} output; returns `null` for an unusable record. */
+  /** Read a stored record from any Toolkit SDK, or return `null` if unusable. */
   static fromRecord(record: unknown): TokenSet | null {
     if (typeof record !== 'object' || record === null || Array.isArray(record)) return null;
-    const r = record as Partial<TokenSetRecord>;
-    if (typeof r.accessToken !== 'string' || r.accessToken === '') return null;
+    const r = record as Record<string, unknown>;
+    const accessToken = r.accessToken ?? r.access_token;
+    if (typeof accessToken !== 'string' || accessToken === '') return null;
+    const tokenType = r.tokenType ?? r.token_type;
+    const expiresAt = r.expiresAt ?? r.expires_at;
+    const refreshToken = r.refreshToken ?? r.refresh_token;
+    const obtainedAt = r.obtainedAt ?? r.obtained_at;
     return new TokenSet({
-      accessToken: r.accessToken,
-      tokenType: normaliseTokenType(typeof r.tokenType === 'string' ? r.tokenType : null),
-      expiresAt: typeof r.expiresAt === 'number' ? r.expiresAt : null,
-      refreshToken: typeof r.refreshToken === 'string' ? r.refreshToken : null,
+      accessToken,
+      tokenType: normaliseTokenType(typeof tokenType === 'string' ? tokenType : null),
+      expiresAt: typeof expiresAt === 'number' ? expiresAt : null,
+      refreshToken: typeof refreshToken === 'string' ? refreshToken : null,
       scope: Array.isArray(r.scope) ? r.scope.filter((s): s is string => typeof s === 'string') : [],
-      obtainedAt: typeof r.obtainedAt === 'number' ? r.obtainedAt : 0,
+      obtainedAt: typeof obtainedAt === 'number' ? obtainedAt : 0,
     });
   }
 

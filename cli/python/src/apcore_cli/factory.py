@@ -52,6 +52,7 @@ from apcore_cli.exposure import ExposureFilter
 from apcore_cli.init_cmd import register_init_command
 from apcore_cli.openapi_cmd import register_openapi_command
 from apcore_cli.security.audit import AuditLogger
+from apcore_cli.security.device_login import register_login_command
 from apcore_cli.shell import (
     configure_man_help,
     register_completion_command,
@@ -100,6 +101,7 @@ def create_cli(
     builtin_group_name: str = "apcli",
     acl: str | Any | None = None,
     *,
+    _login_only: bool = False,
     print_result: bool = True,
     on_result: Callable[[Any, str], None] | None = None,
     on_error: Callable[[Any], None] | None = None,
@@ -212,6 +214,12 @@ def create_cli(
     if app is not None:
         registry = app.registry
         executor = app.executor
+    if _login_only:
+        # Standalone login needs no module discovery. Keep the normal root
+        # options and apcli visibility of the standalone command tree.
+        from apcore import Registry
+
+        registry = Registry()
 
     # FE-14 §4.2: lock in "the executor was caller-supplied" BEFORE the
     # discovery paths below may construct one. Attachment is skipped for an
@@ -641,7 +649,7 @@ def create_cli(
     # allowed to claim the new name either.
     cli._reserved_group_names = frozenset({apcli_cfg.name})  # type: ignore[attr-defined]
 
-    # Dispatch the 15-entry subcommand registrar table (FE-13 §4.9).
+    # Dispatch the subcommand registrar table (FE-13 §4.9).
     _register_apcli_subcommands(
         apcli_group,
         apcli_cfg,
@@ -842,7 +850,7 @@ def _register_apcli_subcommands(
     error_stream: Any = None,
     extra_input: Mapping[str, Any] | Callable[[], Mapping[str, Any]] | None = None,
 ) -> None:
-    """Register the 15 canonical apcli subcommands, filtered by visibility.
+    """Register the canonical apcli subcommands, filtered by visibility.
 
     Mirrors ``_registerApcliSubcommands`` in
     ``../apcore-cli-typescript/src/main.ts``. Each entry declares whether it
@@ -893,6 +901,7 @@ def _register_apcli_subcommands(
         ("acl", True, lambda: register_acl_command(apcli_group, executor, acl, acl_source)),
         # FE-15a registers nothing and needs neither registry nor executor.
         ("openapi", False, lambda: register_openapi_command(apcli_group)),
+        ("login", False, lambda: register_login_command(apcli_group)),
     ]
 
     mode = apcli_cfg.resolve_visibility()

@@ -104,7 +104,7 @@ export type {
 // with no Node.js dependency. `loadSpec` (in `../openapi-loader.js`) is
 // intentionally NOT re-exported here — its local-file-path branch needs
 // Node's `fs`, matching how `BindingLoader` stays Node-only above.
-export { OpenAPIScanner, deriveModuleId, InvalidSpecError } from '../openapi-scanner.js';
+export { OpenAPIScanner, deriveModuleId, InvalidSpecError, legalityWarning, normalizeModuleId } from '../openapi-scanner.js';
 export type { OpenAPIScanOptions } from '../openapi-scanner.js';
 
 // ---- TUI view model (pure data, no Node.js dependency) --------------------

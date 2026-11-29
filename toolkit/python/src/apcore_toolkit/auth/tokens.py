@@ -169,15 +169,15 @@ class TokenSet:
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> TokenSet:
         """Inverse of :meth:`to_dict`, tolerant of a sparse stored record."""
-        access_token = data.get("access_token")
+        access_token = data.get("access_token", data.get("accessToken"))
         if not isinstance(access_token, str):
             raise ValueError("stored credential has no access_token")
-        refresh_token = data.get("refresh_token")
+        refresh_token = data.get("refresh_token", data.get("refreshToken"))
         return cls(
             access_token=access_token,
-            token_type=_normalise_token_type(data.get("token_type")),
-            expires_at=coerce_int(data.get("expires_at")),
+            token_type=_normalise_token_type(data.get("token_type", data.get("tokenType"))),
+            expires_at=coerce_int(data.get("expires_at", data.get("expiresAt"))),
             refresh_token=refresh_token if isinstance(refresh_token, str) and refresh_token else None,
             scope=_normalise_scope(data.get("scope")),
-            obtained_at=coerce_int(data.get("obtained_at")) or 0,
+            obtained_at=coerce_int(data.get("obtained_at", data.get("obtainedAt"))) or 0,
         )

@@ -8,10 +8,15 @@
 // AuthProvider::authenticate_request into its request builder. Tracked as the
 // successor to audit finding D5-AUTH-UNWIRED in the project review.
 
+use std::collections::HashMap;
+
+use apcore_toolkit::auth::DeviceAuthClient;
 use thiserror::Error;
+use tokio::sync::Mutex;
 
 use crate::config::ConfigResolver;
 use crate::security::config_encryptor::{ConfigDecryptionError, ConfigEncryptor};
+use crate::security::device_login::{create_client, DeviceLoginError};
 
 // ---------------------------------------------------------------------------
 // AuthenticationError
@@ -69,6 +74,8 @@ pub enum AuthenticationError {
 pub struct AuthProvider {
     config: ConfigResolver,
     encryptor: Option<ConfigEncryptor>,
+    /// Serializes credential refreshes made by this provider.
+    device_client: Mutex<Option<DeviceAuthClient>>,
 }
 
 impl AuthProvider {
@@ -78,6 +85,7 @@ impl AuthProvider {
         Self {
             config,
             encryptor: None,
+            device_client: Mutex::new(None),
         }
     }
 
@@ -87,6 +95,7 @@ impl AuthProvider {
         Self {
             config,
             encryptor: Some(encryptor),
+            device_client: Mutex::new(None),
         }
     }
 
@@ -145,11 +154,73 @@ impl AuthProvider {
     /// * `AuthenticationError::MalformedApiKey` — key contains CR/LF that HTTP rejects.
     pub fn authenticate_request(
         &self,
-        mut headers: std::collections::HashMap<String, String>,
-    ) -> Result<std::collections::HashMap<String, String>, AuthenticationError> {
+        headers: HashMap<String, String>,
+    ) -> Result<HashMap<String, String>, AuthenticationError> {
         let key = self
             .get_api_key()?
             .ok_or(AuthenticationError::MissingApiKey)?;
+        Self::insert_bearer(headers, &key)
+    }
+
+    /// Add a configured API key or a current device credential to an HTTP request.
+    ///
+    /// Static API keys retain precedence. Otherwise, a configured device client
+    /// loads its stored tokens and refreshes an expiring access token.
+    pub async fn authenticate_request_async(
+        &self,
+        headers: HashMap<String, String>,
+    ) -> Result<HashMap<String, String>, AuthenticationError> {
+        if let Some(key) = self.get_api_key()? {
+            return Self::insert_bearer(headers, &key);
+        }
+        let mut device_client = self.device_client.lock().await;
+        if device_client.is_none() {
+            *device_client = create_client(&self.config)
+                .await
+                .map_err(|error| match error {
+                    DeviceLoginError::Configuration(message) => AuthenticationError::RequestError(
+                        format!("Device login configuration error: {message}"),
+                    ),
+                    DeviceLoginError::Authorization => Self::device_authentication_error(),
+                })?;
+        }
+        let client = device_client
+            .as_ref()
+            .ok_or(AuthenticationError::MissingApiKey)?;
+        Self::insert_device_credential(headers, client).await
+    }
+
+    async fn insert_device_credential(
+        headers: HashMap<String, String>,
+        client: &DeviceAuthClient,
+    ) -> Result<HashMap<String, String>, AuthenticationError> {
+        let token = client
+            .ensure_valid_default()
+            .await
+            .map_err(|_| Self::device_authentication_error())?;
+        if !token.token_type.eq_ignore_ascii_case("bearer")
+            || token.access_token.is_empty()
+            || token
+                .access_token
+                .bytes()
+                .any(|byte| !byte.is_ascii_graphic())
+        {
+            return Err(Self::device_authentication_error());
+        }
+        Self::insert_bearer(headers, &token.access_token)
+    }
+
+    fn device_authentication_error() -> AuthenticationError {
+        AuthenticationError::RequestError(
+            "Device authentication failed. Run apcli login and check the configured provider."
+                .into(),
+        )
+    }
+
+    fn insert_bearer(
+        mut headers: HashMap<String, String>,
+        key: &str,
+    ) -> Result<HashMap<String, String>, AuthenticationError> {
         // Reject ANY '\r' or '\n' (any position) — spec security.md:94.
         // Trimming first would silently accept "abc\n" and emit
         // `Authorization: Bearer abc`, bypassing the header-injection guard
@@ -208,6 +279,11 @@ impl AuthProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use apcore_toolkit::auth::{
+        DeviceAuthConfig, FileTokenStore, HttpResponse, HttpTransport, RequestBody, TokenSet,
+        TokenStore, TransportError,
+    };
+    use std::sync::Arc;
     use std::sync::Mutex;
 
     // Serialize all tests that touch APCORE_AUTH_API_KEY to prevent races.
@@ -222,6 +298,85 @@ mod tests {
 
     fn make_resolver_empty() -> ConfigResolver {
         ConfigResolver::new(None, None)
+    }
+
+    #[tokio::test]
+    async fn async_authentication_prefers_the_static_key() {
+        let scratch = tempfile::tempdir().unwrap();
+        let config_file = scratch.path().join("apcore.yaml");
+        std::fs::write(&config_file, "auth: {device: {client_id: ''}}").unwrap();
+        let flags = HashMap::from([("--api-key".to_owned(), Some("configured-key".to_owned()))]);
+        let provider = AuthProvider::new(ConfigResolver::new(Some(flags), Some(config_file)));
+        let headers = provider
+            .authenticate_request_async(HashMap::new())
+            .await
+            .unwrap();
+        assert_eq!(headers["Authorization"], "Bearer configured-key");
+    }
+
+    struct RefreshResponse;
+
+    #[async_trait::async_trait]
+    impl HttpTransport for RefreshResponse {
+        async fn get(
+            &self,
+            _url: &str,
+            _headers: &HashMap<String, String>,
+        ) -> Result<HttpResponse, TransportError> {
+            panic!("explicit endpoints need no discovery");
+        }
+
+        async fn post(
+            &self,
+            url: &str,
+            _headers: &HashMap<String, String>,
+            body: RequestBody,
+        ) -> Result<HttpResponse, TransportError> {
+            assert_eq!(url, "https://provider.example/token");
+            assert!(body.as_str().contains("grant_type=refresh_token"));
+            assert!(body.as_str().contains("refresh_token=old-refresh"));
+            Ok(HttpResponse {
+                status: 200,
+                content_type: Some("application/json".into()),
+                body: r#"{"access_token":"new-access","refresh_token":"new-refresh"}"#.into(),
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn device_bearer_refreshes_and_persists_rotated_credentials() {
+        let scratch = tempfile::tempdir().unwrap();
+        let store = Arc::new(FileTokenStore::at(scratch.path().join("credentials.json")));
+        let config = DeviceAuthConfig {
+            device_authorization_endpoint: Some("https://provider.example/device".into()),
+            token_endpoint: Some("https://provider.example/token".into()),
+            ..DeviceAuthConfig::new("cli")
+        };
+        let client = DeviceAuthClient::new(config, store.clone())
+            .unwrap()
+            .with_transport(Arc::new(RefreshResponse));
+        store
+            .save(
+                client.store_key(),
+                &TokenSet {
+                    access_token: "old-access".into(),
+                    token_type: "Bearer".into(),
+                    expires_at: Some(1),
+                    refresh_token: Some("old-refresh".into()),
+                    scope: vec![],
+                    obtained_at: 0,
+                },
+            )
+            .await
+            .unwrap();
+        for _ in 0..2 {
+            let headers = AuthProvider::insert_device_credential(HashMap::new(), &client)
+                .await
+                .unwrap();
+            assert_eq!(headers["Authorization"], "Bearer new-access");
+        }
+        let rotated = store.load(client.store_key()).await.unwrap().unwrap();
+        assert_eq!(rotated.refresh_token.as_deref(), Some("new-refresh"));
     }
 
     #[test]

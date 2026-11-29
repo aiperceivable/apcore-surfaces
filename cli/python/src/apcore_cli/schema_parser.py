@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from copy import deepcopy
+from pathlib import Path
 from typing import Any, NoReturn
 
 import click
 from click.core import ParameterSource
 
 from apcore_cli.exit import exit_with
+from apcore_cli.input_limits import DEFAULT_INPUT_LIMIT, read_input_text
+from apcore_cli.module_errors import InvalidCliInputError
 from apcore_cli.security.sandbox import SchemaValidationError
 
 logger = logging.getLogger("apcore_cli.schema_parser")
@@ -18,6 +22,8 @@ logger = logging.getLogger("apcore_cli.schema_parser")
 # Sentinel for boolean flag marker
 _BOOLEAN_FLAG = object()
 _JSON_CONTAINER_TYPES = {"object", "array"}
+_POSITIONAL_TYPES = {"string", "integer", "number"}
+_SCALAR_ITEM_TYPES = _POSITIONAL_TYPES | {"boolean"}
 
 # Property names that collide with built-in CLI options — schema_to_click_options
 # rejects these early so the error surfaces at schema-parse time, not at invocation.
@@ -27,6 +33,8 @@ RESERVED_PROPERTY_NAMES: frozenset[str] = frozenset(
         "input",
         "yes",
         "large_input",
+        "max_input_bytes",
+        "max-input-bytes",
         "fields",
         "sandbox",
         "all_options",
@@ -218,7 +226,22 @@ def schema_to_click_options(schema: dict, max_help_length: int = 1000) -> list[c
         elif _is_structured_option(prop_schema):
             # Keep native schema defaults intact and let the module callback
             # decode user input via its existing schema error/exit handling.
-            option = click.Option([flag_name], type=click.UNPROCESSED, metavar="JSON", default=default, help=help_text)
+            item = prop_schema.get("items")
+            item_type = item.get("type") if prop_schema.get("type") == "array" and isinstance(item, dict) else None
+            repeated = isinstance(item_type, str) and item_type in _SCALAR_ITEM_TYPES
+            allow_file = prop_schema.get("type") == "object"
+            metavar = "VALUE|JSON" if repeated else "JSON|@FILE" if allow_file else "JSON"
+            option = click.Option(
+                [flag_name],
+                type=click.UNPROCESSED,
+                metavar=metavar,
+                multiple=repeated,
+                default=None if repeated else default,
+                help=help_text,
+            )
+            option._structured_default = default
+            option._item_type = item_type if repeated else None
+            option._allow_file = allow_file
         elif "enum" in prop_schema and click_type is not _BOOLEAN_FLAG:
             enum_values = prop_schema["enum"]
             if not enum_values:
@@ -258,12 +281,49 @@ def schema_to_click_options(schema: dict, max_help_length: int = 1000) -> list[c
     return options
 
 
+def build_positionals(schema: dict, options: list[click.Option]) -> list[tuple[click.Argument, click.Option]]:
+    """Bind opted-in scalar properties to contiguous, optional arguments."""
+    by_flag = {option.opts[0]: option for option in options}
+    names = {option.name for option in options}
+    indexed: dict[int, tuple[click.Argument, click.Option]] = {}
+    for property_name, prop_schema in schema.get("properties", {}).items():
+        if "x-cli-positional" not in prop_schema:
+            continue
+        index = prop_schema["x-cli-positional"]
+        if type(index) is not int or index < 1 or index in indexed:
+            raise ValueError("x-cli-positional indices must be unique positive integers.")
+        prop_type = prop_schema.get("type")
+        if not isinstance(prop_type, str) or prop_type not in _POSITIONAL_TYPES:
+            raise ValueError(f"x-cli-positional is only supported on scalar property '{property_name}'.")
+        flag_name = property_name.replace("_", "-")
+        option = by_flag[f"--{flag_name}"]
+        name = f"_apcore_positional_{index}"
+        while name in names:
+            name = f"_{name}"
+        argument = click.Argument([name], required=False, type=option.type, metavar=f"[{flag_name}]")
+        indexed[index] = argument, option
+    if sorted(indexed) != list(range(1, len(indexed) + 1)):
+        raise ValueError("x-cli-positional indices must be consecutive starting at 1.")
+    return [indexed[index] for index in sorted(indexed)]
+
+
+def merge_positionals(values: dict[str, Any], positionals: list[tuple[click.Argument, click.Option]]) -> None:
+    context = click.get_current_context()
+    for argument, option in positionals:
+        value = values.pop(argument.name, None)
+        if value is None:
+            continue
+        if context.get_parameter_source(option.name) == ParameterSource.COMMANDLINE:
+            raise SchemaValidationError(f"Provide '{option.opts[0]}' either as a flag or a positional argument.")
+        values[option.name] = value
+
+
 def _reject_json_constant(constant: str) -> NoReturn:
     raise ValueError(f"Invalid JSON constant: {constant}")
 
 
 def extract_structured_flags(
-    values: dict[str, Any], options: list[click.Option]
+    values: dict[str, Any], options: list[click.Option], input_limit: int | None = DEFAULT_INPUT_LIMIT
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Pop structured options and return their decoded values and native defaults."""
     context = click.get_current_context(silent=True)
@@ -274,19 +334,50 @@ def extract_structured_flags(
         if option.type is not click.UNPROCESSED or name is None:
             continue
         value = values.pop(name, None)
+        source = context.get_parameter_source(name) if context is not None else None
+        if source == ParameterSource.DEFAULT:
+            value = getattr(option, "_structured_default", value)
+            if value is not None:
+                defaults[name] = deepcopy(value)
+            continue
         if value is None:
             continue
-        source = context.get_parameter_source(name) if context is not None else None
-        if source in (ParameterSource.DEFAULT, ParameterSource.DEFAULT_MAP):
+        if source == ParameterSource.DEFAULT_MAP:
+            if getattr(option, "_item_type", None) and isinstance(value, tuple):
+                value = list(value)
             defaults[name] = deepcopy(value)
             continue
         try:
+            item_type = getattr(option, "_item_type", None)
+            if item_type and isinstance(value, tuple):
+                if len(value) == 1 and value[0].lstrip().startswith("["):
+                    explicit[name] = json.loads(value[0], parse_constant=_reject_json_constant)
+                else:
+                    explicit[name] = [_parse_scalar_item(item, item_type) for item in value]
+                continue
+            if isinstance(value, str) and getattr(option, "_allow_file", False) and value.startswith("@"):
+                path = str(Path(value[1:]).absolute())
+                value = read_input_text(path, f"file for '{option.opts[0]}'", input_limit)
             explicit[name] = (
                 json.loads(value, parse_constant=_reject_json_constant) if isinstance(value, str) else value
             )
+        except InvalidCliInputError as error:
+            raise SchemaValidationError(str(error)) from error
         except (ValueError, RecursionError) as error:
             raise SchemaValidationError(f"Option '{option.opts[0]}' must contain valid JSON.") from error
     return explicit, defaults
+
+
+def _parse_scalar_item(value: str, item_type: str) -> Any:
+    if item_type == "string":
+        return value
+    parsed = json.loads(value, parse_constant=_reject_json_constant)
+    valid_types = {"integer": (int, float), "number": (int, float), "boolean": (bool,)}
+    if type(parsed) not in valid_types[item_type]:
+        raise ValueError(f"Expected a JSON {item_type}.")
+    if isinstance(parsed, float) and (not math.isfinite(parsed) or item_type == "integer" and not parsed.is_integer()):
+        raise ValueError(f"Expected a finite {item_type}.")
+    return parsed
 
 
 def reconvert_enum_values(kwargs: dict[str, Any], options: list[click.Option]) -> dict[str, Any]:

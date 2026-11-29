@@ -21,8 +21,21 @@
 
 use std::path::PathBuf;
 
-use apcore_toolkit::{OpenAPIScanner, ScanOptions, ScannedModule, ScannerError};
+use apcore_toolkit::{
+    legality_warning, normalize_module_id, OpenAPIScanner, ScanOptions, ScannedModule, ScannerError,
+};
 use serde_json::{json, Value};
+
+#[test]
+fn module_id_normalization_and_diagnostics_are_exported() {
+    let candidate = normalize_module_id("API.2FA");
+    assert_eq!(candidate, "api.2_fa");
+    assert_eq!(
+        legality_warning(&candidate).as_deref(),
+        Some("module_id 'api.2_fa' is not a legal apcore module ID: segment '2_fa' must match ^[a-z][a-z0-9_]*$; name this operation with a derive_module_id or transform_module hook"),
+    );
+    assert_eq!(legality_warning("read_item_items__item_id__get"), None);
+}
 
 fn conformance_dir() -> PathBuf {
     std::env::var_os("CONFORMANCE_FIXTURES").map_or_else(

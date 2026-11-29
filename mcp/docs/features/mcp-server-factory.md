@@ -312,6 +312,34 @@ specific configuration that closes each gap. This is a warning only — it MUST 
 from starting. See aiperceivable/apcore-mcp#15(b); the underlying accessor was itself blocked on
 aiperceivable/apcore#97 until apcore 0.28.0.
 
+## Approval preflight discovery
+
+The approval annotation in `tools/list` describes the registered module. ACL rules and execution
+policy can require approval for particular callers or arguments. The server advertises a separate
+extension in `initialize` when its module preview tool is available.
+
+```json
+{
+  "capabilities": {
+    "extensions": {
+      "com.aiperceivable/approval-preflight": {
+        "toolListApproval": "static",
+        "previewTool": "__apcore_module_preview"
+      }
+    }
+  }
+}
+```
+
+Clients can call `previewTool` with the target `module_id`, the intended `arguments`, and the same
+authenticated session as the planned call. Read `requires_approval` on a successful preflight to
+show the server's current assessment. The server still enforces current policy during execution.
+
+The capability depends on the preview tool and its Core validation handler. It applies to servers
+with or without management resources, and conveys no information about the loaded ACL or the
+caller's permissions. Ordinary MCP clients can continue calling tools without using the extension.
+See [issue #114](https://github.com/aiperceivable/apcore-surfaces/issues/114).
+
 ## Error Handling
 
 - **Registry Empty**: If no modules are found, the factory logs a warning and produces an empty tool list rather than an error.
@@ -391,7 +419,7 @@ The three Contract blocks below define each step. For HTTP transport, `build_ini
 ### Inputs
 - name: str, required, validates[non-empty, max 255 chars], reject_with=ValueError
 - version: str, optional, default="0.1.0"
-- management_surfaces: `{health, usage, manifest, control}` of bool, optional, default=None — **since v0.19.0**. When any field is `True`, `capabilities.extensions["com.aiperceivable/management"]` is added with `surfaces` set to the true fields and `protocolVersion` set to the PROTOCOL_SPEC version this adapter's `system.*` projection targets (see [System Management Extension](./system-management-extension.md)). When omitted or all-`False`, `capabilities.extensions` is absent entirely — never present with an empty `surfaces` array. Passing `None`/omitting it is fully backward compatible with pre-v0.19.0 callers.
+- management_surfaces: `{health, usage, manifest, control}` of bool, optional, default=None — **since v0.19.0**. When any field is `True`, `capabilities.extensions["com.aiperceivable/management"]` is added with `surfaces` set to the true fields and `protocolVersion` set to the PROTOCOL_SPEC version this adapter's `system.*` projection targets (see [System Management Extension](./system-management-extension.md)). When omitted or all-`False`, the management entry is omitted.
 
 ### Errors
 - ValueError — when name is empty or exceeds 255 chars

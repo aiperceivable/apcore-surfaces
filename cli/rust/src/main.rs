@@ -736,18 +736,29 @@ async fn main() {
         .is_some();
     apcore_cli::set_system_modules_available(system_modules_available);
 
-    // Build and parse CLI. The standalone binary explicitly passes its
-    // SDK package version through `create_cli_with` so `--version` is
-    // wired up. `create_cli` (the no-version factory) is reserved for
-    // embedders that do not want to leak the SDK's own version through
-    // their host CLI's `--version` flag (issue #18 opt-in semantics).
-    let cmd = create_cli_with(
+    // Parse the configured command tree before requiring a module directory.
+    // The device login command requires only auth.device configuration.
+    let cmd = build_cli_command(
         extensions_dir,
         None,
+        false,
         Some(env!("CARGO_PKG_VERSION").to_string()),
         None,
     );
     let matches = cmd.get_matches();
+    if let Some(login) = matches
+        .subcommand()
+        .filter(|(name, _)| apcore_cli::builtin_group::is_reserved_group_name(name))
+        .and_then(|(_, group)| group.subcommand_matches("login"))
+    {
+        apcore_cli::exit::exit_with(
+            apcore_cli::security::device_login::dispatch_login(login).await,
+        );
+    }
+    if let Err(error) = validate_extensions_dir(&extensions_dir_for_discovery) {
+        eprintln!("Error: {error}");
+        apcore_cli::exit::exit_with(EXIT_CONFIG_NOT_FOUND);
+    }
 
     // FE-14 §4.3: publish the identity assertion before any dispatch path
     // builds a Context. Empty assertions clear the cell, so a run with no

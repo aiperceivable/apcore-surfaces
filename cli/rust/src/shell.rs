@@ -40,6 +40,7 @@ pub const KNOWN_BUILTINS: &[&str] = &[
     "health",
     "init",
     "list",
+    "login",
     "man",
     "openapi",
     "reload",
@@ -66,6 +67,10 @@ pub const KNOWN_BUILTIN_DESCRIPTIONS: &[(&str, &str)] = &[
     ("health", "Show module or registry health status"),
     ("init", "Scaffolding commands"),
     ("list", "List available modules"),
+    (
+        "login",
+        "Sign in using the configured device authorization provider",
+    ),
     ("man", "Generate man page"),
     ("openapi", "Import an OpenAPI document as module artifacts"),
     ("reload", "Reload a module's definition"),
@@ -965,8 +970,7 @@ mod tests {
 
     #[test]
     fn test_known_builtins_has_expected_count() {
-        // 14 through v0.11.0; FE-14 added `acl` and FE-15a added `openapi`.
-        assert_eq!(KNOWN_BUILTINS.len(), 16);
+        assert_eq!(KNOWN_BUILTINS.len(), 17);
     }
 
     #[test]

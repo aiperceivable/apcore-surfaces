@@ -20,7 +20,7 @@ const V1_STATIC_SALT = Buffer.from("apcore-cli-config-v1");
 // ---------------------------------------------------------------------------
 
 let keytarModule: any = null; // eslint-disable-line @typescript-eslint/no-explicit-any
-async function getKeytar(): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any
+export async function getKeytar(): Promise<typeof import("keytar") | null> {
   if (keytarModule) return keytarModule;
   try {
     keytarModule = await import("keytar");
@@ -36,7 +36,7 @@ async function getKeytar(): Promise<any> { // eslint-disable-line @typescript-es
  * coverage). Pass `null` to clear and fall back to real-keytar discovery
  * on the next call. Production code MUST NOT call this.
  */
-export function _setKeytarForTesting(mod: unknown): void { // eslint-disable-line @typescript-eslint/no-explicit-any
+export function _setKeytarForTesting(mod: unknown): void {
   keytarModule = mod;
 }
 

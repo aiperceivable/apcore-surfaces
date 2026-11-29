@@ -204,7 +204,7 @@ describe("MCP project YAML through Core Config.load", () => {
       );
       const { MCPServerFactory } = await import("../src/server/factory.js");
       expect(vi.mocked(MCPServerFactory).mock.results.at(-1)?.value.createServer)
-        .toHaveBeenCalledWith("yaml-server", expect.any(String), expect.anything());
+        .toHaveBeenCalledWith("yaml-server", expect.any(String), expect.anything(), null);
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

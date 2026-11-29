@@ -38,7 +38,7 @@ pub enum CliError {
     #[error("json parse error: {0}")]
     JsonParse(String),
 
-    #[error("input too large (limit {limit} bytes, got {actual} bytes)")]
+    #[error("input too large (limit {limit} bytes, got at least {actual} bytes)")]
     InputTooLarge { limit: usize, actual: usize },
 
     #[error("expected JSON object, got a different type")]
@@ -241,9 +241,8 @@ fn audit_error(module_id: &str, input: &Value, exit_code: i32, duration_ms: u64)
 // exec_command — clap subcommand builder for `exec`
 // ---------------------------------------------------------------------------
 
-/// Add the standard dispatch flags (--input, --yes, --large-input, --format,
-/// --sandbox) to a clap Command. Used by both `exec_command()` and the external
-/// subcommand re-parser in main.rs.
+/// Add the standard dispatch flags to a clap Command. Used by both
+/// `exec_command()` and the external subcommand re-parser in main.rs.
 pub fn add_dispatch_flags(cmd: clap::Command) -> clap::Command {
     use clap::{Arg, ArgAction};
     let hide = !is_all_options_help();
@@ -272,11 +271,15 @@ pub fn add_dispatch_flags(cmd: clap::Command) -> clap::Command {
         Arg::new("large-input")
             .long("large-input")
             .action(ArgAction::SetTrue)
-            .help(
-                "Allow stdin input larger than 10MB \
-                 (default limit protects against \
-                 accidental pipes)",
-            )
+            .help("Disable the byte limit for stdin and JSON files.")
+            .hide(hide),
+    )
+    .arg(
+        Arg::new("max-input-bytes")
+            .long("max-input-bytes")
+            .value_name("BYTES")
+            .value_parser(parse_input_limit)
+            .help("Maximum bytes per stdin or JSON file input (default 10 MiB).")
             .hide(hide),
     )
     .arg(
@@ -431,6 +434,7 @@ const RESERVED_FLAG_NAMES: &[&str] = &[
     "format",
     "input",
     "large-input",
+    "max-input-bytes",
     "sandbox",
     "strategy",
     "stream",
@@ -445,9 +449,9 @@ const RESERVED_FLAG_NAMES: &[&str] = &[
 /// * its `name` set to `module_def.name`
 /// * its `about` derived from the module descriptor (empty if unavailable)
 /// * the built-in dispatch flags (`--input`, `--yes`/`-y`, `--large-input`,
-///   `--format`, `--sandbox`, `--dry-run`, `--trace`, `--stream`, `--strict-stream`, `--strategy`,
+///   `--max-input-bytes`, `--format`, `--sandbox`, `--dry-run`, `--trace`, `--stream`, `--strict-stream`, `--strategy`,
 ///   `--fields`, `--approval-timeout`, `--approval-token`)
-/// * schema-derived flags from `schema_to_clap_args`
+/// * schema-derived flags and positional arguments from `schema_to_clap_args`
 ///
 /// The executor is NOT embedded in the `clap::Command` — clap has no
 /// user-data attachment. Dispatch is handled separately by `dispatch_module`
@@ -554,7 +558,64 @@ pub fn build_module_command_with_limit(
 // collect_input
 // ---------------------------------------------------------------------------
 
-const STDIN_SIZE_LIMIT_BYTES: usize = 10 * 1024 * 1024; // 10 MiB
+const STDIN_SIZE_LIMIT_BYTES: u64 = 10 * 1024 * 1024; // 10 MiB
+const MAX_INPUT_LIMIT: u64 = 9_007_199_254_740_991;
+
+fn parse_input_limit(value: &str) -> Result<u64, &'static str> {
+    value
+        .parse::<u64>()
+        .ok()
+        .filter(|limit| {
+            value.len() <= 16
+                && value.bytes().all(|byte| byte.is_ascii_digit())
+                && (1..=MAX_INPUT_LIMIT).contains(limit)
+        })
+        .ok_or("Input size limit must be a positive integer of at most 9007199254740991 bytes.")
+}
+
+fn dispatch_input_limit(matches: &clap::ArgMatches) -> Result<Option<u64>, &'static str> {
+    if matches.get_flag("large-input") {
+        return Ok(None);
+    }
+    if let Ok(Some(limit)) = matches.try_get_one::<u64>("max-input-bytes") {
+        return Ok(Some(*limit));
+    }
+    let resolver = crate::config::ConfigResolver::new(None, Some(PathBuf::from("apcore.yaml")));
+    resolver
+        .resolve(
+            "apcore-cli.stdin_buffer_limit",
+            None,
+            Some("APCORE_CLI_STDIN_BUFFER_LIMIT"),
+        )
+        .as_deref()
+        .map_or(Ok(Some(STDIN_SIZE_LIMIT_BYTES)), |value| {
+            parse_input_limit(value).map(Some)
+        })
+}
+
+fn read_input_bytes(reader: impl Read, limit: Option<u64>) -> Result<Vec<u8>, CliError> {
+    let mut buf = Vec::new();
+    reader
+        .take(limit.map_or(u64::MAX, |limit| limit + 1))
+        .read_to_end(&mut buf)
+        .map_err(|e| CliError::StdinRead(e.to_string()))?;
+    if let Some(limit) = limit.filter(|limit| buf.len() as u64 > *limit) {
+        return Err(CliError::InputTooLarge {
+            limit: limit as usize,
+            actual: buf.len(),
+        });
+    }
+    Ok(buf)
+}
+
+fn input_limit_error(limit: usize) -> String {
+    let size = if limit as u64 == STDIN_SIZE_LIMIT_BYTES {
+        "10 MiB".to_string()
+    } else {
+        format!("{limit} byte")
+    };
+    format!("Input exceeds the {size} limit. Use --large-input to override.")
+}
 
 /// Inner implementation: accepts any `Read` source for testability.
 ///
@@ -570,7 +631,21 @@ pub fn collect_input_from_reader<R: Read>(
     stdin_flag: Option<&str>,
     cli_kwargs: HashMap<String, Value>,
     large_input: bool,
-    mut reader: R,
+    reader: R,
+) -> Result<HashMap<String, Value>, CliError> {
+    collect_input_from_reader_with_limit(
+        stdin_flag,
+        cli_kwargs,
+        (!large_input).then_some(STDIN_SIZE_LIMIT_BYTES),
+        reader,
+    )
+}
+
+fn collect_input_from_reader_with_limit(
+    stdin_flag: Option<&str>,
+    cli_kwargs: HashMap<String, Value>,
+    limit: Option<u64>,
+    reader: impl Read,
 ) -> Result<HashMap<String, Value>, CliError> {
     // Drop Null values from CLI kwargs.
     let cli_non_null: HashMap<String, Value> = cli_kwargs
@@ -582,17 +657,7 @@ pub fn collect_input_from_reader<R: Read>(
         return Ok(cli_non_null);
     }
 
-    let mut buf = Vec::new();
-    reader
-        .read_to_end(&mut buf)
-        .map_err(|e| CliError::StdinRead(e.to_string()))?;
-
-    if !large_input && buf.len() > STDIN_SIZE_LIMIT_BYTES {
-        return Err(CliError::InputTooLarge {
-            limit: STDIN_SIZE_LIMIT_BYTES,
-            actual: buf.len(),
-        });
-    }
+    let buf = read_input_bytes(reader, limit)?;
 
     if buf.is_empty() {
         return Ok(cli_non_null);
@@ -634,18 +699,30 @@ pub fn collect_input(
     cli_kwargs: HashMap<String, Value>,
     large_input: bool,
 ) -> Result<HashMap<String, Value>, CliError> {
+    collect_input_with_limit(
+        stdin_flag,
+        cli_kwargs,
+        (!large_input).then_some(STDIN_SIZE_LIMIT_BYTES),
+    )
+}
+
+fn collect_input_with_limit(
+    stdin_flag: Option<&str>,
+    cli_kwargs: HashMap<String, Value>,
+    limit: Option<u64>,
+) -> Result<HashMap<String, Value>, CliError> {
     match stdin_flag {
         None | Some("") => {
-            collect_input_from_reader(None, cli_kwargs, large_input, std::io::stdin())
+            collect_input_from_reader_with_limit(None, cli_kwargs, limit, std::io::empty())
         }
         Some("-") => {
-            collect_input_from_reader(Some("-"), cli_kwargs, large_input, std::io::stdin())
+            collect_input_from_reader_with_limit(Some("-"), cli_kwargs, limit, std::io::stdin())
         }
         Some(path) => {
             let file = std::fs::File::open(path).map_err(|e| {
                 CliError::StdinRead(format!("cannot open input file '{}': {}", path, e))
             })?;
-            collect_input_from_reader(Some("-"), cli_kwargs, large_input, file)
+            collect_input_from_reader_with_limit(Some("-"), cli_kwargs, limit, file)
         }
     }
 }
@@ -1063,12 +1140,74 @@ struct CliInputs {
     structured_defaults: HashMap<String, Value>,
 }
 
+fn decode_structured_flag(
+    flag: &str,
+    property: &Value,
+    values: &[&str],
+    input_limit: Option<u64>,
+) -> Result<Value, String> {
+    let invalid_json = || format!("Option '--{flag}' must contain valid JSON.");
+    let raw = values.first().copied().ok_or_else(invalid_json)?;
+    if let Some(kind) = crate::schema_parser::repeated_item_type(property) {
+        if values.len() == 1 && raw.trim_start().starts_with('[') {
+            return serde_json::from_str(raw).map_err(|_| invalid_json());
+        }
+        let parse_item = |item: &&str| {
+            if kind == "string" {
+                return Ok(Value::String((*item).to_owned()));
+            }
+            let value: Value = serde_json::from_str(item).map_err(|_| invalid_json())?;
+            let valid = match kind {
+                "integer" => value.as_f64().is_some_and(|number| number.fract() == 0.0),
+                "number" => value.is_number(),
+                "boolean" => value.is_boolean(),
+                _ => false,
+            };
+            valid.then_some(value).ok_or_else(invalid_json)
+        };
+        return values
+            .iter()
+            .map(parse_item)
+            .collect::<Result<Vec<_>, _>>()
+            .map(Value::Array);
+    }
+    if let Some(path) = raw
+        .strip_prefix('@')
+        .filter(|_| property["type"].as_str() == Some("object"))
+    {
+        let file = std::fs::File::open(path)
+            .map_err(|error| format!("Could not read file for '--{flag}': {error}."))?;
+        let bytes = read_input_bytes(file, input_limit).map_err(|error| match error {
+            CliError::InputTooLarge { limit, .. } => {
+                format!("File for '--{flag}': {}", input_limit_error(limit))
+            }
+            _ => format!("Could not read file for '--{flag}': {error}."),
+        })?;
+        return serde_json::from_slice(&bytes).map_err(|_| invalid_json());
+    }
+    serde_json::from_str(raw).map_err(|_| invalid_json())
+}
+
+fn read_scalar_arg(matches: &clap::ArgMatches, id: &str) -> Option<String> {
+    if let Ok(Some(value)) = matches.try_get_one::<String>(id) {
+        return Some(value.clone());
+    }
+    matches
+        .try_get_one::<PathBuf>(id)
+        .ok()
+        .flatten()
+        .map(|path| path.to_string_lossy().into_owned())
+}
+
 /// Read schema-derived flags and keep explicit structured values separate from defaults.
 fn extract_cli_kwargs(
     matches: &clap::ArgMatches,
     module_def: &apcore::registry::registry::ModuleDescriptor,
+    input_limit: Option<u64>,
 ) -> Result<CliInputs, String> {
-    use crate::schema_parser::{is_structured_option, schema_to_clap_args};
+    use crate::schema_parser::{
+        is_structured_option, positional_properties, prop_name_to_flag_name, schema_to_clap_args,
+    };
 
     let resolved = crate::ref_resolver::resolve_refs(
         &module_def.input_schema,
@@ -1083,6 +1222,9 @@ fn extract_cli_kwargs(
 
     let mut inputs = CliInputs::default();
     for arg in &schema_args.args {
+        let Some(flag) = arg.get_long() else {
+            continue;
+        };
         if matches!(
             arg.get_action(),
             clap::ArgAction::SetTrue | clap::ArgAction::SetFalse
@@ -1090,11 +1232,9 @@ fn extract_cli_kwargs(
             continue;
         }
         let id = arg.get_id().as_str();
-        // Use try_get_one to avoid panicking when the arg doesn't exist
-        // in ArgMatches (e.g. exec subcommand doesn't have schema-derived flags).
-        if let Ok(Some(value)) = matches.try_get_one::<String>(id) {
-            let property = &schema["properties"][id];
-            if is_structured_option(property) {
+        let property = &schema["properties"][id];
+        if is_structured_option(property) {
+            if let Ok(Some(values)) = matches.try_get_many::<String>(id) {
                 if matches.value_source(id) == Some(clap::parser::ValueSource::DefaultValue) {
                     if let Some(default) = property.get("default") {
                         inputs
@@ -1102,25 +1242,51 @@ fn extract_cli_kwargs(
                             .insert(id.to_owned(), default.clone());
                     }
                 } else {
-                    let value = serde_json::from_str(value).map_err(|_| {
-                        format!(
-                            "Option '--{}' must contain valid JSON.",
-                            arg.get_long().unwrap_or(id)
-                        )
-                    })?;
+                    let values = values.map(String::as_str).collect::<Vec<_>>();
+                    let value = decode_structured_flag(flag, property, &values, input_limit)?;
                     inputs.structured_flags.insert(id.to_owned(), value);
                 }
-            } else {
-                inputs
-                    .kwargs
-                    .insert(id.to_owned(), Value::String(value.clone()));
             }
-        } else if let Ok(Some(value)) = matches.try_get_one::<std::path::PathBuf>(id) {
-            inputs.kwargs.insert(
-                id.to_owned(),
-                Value::String(value.to_string_lossy().to_string()),
-            );
+            continue;
         }
+        // Use try_get_one to avoid panicking when the arg doesn't exist
+        // in ArgMatches (e.g. exec subcommand doesn't have schema-derived flags).
+        if let Some(value) = read_scalar_arg(matches, id) {
+            inputs.kwargs.insert(id.to_owned(), Value::String(value));
+        }
+    }
+
+    for positional in positional_properties(schema).map_err(|error| error.to_string())? {
+        let explicit = read_scalar_arg(matches, &positional.id);
+        if explicit.is_some()
+            && matches.value_source(positional.name) == Some(clap::parser::ValueSource::CommandLine)
+        {
+            return Err(format!(
+                "Provide '--{}' either as a flag or a positional argument.",
+                prop_name_to_flag_name(positional.name),
+            ));
+        }
+        let raw = explicit.or_else(|| {
+            inputs
+                .kwargs
+                .get(positional.name)
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        });
+        let Some(raw) = raw else {
+            continue;
+        };
+        let value = match schema["properties"][positional.name]["type"].as_str() {
+            Some("integer") => raw.parse::<i64>().ok().map(Value::from),
+            Some("number") => raw
+                .parse::<f64>()
+                .ok()
+                .and_then(serde_json::Number::from_f64)
+                .map(Value::Number),
+            _ => Some(Value::String(raw)),
+        }
+        .ok_or_else(|| format!("Invalid value for argument '{}'.", positional.name))?;
+        inputs.kwargs.insert(positional.name.to_owned(), value);
     }
 
     inputs
@@ -1515,7 +1681,8 @@ async fn run_module_dispatch(
     // 3. Extract built-in flags from matches.
     let stdin_flag = matches.get_one::<String>("input").map(|s| s.as_str());
     let auto_approve = matches.get_flag("yes");
-    let large_input = matches.get_flag("large-input");
+    let input_limit =
+        dispatch_input_limit(matches).map_err(|message| errors.invalid_input(message))?;
     let format_flag = matches.get_one::<String>("format").cloned();
     let fields_flag = matches.get_one::<String>("fields").cloned();
     let dry_run = matches.get_flag("dry-run");
@@ -1542,7 +1709,7 @@ async fn run_module_dispatch(
     let cli_ctx = crate::acl_cmd::identity_context();
 
     // 4. Decode schema-derived flags before validation and module execution.
-    let cli_inputs = extract_cli_kwargs(matches, &module_def).map_err(|message| {
+    let cli_inputs = extract_cli_kwargs(matches, &module_def, input_limit).map_err(|message| {
         errors.fail(
             EXIT_SCHEMA_VALIDATION_ERROR,
             "SCHEMA_VALIDATION_ERROR",
@@ -1553,16 +1720,19 @@ async fn run_module_dispatch(
     // 5. Collect and merge input (exit 2 on errors).
     let input = match stdin_flag {
         Some(source) if source.trim_start().starts_with(['{', '[']) => {
-            collect_input_from_reader(Some("-"), cli_inputs.kwargs, large_input, source.as_bytes())
+            collect_input_from_reader_with_limit(
+                Some("-"),
+                cli_inputs.kwargs,
+                input_limit,
+                source.as_bytes(),
+            )
         }
-        _ => collect_input(stdin_flag, cli_inputs.kwargs, large_input),
+        _ => collect_input_with_limit(stdin_flag, cli_inputs.kwargs, input_limit),
     };
     let mut merged = match input {
         Ok(m) => m,
-        Err(CliError::InputTooLarge { .. }) => {
-            return Err(
-                errors.invalid_input("Input exceeds 10MB limit. Use --large-input to override.")
-            );
+        Err(CliError::InputTooLarge { limit, .. }) => {
+            return Err(errors.invalid_input(input_limit_error(limit)));
         }
         Err(CliError::JsonParse(detail)) => {
             return Err(
@@ -2230,6 +2400,22 @@ mod tests {
     }
 
     #[test]
+    fn test_collect_input_stops_at_the_first_excess_byte() {
+        let mut reader = std::io::Cursor::new([b'x'; 64]);
+        let err =
+            collect_input_from_reader_with_limit(Some("-"), HashMap::new(), Some(7), &mut reader)
+                .unwrap_err();
+        assert!(matches!(
+            err,
+            CliError::InputTooLarge {
+                limit: 7,
+                actual: 8
+            }
+        ));
+        assert_eq!(reader.position(), 8);
+    }
+
+    #[test]
     fn test_collect_input_large_input_allowed() {
         use std::io::Cursor;
         let mut payload = b"{\"k\": \"".to_vec();
@@ -2442,8 +2628,7 @@ mod tests {
 
     #[test]
     fn test_apcli_subcommand_names_matches_spec() {
-        // Spec §4.1 subcommand table — 15 entries registered under `apcli`
-        // (13 through v0.11.0, plus FE-14 `acl` and FE-15a `openapi`).
+        // Spec §4.1 subcommand table.
         let expected: &[&str] = &[
             "list",
             "describe",
@@ -2460,6 +2645,7 @@ mod tests {
             "describe-pipeline",
             "acl",
             "openapi",
+            "login",
         ];
         assert_eq!(crate::builtin_group::APCLI_SUBCOMMAND_NAMES, expected);
     }

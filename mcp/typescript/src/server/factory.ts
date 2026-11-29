@@ -34,7 +34,7 @@ import type { Registry, ModuleDescriptor, JsonSchema } from "../types.js";
 import type { ExecutionRouter } from "./router.js";
 import type { HandleCallExtra } from "./router.js";
 import { buildTraceparent } from "./trace-context.js";
-import { APCORE_META_TOOL_PREFIX, AsyncTaskBridge } from "./async-task-bridge.js";
+import { APCORE_META_TOOL_PREFIX, AsyncTaskBridge, META_TOOL_NAMES } from "./async-task-bridge.js";
 import { ApprovalBridge } from "./approval-bridge.js";
 import { approvalPrincipal, isApprovalResumeToken } from "../adapters/approval.js";
 import { enableApprovalReplies, type ApprovalReplyCapture, type PendingApprovalReply } from "../approval-reply.js";
@@ -64,6 +64,7 @@ const AI_INTENT_KEYS = ["x-when-to-use", "x-when-not-to-use", "x-common-mistakes
  * Stable from first publication per SEP-2133.
  */
 const MANAGEMENT_EXTENSION_ID = "com.aiperceivable/management";
+const APPROVAL_PREFLIGHT_EXTENSION_ID = "com.aiperceivable/approval-preflight";
 
 /**
  * PROTOCOL_SPEC version advertised alongside the management extension.
@@ -157,6 +158,7 @@ export class MCPServerFactory {
     name: string = "apcore-mcp",
     version: string = "0.1.0",
     managementSurfaces?: ManagementSurfaces | null,
+    asyncBridge?: AsyncTaskBridge | null,
   ): Server {
     // [D10-002] Cross-language parity: the spec mandates a non-empty name
     // no longer than 255 chars. Python and Rust both throw on violation
@@ -180,6 +182,7 @@ export class MCPServerFactory {
       tools: { listChanged: true },
       resources: { listChanged: true },
     };
+    const extensions: Record<string, object> = {};
 
     // aiperceivable/apcore-mcp#16 phase A: advertise the unofficial
     // `com.aiperceivable/management` extension (SEP-2133) ONLY when at
@@ -194,14 +197,19 @@ export class MCPServerFactory {
         ["health", "usage", "manifest", "control"] as const
       ).filter((key) => managementSurfaces[key]);
       if (surfaces.length > 0) {
-        capabilities.extensions = {
-          [MANAGEMENT_EXTENSION_ID]: {
-            surfaces,
-            protocolVersion: MANAGEMENT_EXTENSION_PROTOCOL_VERSION,
-          },
+        extensions[MANAGEMENT_EXTENSION_ID] = {
+          surfaces,
+          protocolVersion: MANAGEMENT_EXTENSION_PROTOCOL_VERSION,
         };
       }
     }
+    if (asyncBridge?.supportsPreview) {
+      extensions[APPROVAL_PREFLIGHT_EXTENSION_ID] = {
+        toolListApproval: "static",
+        previewTool: META_TOOL_NAMES.PREVIEW,
+      };
+    }
+    if (Object.keys(extensions).length > 0) capabilities.extensions = extensions;
 
     const server = new Server({ name, version }, { capabilities });
     observeStructuredProtocol(server);
