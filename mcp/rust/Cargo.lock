@@ -166,7 +166,7 @@ dependencies = [
 name = "apcore-toolkit"
 version = "0.15.1-alpha.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0a0f34d5b5fa6f1e3a9ca83e7ae05720e32860d6576215913658d5644272b02"
+checksum = "749c1fd76e1d7ded3ce51f7fae00da235ac163535902f792b06672806d71ad73"
 dependencies = [
  "apcore",
  "async-trait",
