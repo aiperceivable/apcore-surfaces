@@ -1,10 +1,12 @@
-"""Verify reuse of an identity-bound media store through the Python Beta pilots.
+"""Verify reuse of an identity-bound media store through Python MCP and A2A.
 
 With compatible apcore, apcore-mcp, and apcore-a2a installed, run
 `python scripts/verify-media-pilots.py`. The A2A URL is fixture metadata;
 both protocol requests run in process and the URL is never fetched.
+Use `--artifact-ref` with the matching Core candidate to verify the typed reference.
 """
 
+import argparse
 import asyncio
 import base64
 import time
@@ -21,7 +23,7 @@ from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from mcp.shared.exceptions import McpError
 from mcp.types import BlobResourceContents, ResourceLink
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, WithJsonSchema
 from starlette.types import ASGIApp
 
 MODULE_ID = "media.preview"
@@ -49,6 +51,22 @@ class Preview(BaseModel):
     ]
 
 
+class ReferencePreview(BaseModel):
+    artifact: Annotated[
+        dict[str, Any],
+        WithJsonSchema(
+            {
+                "type": "object",
+                "x-artifact-ref": True,
+                "x-media-types": [MEDIA_TYPE],
+                "x-max-bytes": 1024,
+                "x-mcp-artifact": True,
+                "x-a2a-artifact": True,
+            }
+        ),
+    ]
+
+
 @asynccontextmanager
 async def mcp_session(app: ASGIApp, credential: str) -> AsyncIterator[ClientSession]:
     async with (
@@ -69,35 +87,36 @@ async def mcp_session(app: ASGIApp, credential: str) -> AsyncIterator[ClientSess
         yield session
 
 
-async def check_mcp(mcp: APCoreMCP, artifact_id: str) -> None:
+async def check_mcp(
+    mcp: APCoreMCP, expected: dict[str, Any], *, uri: str, project_link: bool
+) -> None:
     async with mcp.async_serve() as app:
         async with mcp_session(app, "owner") as session:
             result = await session.call_tool(MODULE_ID, {})
-            assert not result.isError and result.structuredContent == {
-                "artifact": artifact_id
-            }
-            (link,) = (
-                part for part in result.content if isinstance(part, ResourceLink)
-            )
-            assert (
-                link.name == FILENAME
-                and link.mimeType == MEDIA_TYPE
-                and link.size == len(PAYLOAD)
-            )
-            (resource,) = (await session.read_resource(link.uri)).contents
-            assert isinstance(resource, BlobResourceContents)
-            assert (
-                resource.mimeType == MEDIA_TYPE
-                and base64.b64decode(resource.blob) == PAYLOAD
-            )
+            assert not result.isError and result.structuredContent == expected
+            links = [part for part in result.content if isinstance(part, ResourceLink)]
+            if project_link:
+                (link,) = links
+                assert str(link.uri) == uri
+                assert (link.name, link.mimeType, link.size) == (
+                    FILENAME,
+                    MEDIA_TYPE,
+                    len(PAYLOAD),
+                )
+                (resource,) = (await session.read_resource(uri)).contents
+                assert isinstance(resource, BlobResourceContents)
+                assert (
+                    resource.mimeType == MEDIA_TYPE
+                    and base64.b64decode(resource.blob) == PAYLOAD
+                )
+            else:
+                assert not links
         async with mcp_session(app, "foreign") as session:
             result = await session.call_tool(MODULE_ID, {})
-            assert not result.isError and result.structuredContent == {
-                "artifact": artifact_id
-            }
+            assert not result.isError and result.structuredContent == expected
             assert not any(isinstance(part, ResourceLink) for part in result.content)
             try:
-                await session.read_resource(link.uri)
+                await session.read_resource(uri)
             except McpError as error:
                 assert "Artifact not found" in error.error.message
             else:
@@ -128,7 +147,7 @@ async def a2a_parts(client: httpx.AsyncClient, credential: str) -> list[dict[str
     return body["result"]["task"]["artifacts"][0]["parts"]
 
 
-async def main() -> None:
+async def main(*, canonical: bool, mismatch: bool) -> None:
     auth = Authenticator()
     ttl = 60
     expires_at = time.time() + ttl
@@ -136,9 +155,30 @@ async def main() -> None:
     artifact_id = store.put(PAYLOAD, name=FILENAME, mime_type=MEDIA_TYPE, owner=OWNER)
     url = f"https://{HOST}/previews/{artifact_id}"
     resolved: list[tuple[str, Identity]] = []
+    reference = None
+    if canonical:
+        from apcore.artifacts import ArtifactRef, read_artifact
+
+        reference = ArtifactRef(
+            id=artifact_id, media_type=MEDIA_TYPE, size_bytes=len(PAYLOAD)
+        )
 
     async def resolve(opaque_id: str, identity: Identity) -> HostedArtifact | None:
         resolved.append((opaque_id, identity))
+        if reference is not None:
+            if opaque_id != reference.id:
+                return None
+            content = await read_artifact(reference, identity, store, max_bytes=1024)
+            if content is None:
+                return None
+            assert content.content == PAYLOAD
+            return HostedArtifact(
+                url,
+                FILENAME,
+                content.ref.media_type,
+                content.ref.size_bytes,
+                expires_at,
+            )
         artifact = store.read_uri(ARTIFACT_URI_PREFIX + opaque_id, identity)
         if artifact is None:
             return None
@@ -163,9 +203,32 @@ async def main() -> None:
         )
     )
 
-    @core.module(MODULE_ID, description="Return an authorized preview", tags=["media"])
-    def preview() -> Preview:
-        return Preview(artifact=artifact_id)
+    if reference is not None:
+        declared = (
+            reference.model_copy(update={"size_bytes": len(PAYLOAD) + 1})
+            if mismatch
+            else reference
+        )
+        typed_preview = ReferencePreview(artifact=declared.model_dump())
+        if mismatch:
+            assert await read_artifact(declared, OWNER, store) is None
+
+        @core.module(
+            MODULE_ID, description="Return an authorized preview", tags=["media"]
+        )
+        def typed() -> ReferencePreview:
+            return typed_preview
+
+        expected = typed_preview.model_dump()
+    else:
+
+        @core.module(
+            MODULE_ID, description="Return an authorized preview", tags=["media"]
+        )
+        def preview() -> Preview:
+            return Preview(artifact=artifact_id)
+
+        expected = {"artifact": artifact_id}
 
     try:
         async with asyncio.timeout(15):
@@ -175,7 +238,12 @@ async def main() -> None:
                 artifact_store=store,
                 async_tasks=False,
             )
-            await check_mcp(mcp, artifact_id)
+            await check_mcp(
+                mcp,
+                expected,
+                uri=ARTIFACT_URI_PREFIX + artifact_id,
+                project_link=not mismatch,
+            )
             a2a, _ = A2AServerFactory().create(
                 core.registry,
                 core.executor,
@@ -192,19 +260,36 @@ async def main() -> None:
                     transport=httpx.ASGITransport(app=a2a), base_url="http://localhost"
                 ) as client,
             ):
-                data = {"data": {"artifact": artifact_id}}
-                assert await a2a_parts(client, "owner") == [
-                    data,
-                    {"url": url, "filename": FILENAME, "mediaType": MEDIA_TYPE},
-                ]
+                data = {"data": expected}
+                owner_parts = [data]
+                if not mismatch:
+                    owner_parts.append(
+                        {"url": url, "filename": FILENAME, "mediaType": MEDIA_TYPE}
+                    )
+                assert await a2a_parts(client, "owner") == owner_parts
                 assert await a2a_parts(client, "foreign") == [data]
             assert resolved == [(artifact_id, OWNER), (artifact_id, FOREIGN)]
     finally:
         await core.shutdown()
-    print(
-        "MCP read the authorized bytes and A2A emitted an authorized link from one identity-bound store."
-    )
+    if mismatch:
+        print(
+            "MCP and A2A withheld links for mismatched artifact metadata and kept the structured result."
+        )
+    else:
+        print(
+            "MCP read the authorized bytes and A2A emitted an authorized link from one identity-bound store."
+        )
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--artifact-ref", action="store_true", help="Use the Core reference contract"
+    )
+    parser.add_argument(
+        "--mismatch", action="store_true", help="Check metadata mismatch handling"
+    )
+    options = parser.parse_args()
+    if options.mismatch and not options.artifact_ref:
+        parser.error("--mismatch requires --artifact-ref")
+    asyncio.run(main(canonical=options.artifact_ref, mismatch=options.mismatch))
