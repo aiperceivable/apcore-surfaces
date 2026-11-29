@@ -1,0 +1,201 @@
+import { Part } from "@a2a-js/sdk";
+import {
+  BuiltinACLCheck,
+  BuiltinApprovalGate,
+  BuiltinContextCreation,
+  BuiltinExecute,
+  BuiltinModuleLookup,
+  BuiltinOutputValidation,
+  BuiltinReturnResult,
+  Executor,
+  Identity,
+  jsonSchemaToTypeBox,
+  Registry,
+  SchemaValidator,
+  type PipelineTrace,
+} from "apcore-js";
+
+const HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+const ARTIFACT_ID = /^[A-Za-z0-9_-]{1,128}$/;
+const MEDIA_TYPE = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*$/;
+const SCHEMA_APPLICATORS = [
+  "$ref", "$dynamicRef", "allOf", "anyOf", "oneOf", "if", "then", "else", "dependentSchemas", "patternProperties",
+];
+const REQUIRED_STEPS = [
+  BuiltinContextCreation, BuiltinModuleLookup, BuiltinACLCheck, BuiltinApprovalGate,
+  BuiltinExecute, BuiltinOutputValidation, BuiltinReturnResult,
+];
+const schemaValidator = new SchemaValidator(false);
+
+/** Download metadata issued by a trusted host. Expiry uses Unix seconds. */
+export interface HostedArtifact {
+  readonly url: string;
+  readonly filename: string;
+  readonly mediaType: string;
+  readonly sizeBytes: number;
+  readonly expiresAt: number;
+}
+
+export type ArtifactResolver = (opaqueId: string, identity: Identity) => Promise<HostedArtifact | null>;
+
+/** Opt in to hosted links without downloading their contents. */
+export class ArtifactLinkPolicy {
+  private readonly allowedHosts: ReadonlySet<string>;
+  private readonly maxBytes: number;
+
+  constructor(
+    private readonly resolve: ArtifactResolver,
+    allowedHosts: Iterable<string>,
+    { maxBytes = 8_388_608 }: { maxBytes?: number } = {},
+  ) {
+    if (typeof resolve !== "function") throw new TypeError("Expected an artifact resolver");
+    if (typeof allowedHosts === "string") throw new TypeError("Expected a collection of exact hostnames");
+    const hosts = Array.from(allowedHosts, (host) => {
+      if (typeof host !== "string" || host.length > 253 || !HOST.test(host.toLowerCase())) {
+        throw new TypeError("Artifact links require exact allowed hostnames");
+      }
+      return host.toLowerCase();
+    });
+    if (!hosts.length) throw new TypeError("Artifact links require exact allowed hostnames");
+    if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+      throw new RangeError("Artifact link size limit must be a positive integer");
+    }
+    this.allowedHosts = new Set(hosts);
+    this.maxBytes = maxBytes;
+  }
+
+  /** @internal */
+  async resolveDownloads(ids: readonly string[], identity: Identity, isActive: () => boolean): Promise<HostedArtifact[]> {
+    const downloads: HostedArtifact[] = [];
+    for (const id of ids) {
+      if (!isActive()) return [];
+      try {
+        const metadata = await this.resolve(id, identity);
+        if (metadata === null || typeof metadata !== "object") continue;
+        const { url, filename, mediaType, sizeBytes, expiresAt } = metadata;
+        const download = { url, filename, mediaType, sizeBytes, expiresAt };
+        if (this.allows(download)) downloads.push(download);
+      } catch {
+        // Resolver failures cannot affect the result or expose signed URLs in diagnostics.
+      }
+    }
+    return downloads;
+  }
+
+  private allows({ url, filename, mediaType, sizeBytes, expiresAt }: HostedArtifact): boolean {
+    return Number.isSafeInteger(sizeBytes) && sizeBytes >= 0 && sizeBytes <= this.maxBytes &&
+      Number.isFinite(expiresAt) && expiresAt > Date.now() / 1000 &&
+      typeof filename === "string" && filename.length > 0 && Array.from(filename).length <= 200 &&
+      filename !== "." && filename !== ".." && !/[\/\\\p{C}\p{Z}]/u.test(filename.replaceAll(" ", "")) &&
+      typeof mediaType === "string" && mediaType.length <= 127 && MEDIA_TYPE.test(mediaType) &&
+      this.allowsUrl(url);
+  }
+
+  private allowsUrl(url: string): boolean {
+    if (typeof url !== "string" || url.length > 4096 || !/^[!-~]+$/.test(url) || /[\\#]/.test(url)) return false;
+    const authority = /^https:\/\/([^/?#]+)/i.exec(url)?.[1]?.toLowerCase();
+    if (authority === undefined) return false;
+    try {
+      const host = new URL(url).hostname;
+      return this.allowedHosts.has(host) && (authority === host || authority === `${host}:443`);
+    } catch {
+      return false;
+    }
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function unambiguous(schema: Record<string, unknown>): boolean {
+  return !schema["x-sensitive"] && !SCHEMA_APPLICATORS.some((key) => Object.hasOwn(schema, key));
+}
+
+function linkFields(schema: Record<string, unknown>): string[] {
+  if (schema.type !== "object" || !unambiguous(schema) || !isRecord(schema.properties)) return [];
+  return Object.entries(schema.properties).filter(([, field]) =>
+    isRecord(field) && field.type === "string" && field["x-a2a-artifact"] === true && unambiguous(field)
+  ).map(([name]) => name);
+}
+
+function snapshotIdentity(identity: Identity): Identity {
+  return new Identity(identity.id, identity.type, identity.roles, structuredClone(identity.attrs), {
+    issuer: identity.issuer,
+    scopes: identity.scopes,
+    onBehalfOf: identity.onBehalfOf === undefined ? undefined : snapshotIdentity(identity.onBehalfOf),
+  });
+}
+
+// A deployment using a previous Core may have no registration-bound schema API.
+interface OutputDeclaration {
+  readonly schema: Record<string, unknown>;
+  readonly streaming: boolean;
+  isCurrent(): boolean;
+}
+
+export function captureArtifactDeclaration(registry: unknown, executor: unknown, skillId: string, identity: Identity | null) {
+  if (!(executor instanceof Executor) || !(registry instanceof Registry) || executor.registry !== registry ||
+    executor.callWithTrace !== Executor.prototype.callWithTrace || !(identity instanceof Identity) ||
+    typeof identity.id !== "string" || !identity.id) return null;
+  try {
+    const strategy = executor.currentStrategy;
+    const stepNames = REQUIRED_STEPS.map((builtin) => strategy.steps.find((step) =>
+      Object.getPrototypeOf(step) === builtin.prototype && step.execute === builtin.prototype.execute)?.name);
+    if (stepNames.some((name) => name === undefined)) return null;
+    const boundRegistry: Registry & { captureOutputDeclaration?(id: string): OutputDeclaration | null } = registry;
+    const declaration = boundRegistry.captureOutputDeclaration?.(skillId);
+    if (!declaration || declaration.streaming) return null;
+    const fields = linkFields(declaration.schema);
+    if (!fields.length) return null;
+    const schema = jsonSchemaToTypeBox(declaration.schema);
+    const principal = snapshotIdentity(identity);
+
+    function ids(output: Record<string, unknown>): string[] {
+      if (!schemaValidator.validate(output, schema).valid) return [];
+      const unique = new Set<string>();
+      for (const field of fields) {
+        if (!Object.hasOwn(output, field)) continue;
+        const value = output[field];
+        if (typeof value === "string" && ARTIFACT_ID.test(value)) unique.add(value);
+      }
+      return [...unique];
+    }
+
+    return { executor, strategy, principal, declaration, stepNames, ids };
+  } catch {
+    return null;
+  }
+}
+
+export type ArtifactDeclaration = NonNullable<ReturnType<typeof captureArtifactDeclaration>>;
+
+/** @internal Project links only for a finalized Core dispatch that performed all required steps. */
+export async function hostedArtifactParts(
+  policy: ArtifactLinkPolicy,
+  capture: ArtifactDeclaration,
+  output: Record<string, unknown>,
+  trace: PipelineTrace,
+  isActive: () => boolean,
+): Promise<Part[]> {
+  let next = 0;
+  for (const step of trace.steps) {
+    if (step.name === "context_creation") next = 0;
+    if (step.name === capture.stepNames[next] && !step.skipped && !step.skipReason && !step.error &&
+      step.result.action === "continue" && step.result.explanation == null) next++;
+  }
+  if (!trace.success || next !== capture.stepNames.length || !capture.declaration.isCurrent()) return [];
+  try {
+    const ids = capture.ids(output);
+    if (!ids.length) return [];
+    const downloads = await policy.resolveDownloads(ids, capture.principal, isActive);
+    if (!downloads.length || !isActive() || !capture.declaration.isCurrent()) return [];
+    const finalIds = capture.ids(output);
+    if (finalIds.length !== ids.length || ids.some((id, index) => finalIds[index] !== id)) return [];
+    const now = Date.now() / 1000;
+    return downloads.filter(({ expiresAt }) => expiresAt > now).map(({ url, filename, mediaType }) =>
+      Part.fromJSON({ url, filename, mediaType }));
+  } catch {
+    return [];
+  }
+}

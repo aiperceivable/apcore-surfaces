@@ -968,7 +968,13 @@ impl SubmittedSend {
         let execution = &running.execution;
         let result = state
             .executor
-            .call(&skill_id, inputs, identity, execution.token.clone())
+            .call_artifact(
+                &skill_id,
+                inputs,
+                identity,
+                execution.token.clone(),
+                task_id,
+            )
             .await;
 
         let terminal = execution.terminal.lock().await;
@@ -979,11 +985,7 @@ impl SubmittedSend {
         }
 
         match result {
-            Ok(output) => {
-                let artifact = state
-                    .executor
-                    .part_converter()
-                    .output_to_parts(&output, task_id);
+            Ok(artifact) => {
                 task.artifacts = vec![artifact];
                 task.status = TaskStatus::new(TaskState::Completed);
             }

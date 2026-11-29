@@ -15,6 +15,7 @@ import { ObsLoggingMiddleware } from "apcore-js/observability";
 import { registerSysModules } from "apcore-js/sys-modules";
 
 import { registerA2aNamespace } from "../config.js";
+import type { ArtifactLinkPolicy } from "../artifact-links.js";
 
 import { SkillMapper } from "../adapters/skill-mapper.js";
 import { SchemaConverter } from "../adapters/schema.js";
@@ -128,6 +129,8 @@ export interface A2AServerCreateOptions {
    */
   taskStore?: TaskStore;
   auth?: Authenticator;
+  /** Resolve hosted references in authenticated, finalized unary results. */
+  artifactLinks?: ArtifactLinkPolicy;
   executionTimeout?: number;
   corsOrigins?: string[];
   pushNotifications?: boolean;
@@ -337,6 +340,7 @@ export class A2AServerFactory {
       executor,
       partConverter: this.partConverter,
       registry,
+      artifactLinks: opts.artifactLinks,
       executionTimeout: opts.executionTimeout,
       onStateChange,
       discloseRefusalReason: opts.discloseRefusalReason,

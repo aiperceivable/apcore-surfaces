@@ -6,12 +6,16 @@ on:
     paths:
       - '*/rust/**'
       - '*/conformance/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - '.github/workflows/rust.yml'
       - 'scripts/verify-rust-surface.py'
   pull_request:
     paths:
       - '*/rust/**'
       - '*/conformance/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - '.github/workflows/rust.yml'
       - 'scripts/verify-rust-surface.py'
   workflow_dispatch:

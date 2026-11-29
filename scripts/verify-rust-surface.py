@@ -30,7 +30,13 @@ def verify(
         # Cargo path patches replace two registry entries in the lock. Keep
         # that lock in a disposable snapshot, including for crate packaging.
         archive = scratch / "source.tar"
-        subprocess.run(["git", "archive", "--output", archive, "HEAD"], cwd=repo, check=True)
+        # The release lock belongs to the exported crate. Exclude the root
+        # workspace manifest so Cargo continues using the component's lock.
+        subprocess.run(
+            ["git", "archive", "--output", archive, "HEAD", *sorted({component, "toolkit"})],
+            cwd=repo,
+            check=True,
+        )
         with tarfile.open(archive) as source:
             source.extractall(scratch, filter="data")
         archive.unlink()

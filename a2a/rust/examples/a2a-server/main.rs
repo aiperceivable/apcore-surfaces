@@ -8,10 +8,10 @@
 //!
 //! ```bash
 //! # Serve the demo module on port 8000
-//! cargo run --example run
+//! cargo run --example a2a-server
 //!
 //! # Bind to a different URL/port if 8000 is taken (e.g. by a Docker container)
-//! A2A_URL=http://localhost:8001 cargo run --example run
+//! A2A_URL=http://localhost:8001 cargo run --example a2a-server
 //! ```
 //!
 //! Once running, the agent is reachable at (default port 8000):
@@ -127,7 +127,7 @@ async fn main() {
                 eprintln!(
                     "The port is already taken by another process. \
                      Free it, or bind elsewhere:\n\
-                     \n    A2A_URL=http://localhost:8001 cargo run --example run\n"
+                     \n    A2A_URL=http://localhost:8001 cargo run --example a2a-server\n"
                 );
             }
             std::process::exit(1);

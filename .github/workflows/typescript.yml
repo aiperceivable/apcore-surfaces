@@ -6,6 +6,8 @@ on:
     paths: &typescript-paths
       - '*/typescript/**'
       - '*/conformance/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/workflows/typescript.yml'
       - 'scripts/verify-typescript-surface-package.sh'
   pull_request:
@@ -76,7 +78,7 @@ jobs:
           if (process.cwd() !== process.env.TOOLKIT) overrides['apcore-toolkit'] = 'link:' + process.env.TOOLKIT;
           writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
           JS
-            pnpm install --no-frozen-lockfile
+            pnpm install --ignore-workspace --no-frozen-lockfile
           )
           install_deps "$toolkit"
           if [[ "$PWD" == "$toolkit" ]]; then exit; fi

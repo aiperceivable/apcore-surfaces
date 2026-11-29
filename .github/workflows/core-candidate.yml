@@ -321,7 +321,7 @@ jobs:
           }
           writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
           JS
-              pnpm install --no-frozen-lockfile
+              pnpm install --ignore-workspace --no-frozen-lockfile
             )
             pnpm --dir "$root" build
           done

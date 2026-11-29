@@ -34,6 +34,8 @@ export { SkillMapper } from "./adapters/index.js";
 export { SchemaConverter } from "./adapters/index.js";
 export { ErrorMapper } from "./adapters/index.js";
 export { PartConverter } from "./adapters/index.js";
+export { ArtifactLinkPolicy } from "./artifact-links.js";
+export type { ArtifactResolver, HostedArtifact } from "./artifact-links.js";
 
 // Server
 export { A2AServerFactory } from "./server/index.js";

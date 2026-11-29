@@ -76,8 +76,8 @@ name = "apcore-mcp"
 path = "src/bin/apcore-mcp.rs"
 
 [[example]]
-name = "run"
-path = "examples/run/main.rs"
+name = "mcp-server"
+path = "examples/mcp-server/main.rs"
 
 [[example]]
 name = "extensions"

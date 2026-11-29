@@ -6,6 +6,8 @@ on:
     paths: &python-paths
       - '*/python/**'
       - '*/conformance/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
       - 'mcp/examples/management-reference/**'
       - '.github/workflows/python.yml'
   pull_request:

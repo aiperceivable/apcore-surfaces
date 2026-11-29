@@ -12,7 +12,20 @@ from urllib.parse import urlsplit
 
 from a2a.types import Part
 from apcore import Executor, Identity
-from apcore.builtin_steps import BuiltinExecute, BuiltinOutputValidation
+from apcore.builtin_steps import (
+    BuiltinACLCheck,
+    BuiltinApprovalGate,
+    BuiltinCallChainGuard,
+    BuiltinContextCreation,
+    BuiltinExecute,
+    BuiltinInputValidation,
+    BuiltinMiddlewareAfter,
+    BuiltinMiddlewareBefore,
+    BuiltinModuleLookup,
+    BuiltinOutputValidation,
+    BuiltinReturnResult,
+    _BuiltinPostValidationPolicy,
+)
 from apcore.schema.hardening import validate_schema_dict
 
 _OPAQUE_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
@@ -22,6 +35,24 @@ _MEDIA_TYPE = re.compile(r"[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-
 # can place a second annotation on the same instance path.
 _SCHEMA_APPLICATORS = frozenset(
     {"$ref", "$dynamicRef", "allOf", "anyOf", "oneOf", "if", "then", "else", "dependentSchemas", "patternProperties"}
+)
+_GOVERNED_OUTPUT_STEPS = (
+    (BuiltinContextCreation, "context_creation"),
+    (BuiltinModuleLookup, "module_lookup"),
+    (BuiltinACLCheck, "acl_check"),
+    (BuiltinApprovalGate, "approval_gate"),
+    (BuiltinExecute, "execute"),
+    (BuiltinOutputValidation, "output_validation"),
+    (BuiltinReturnResult, "return_result"),
+)
+_OTHER_CORE_STEPS = frozenset(
+    {
+        BuiltinCallChainGuard,
+        BuiltinInputValidation,
+        BuiltinMiddlewareBefore,
+        BuiltinMiddlewareAfter,
+        _BuiltinPostValidationPolicy,
+    }
 )
 
 
@@ -172,8 +203,17 @@ def _artifact_declaration(
     if not isinstance(executor, Executor) or executor.registry is not registry:
         return None
     try:
-        step_types = {type(step) for step in executor.current_strategy.steps}
-        if not {BuiltinExecute, BuiltinOutputValidation} <= step_types:
+        if getattr(executor.call_async_with_trace, "__func__", None) is not Executor.call_async_with_trace:
+            return None
+        steps = executor.current_strategy.steps
+        if any(getattr(step.execute, "__func__", None) is not type(step).execute for step in steps):
+            return None
+        # Other Core steps can run around the required steps. Custom steps
+        # have mutable pipeline state and can replace the module or output.
+        if (
+            tuple((type(step), step.name) for step in steps if type(step) not in _OTHER_CORE_STEPS)
+            != _GOVERNED_OUTPUT_STEPS
+        ):
             return None
         registration = registry._resolve_registration(skill_id, None)
         if registration is None or callable(getattr(registration.module, "stream", None)):
@@ -194,16 +234,19 @@ def _artifact_declaration(
 
 
 def _validated_output(trace: Any) -> bool:
-    """Ignore outputs recovered from a failure before final validation."""
-    completed = set()
+    """Require ordered governance and final validation in the last attempt."""
+    required = tuple(name for _, name in _GOVERNED_OUTPUT_STEPS)
+    next_step = 0
     for step in trace.steps:
         if step.name == "context_creation":
-            completed.clear()
+            next_step = 0
         if (
-            not step.skipped
+            next_step < len(required)
+            and step.name == required[next_step]
+            and not step.skipped
             and not step.skip_reason
             and step.result.action == "continue"
             and step.result.explanation is None
         ):
-            completed.add(step.name)
-    return {"execute", "output_validation", "return_result"} <= completed
+            next_step += 1
+    return trace.success and next_step == len(required)

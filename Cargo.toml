@@ -1,0 +1,6 @@
+[workspace]
+members = ["toolkit/rust", "mcp/rust", "a2a/rust", "cli/rust"]
+resolver = "2"
+
+[patch.crates-io]
+apcore-toolkit = { path = "toolkit/rust" }

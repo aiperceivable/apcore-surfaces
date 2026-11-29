@@ -1147,6 +1147,375 @@ fn versioned_send(skill: &str, context: &str, immediate: bool) -> Value {
     })
 }
 
+const ARTIFACT_SKILL: &str = "test.download";
+
+struct ArtifactModule {
+    initial: &'static str,
+    requires_approval: bool,
+}
+
+#[async_trait]
+impl Module for ArtifactModule {
+    fn input_schema(&self) -> Value {
+        json!({"type": "object"})
+    }
+
+    fn output_schema(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "download": {"type": "string", "minLength": 4, "x-a2a-artifact": true},
+                "duplicate": {"type": "string", "x-a2a-artifact": true},
+                "private": {"type": "string", "x-a2a-artifact": true, "x-sensitive": true}
+            },
+            "required": ["download", "duplicate", "private"],
+        })
+    }
+
+    fn description(&self) -> &str {
+        "Returns an opaque download identifier"
+    }
+
+    fn annotations(&self) -> apcore::ModuleAnnotations {
+        apcore::ModuleAnnotations {
+            requires_approval: self.requires_approval,
+            ..Default::default()
+        }
+    }
+
+    async fn execute(&self, _: Value, _: &Context<Value>) -> Result<Value, ModuleError> {
+        Ok(download_output(self.initial))
+    }
+}
+
+fn download_output(identifier: &str) -> Value {
+    json!({"download": identifier, "duplicate": identifier, "private": "private"})
+}
+
+#[derive(Debug)]
+struct FinalizeArtifact(&'static str);
+
+#[async_trait]
+impl apcore::Middleware for FinalizeArtifact {
+    fn name(&self) -> &str {
+        "finalize-artifact"
+    }
+
+    async fn before(
+        &self,
+        _: &str,
+        _: Value,
+        _: &Context<Value>,
+    ) -> Result<Option<Value>, ModuleError> {
+        Ok(None)
+    }
+
+    async fn after(
+        &self,
+        _: &str,
+        _: Value,
+        _: Value,
+        _: &Context<Value>,
+    ) -> Result<Option<Value>, ModuleError> {
+        Ok(Some(download_output(self.0)))
+    }
+
+    async fn on_error(
+        &self,
+        _: &str,
+        _: Value,
+        _: &ModuleError,
+        _: &Context<Value>,
+    ) -> Result<Option<Value>, ModuleError> {
+        Ok(Some(download_output(self.0)))
+    }
+}
+
+#[derive(Default)]
+struct RecordingArtifactResolver {
+    calls: std::sync::Mutex<Vec<(String, String)>>,
+    reinstate: Option<Arc<Registry>>,
+}
+
+#[async_trait]
+impl apcore_a2a::ArtifactResolver for RecordingArtifactResolver {
+    async fn resolve(
+        &self,
+        identifier: &str,
+        identity: &apcore::Identity,
+    ) -> Result<Option<apcore_a2a::HostedArtifact>, Box<dyn std::error::Error + Send + Sync>> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push((identifier.into(), identity.id().into()));
+        if identity.id() != "u1" {
+            return Ok(None);
+        }
+        if let Some(registry) = &self.reinstate {
+            let module = registry.get(ARTIFACT_SKILL).unwrap().unwrap();
+            let descriptor = registry.get_definition(ARTIFACT_SKILL).unwrap().unwrap();
+            assert!(registry.unregister(ARTIFACT_SKILL).unwrap());
+            registry
+                .reinstate_internal(ARTIFACT_SKILL, module, descriptor)
+                .unwrap();
+        }
+        Ok(Some(apcore_a2a::HostedArtifact {
+            url: "https://downloads.example/report?signature=test".to_owned(),
+            filename: "report.csv".to_owned(),
+            media_type: "text/csv".to_owned(),
+            size_bytes: 216,
+            expires_at: f64::from(u32::MAX),
+        }))
+    }
+}
+
+async fn artifact_server(
+    module: ArtifactModule,
+    finalized: &'static str,
+    authenticated: bool,
+    enable_links: bool,
+    reinstate: bool,
+    acl: Option<apcore::ACL>,
+) -> (axum::Router, Arc<RecordingArtifactResolver>) {
+    let registry = Arc::new(Registry::new());
+    registry
+        .register_module(ARTIFACT_SKILL, Box::new(module))
+        .unwrap();
+    let mut backend = apcore::Executor::new(registry.clone(), apcore::Config::default());
+    if let Some(acl) = acl {
+        backend.set_acl(acl);
+    }
+    backend
+        .use_middleware(Box::new(FinalizeArtifact(finalized)))
+        .unwrap();
+    let resolver = Arc::new(RecordingArtifactResolver {
+        reinstate: reinstate.then_some(registry),
+        ..Default::default()
+    });
+    let config = APCoreA2AConfig {
+        artifact_links: enable_links.then(|| {
+            apcore_a2a::ArtifactLinkPolicy::new(resolver.clone(), ["downloads.example"]).unwrap()
+        }),
+        ..Default::default()
+    };
+    let (app, _) = apcore_a2a::build_app_with_auth(
+        BackendSource::Executor(Arc::new(backend)),
+        config,
+        authenticated.then(|| Arc::new(TestAuth) as Arc<dyn apcore_a2a::Authenticator>),
+    )
+    .await
+    .unwrap();
+    (app, resolver)
+}
+
+async fn artifact_reply(app: &axum::Router, token: &str) -> Value {
+    versioned_rpc(
+        app,
+        token,
+        Some("1.0"),
+        "artifact",
+        "SendMessage",
+        versioned_send(ARTIFACT_SKILL, "download-context", false),
+    )
+    .await
+}
+
+#[tokio::test]
+async fn hosted_artifact_links_append_metadata_after_verified_unary_output() {
+    let (app, resolver) = artifact_server(
+        ArtifactModule {
+            initial: "initial",
+            requires_approval: false,
+        },
+        "download_1",
+        true,
+        true,
+        false,
+        None,
+    )
+    .await;
+    for (token, allowed) in [("Bearer good", true), ("Bearer other", false)] {
+        let reply = artifact_reply(&app, token).await;
+        assert_eq!(
+            reply["result"]["task"]["status"]["state"],
+            "TASK_STATE_COMPLETED"
+        );
+        let mut expected = vec![json!({"data": download_output("download_1")})];
+        if allowed {
+            expected.push(json!({
+                "url": "https://downloads.example/report?signature=test",
+                "filename": "report.csv",
+                "mediaType": "text/csv"
+            }));
+        }
+        assert_eq!(
+            reply["result"]["task"]["artifacts"][0]["parts"],
+            json!(expected)
+        );
+    }
+    assert_eq!(
+        *resolver.calls.lock().unwrap(),
+        [
+            ("download_1".into(), "u1".into()),
+            ("download_1".into(), "u2".into()),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn hosted_artifact_links_leave_ordinary_output_when_projection_is_ineligible() {
+    for (initial, final_id, authenticated, enabled) in [
+        ("initial", "download_1", true, false),
+        ("initial", "download_1", false, true),
+        ("initial", "bad", true, true),
+        ("bad", "recovery_1", true, true),
+    ] {
+        let (app, resolver) = artifact_server(
+            ArtifactModule {
+                initial,
+                requires_approval: false,
+            },
+            final_id,
+            authenticated,
+            enabled,
+            false,
+            None,
+        )
+        .await;
+        let reply = artifact_reply(&app, "Bearer good").await;
+        assert_eq!(
+            reply["result"]["task"]["artifacts"][0]["parts"],
+            json!([
+                {"data": download_output(final_id)}
+            ])
+        );
+        assert!(resolver.calls.lock().unwrap().is_empty());
+    }
+}
+
+#[tokio::test]
+async fn hosted_artifact_links_reject_a_reinstated_registration() {
+    let (app, resolver) = artifact_server(
+        ArtifactModule {
+            initial: "initial",
+            requires_approval: false,
+        },
+        "download_1",
+        true,
+        true,
+        true,
+        None,
+    )
+    .await;
+    let reply = artifact_reply(&app, "Bearer good").await;
+    assert_eq!(
+        reply["result"]["task"]["artifacts"][0]["parts"],
+        json!([
+            {"data": download_output("download_1")}
+        ])
+    );
+    assert_eq!(
+        *resolver.calls.lock().unwrap(),
+        [("download_1".into(), "u1".into())]
+    );
+}
+
+#[tokio::test]
+async fn hosted_artifact_links_do_not_resolve_a_call_that_requires_approval() {
+    let (app, resolver) = artifact_server(
+        ArtifactModule {
+            initial: "initial",
+            requires_approval: true,
+        },
+        "download_1",
+        true,
+        true,
+        false,
+        None,
+    )
+    .await;
+    let reply = artifact_reply(&app, "Bearer good").await;
+    assert_eq!(
+        reply["result"]["task"]["status"]["state"],
+        "TASK_STATE_REJECTED"
+    );
+    assert!(reply["result"]["task"]["artifacts"][0].is_null());
+    assert!(resolver.calls.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn hosted_artifact_links_do_not_resolve_a_call_refused_by_acl() {
+    let (app, resolver) = artifact_server(
+        ArtifactModule {
+            initial: "initial",
+            requires_approval: false,
+        },
+        "download_1",
+        true,
+        true,
+        false,
+        Some(apcore::ACL::new(vec![], "deny", None)),
+    )
+    .await;
+    let reply = artifact_reply(&app, "Bearer good").await;
+    assert_eq!(
+        reply["result"]["task"]["status"]["state"],
+        "TASK_STATE_REJECTED"
+    );
+    assert!(reply["result"]["task"]["artifacts"][0].is_null());
+    assert!(resolver.calls.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn hosted_artifact_links_require_the_core_acl_and_approval_steps() {
+    for omitted in ["acl_check", "approval_gate"] {
+        let registry = Arc::new(Registry::new());
+        registry
+            .register_module(
+                ARTIFACT_SKILL,
+                Box::new(ArtifactModule {
+                    initial: "download_1",
+                    requires_approval: omitted == "approval_gate",
+                }),
+            )
+            .unwrap();
+        let mut strategy = apcore::build_standard_strategy();
+        strategy.remove(omitted).unwrap();
+        let mut backend =
+            apcore::Executor::with_strategy(registry, apcore::Config::default(), strategy);
+        if omitted == "acl_check" {
+            backend.set_acl(apcore::ACL::new(vec![], "deny", None));
+        }
+        let resolver = Arc::new(RecordingArtifactResolver::default());
+        let config = APCoreA2AConfig {
+            artifact_links: Some(
+                apcore_a2a::ArtifactLinkPolicy::new(resolver.clone(), ["downloads.example"])
+                    .unwrap(),
+            ),
+            ..Default::default()
+        };
+        let (app, _) = apcore_a2a::build_app_with_auth(
+            BackendSource::Executor(Arc::new(backend)),
+            config,
+            Some(Arc::new(TestAuth)),
+        )
+        .await
+        .unwrap();
+        let reply = artifact_reply(&app, "Bearer good").await;
+        assert_eq!(
+            reply["result"]["task"]["status"]["state"],
+            "TASK_STATE_COMPLETED"
+        );
+        assert_eq!(
+            reply["result"]["task"]["artifacts"][0]["parts"],
+            json!([
+                {"data": download_output("download_1")}
+            ])
+        );
+        assert!(resolver.calls.lock().unwrap().is_empty());
+    }
+}
+
 #[tokio::test]
 async fn a2a_v1_wire_negotiates_before_execution_and_preserves_legacy_methods() {
     let app = build_with_auth().await;

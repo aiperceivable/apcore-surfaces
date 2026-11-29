@@ -4,7 +4,7 @@ Runnable demos of **apcore-mcp** (Rust) with the Tool Explorer UI.
 
 ```
 examples/
-├── run/
+├── mcp-server/
 │   ├── main.rs          # Unified launcher (registers modules, starts server)
 │   └── modules.rs       # 3 example apcore modules
 └── README.md
@@ -14,7 +14,7 @@ examples/
 
 ```bash
 # From the project root
-cargo run --example run
+cargo run --example mcp-server
 ```
 
 Open http://127.0.0.1:8000/explorer to see the Tool Explorer UI.
@@ -22,7 +22,7 @@ Open http://127.0.0.1:8000/explorer to see the Tool Explorer UI.
 ### Enable JWT Authentication
 
 ```bash
-APCORE_JWT_SECRET=my-secret cargo run --example run
+APCORE_JWT_SECRET=my-secret cargo run --example mcp-server
 ```
 
 The server will print a sample token you can use for testing:
@@ -122,7 +122,7 @@ serve(registry, transport="streamable-http", port=8000, explorer=True, allow_exe
 
 | Scenario | Python | TypeScript | Rust |
 |---|---|---|---|
-| `run` (default unified demo) | ✓ | ✓ | ✓ — `cargo run --example run` |
+| `mcp-server` (default unified demo) | ✓ | ✓ | ✓ — `cargo run --example mcp-server` |
 | `extensions/` (modules grouped per-file, registered as a sweep) | ✓ | ✓ | ✓ — `cargo run --example extensions` |
 | `binding_demo/` (`.binding.yaml`-driven, zero-code-intrusion modules) | ✓ | ✓ | ✓ — `cargo run --example binding_demo` |
 

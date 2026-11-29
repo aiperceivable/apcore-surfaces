@@ -11,7 +11,20 @@ Toolkit and the MCP, A2A, and CLI integrations for the [APCore runtime](https://
 | A2A | `apcore-a2a` | [A2A](https://aiperceivable.github.io/apcore-surfaces/a2a/) | [Fixtures](a2a/conformance/) |
 | CLI | `apcore-cli` | [CLI](https://aiperceivable.github.io/apcore-surfaces/cli/) | [Fixtures](cli/conformance/) |
 
-Build from the component's language directory. Published manifests use normal registry dependencies. CI verifies the toolkit from the same checkout in the three language test matrices, then checks independent distribution builds with registry resolution.
+## Develop from one checkout
+
+Run these commands from the repository root. The workspaces build against the
+Toolkit source in this checkout.
+
+| Language | Shared development workflow |
+| --- | --- |
+| Python | `uv sync --locked --all-packages --all-extras`, then run `uv run --no-sync python -m pytest` from a component's `python/` directory. The lock pins the Core source revision. |
+| Rust | `cargo test --workspace --locked --all-features`. Before the pinned Core crate is available from crates.io, configure Cargo to use the local candidate registry. |
+| TypeScript | `pnpm install --frozen-lockfile`, `pnpm -r build`, and `pnpm -r test`. Before the pinned Core tarball is available from npm, configure pnpm to use the local candidate registry. |
+
+Rust and TypeScript component lockfiles pin the independent package graphs.
+The distribution workflows verify component builds with these locks and the
+published manifests' registry dependencies.
 
 ## Beta.1 release candidate
 

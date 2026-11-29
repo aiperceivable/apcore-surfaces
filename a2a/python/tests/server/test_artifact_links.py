@@ -7,7 +7,8 @@ from dataclasses import replace
 from typing import Annotated
 
 import pytest
-from apcore import APCore, Identity, Middleware, ModuleAnnotations
+from apcore import APCore, Executor, Identity, Middleware, ModuleAnnotations, Registry
+from apcore.policy import PolicyEvaluationRequest, PolicyVerdict
 from pydantic import BaseModel, Field
 from starlette.testclient import TestClient
 
@@ -96,12 +97,72 @@ def test_link_uses_governed_final_output_and_current_identity(
     with TestClient(app) as client:
         data = {"data": {"artifact": final_artifact, "sensitive": "private"}}
         expected = (
-            [{"url": _ALLOWED_URL, "filename": "report.txt", "mediaType": "text/plain"}]
-            if expect_resolver else []
+            [{"url": _ALLOWED_URL, "filename": "report.txt", "mediaType": "text/plain"}] if expect_resolver else []
         )
         assert _call(client) == [data, *expected]
         assert _call(client, "bob") == [data]
     assert observed == ([(final_artifact, "alice"), (final_artifact, "bob")] if expect_resolver else [])
+
+
+@pytest.mark.parametrize("omitted", ["acl_check", "approval_gate"])
+def test_link_requires_the_core_acl_and_approval_steps(omitted: str) -> None:
+    core = APCore()
+
+    @core.module(_SKILL, tags=["artifact"])
+    def download() -> _Result:
+        return _Result(artifact="download_1", sensitive="private")
+
+    core.executor.current_strategy.remove(omitted)
+    seen: list[str] = []
+
+    async def resolve(artifact_id: str, _: Identity) -> None:
+        seen.append(artifact_id)
+
+    app, _ = A2AServerFactory().create(
+        core.registry,
+        core.executor,
+        name="Test",
+        description="d",
+        version="1",
+        url="https://agent.example.test",
+        auth=_Authenticator(),
+        artifact_links=ArtifactLinkPolicy(resolve, {"downloads.example.test"}),
+    )
+    with TestClient(app) as client:
+        assert _call(client) == [{"data": {"artifact": "download_1", "sensitive": "private"}}]
+    assert seen == []
+
+
+def test_link_allows_the_core_post_validation_policy_step() -> None:
+    evaluations: list[str] = []
+
+    class Allow:
+        async def evaluate(self, request: PolicyEvaluationRequest) -> PolicyVerdict:
+            evaluations.append(request.module_id)
+            return PolicyVerdict("allow")
+
+    core = APCore(executor=Executor(Registry(), policy_evaluator=Allow()))
+
+    @core.module(_SKILL, tags=["artifact"])
+    def download() -> _Result:
+        return _Result(artifact="download_1", sensitive="private")
+
+    async def resolve(_: str, __: Identity) -> HostedArtifact:
+        return HostedArtifact(_ALLOWED_URL, "report.txt", "text/plain", 4, time.time() + 30)
+
+    app, _ = A2AServerFactory().create(
+        core.registry,
+        core.executor,
+        name="Test",
+        description="d",
+        version="1",
+        url="https://agent.example.test",
+        auth=_Authenticator(),
+        artifact_links=ArtifactLinkPolicy(resolve, {"downloads.example.test"}),
+    )
+    with TestClient(app) as client:
+        assert _call(client)[1] == {"url": _ALLOWED_URL, "filename": "report.txt", "mediaType": "text/plain"}
+    assert evaluations == [_SKILL]
 
 
 @pytest.mark.parametrize(

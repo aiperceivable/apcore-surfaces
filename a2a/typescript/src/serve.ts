@@ -5,6 +5,7 @@ import { A2AServerFactory } from "./server/factory.js";
 import type { Registry } from "./adapters/agent-card.js";
 import type { Authenticator } from "./auth/types.js";
 import type { TaskStore } from "@a2a-js/sdk/server";
+import type { ArtifactLinkPolicy } from "./artifact-links.js";
 
 const A2A_NAMESPACE = "apcore-a2a";
 const DEFAULT_EXECUTION_TIMEOUT = 300; // seconds (matches the registered namespace default)
@@ -37,6 +38,8 @@ export interface AsyncServeOptions {
   version?: string;
   url?: string;
   auth?: Authenticator;
+  /** Resolve hosted references in authenticated, finalized unary results. */
+  artifactLinks?: ArtifactLinkPolicy;
   taskStore?: TaskStore;
   corsOrigins?: string[];
   pushNotifications?: boolean;
@@ -186,6 +189,7 @@ export async function asyncServe(
     url: opts.url ?? "http://localhost:8000",
     taskStore: opts.taskStore,
     auth: opts.auth,
+    artifactLinks: opts.artifactLinks,
     corsOrigins: opts.corsOrigins,
     pushNotifications: opts.pushNotifications,
     explorer: opts.explorer,
