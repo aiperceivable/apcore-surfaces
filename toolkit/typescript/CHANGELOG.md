@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.1-alpha.2] - Unreleased
+
+### Added
+
+- Export delegated JWT verification for host adapters that bind caller delegation to a verified transport identity.
+
+### Changed
+
+- Admit `apcore-js@1.0.0-beta.1` in the dependency range while preserving the `0.33.0` minimum.
+
 ## [0.15.1-alpha.1] - Unreleased
 
 ### Added

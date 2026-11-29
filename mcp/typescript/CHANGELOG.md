@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.23.9-alpha.2] - Unreleased
+
+### Added
+
+- Forward Core progress and form elicitation through negotiated MCP sessions. Existing helper-based clients remain supported.
+- Add opt-in bounded media resource links with authenticated reads and sensitive-field filtering.
+
+### Changed
+
+- Require `apcore-js@1.0.0-beta.1` and verify wire cancellation in the shared stdio and Streamable HTTP suite. [PR #133](https://github.com/aiperceivable/apcore-surfaces/pull/133)
+
 ## [0.23.9-alpha.1] - Unreleased
 
 ### Fixed

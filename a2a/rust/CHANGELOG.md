@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.7-alpha.2] - Unreleased
+
+### Added
+
+- Implement versioned A2A 1.0 JSON-RPC task send, get, cancel, and scoped listing. Advertise the implemented capabilities in the Agent Card. A2A 1.0 streaming, push notifications, and task continuation remain unsupported. Legacy streaming remains available. [PR #132](https://github.com/aiperceivable/apcore-surfaces/pull/132)
+
+### Changed
+
+- Require Core `1.0.0-beta.1`. Published-package validation through APEXE remains pending. [Issue #119](https://github.com/aiperceivable/apcore-surfaces/issues/119)
+
 ## [0.8.7-alpha.1] - Unreleased
 
 ### Added

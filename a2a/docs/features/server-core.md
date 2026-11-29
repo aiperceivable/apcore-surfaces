@@ -35,6 +35,8 @@ returns `-32009` with the request ID and does not dispatch the operation.
 
 `ListTasks` scopes results to the authenticated caller before applying
 filters and pagination. The last page includes an empty `nextPageToken`.
+In TypeScript, the SDK in-memory store includes tasks whose status timestamp
+equals `statusTimestampAfter`. Custom stores receive the original cutoff.
 
 The Rust A2A 1.0 interface advertises its implemented capabilities in the
 Agent Card. The modern streaming and push operations return their respective

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.1a2] - Unreleased
+
+### Changed
+
+- Extend the supported Core dependency range through `1.0.0b1`. The minimum remains `0.33.0`.
+
 ## [0.15.1a1] - Unreleased
 
 ### Added

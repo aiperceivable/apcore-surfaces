@@ -169,21 +169,6 @@ jobs:
               exit 1
             fi
           fi
-          if [[ "$CORE_MODE" == candidate ]]; then
-            # Test the candidate against this Surface release's source. The
-            # ordinary CI manifests remain pinned to their reviewed Core.
-            python - "$GITHUB_WORKSPACE" "$PWD" <<'PY'
-          import sys
-          from pathlib import Path
-
-          root, component = (Path(value) for value in sys.argv[1:])
-          for manifest in {component / "pyproject.toml", root / "toolkit/python/pyproject.toml"}:
-              text = manifest.read_text()
-              if text.count("1.0.0a5") != 1:
-                  raise ValueError(f"Unexpected Core dependency in {manifest}")
-              manifest.write_text(text.replace("1.0.0a5", "1.0.0b1"))
-          PY
-          fi
           args=(-e '.[dev]')
           if [[ "$COMPONENT" != toolkit ]]; then
             args+=(-e "$GITHUB_WORKSPACE/toolkit/python[http-proxy]")
@@ -318,21 +303,26 @@ jobs:
             roots+=("$PWD")
           fi
           for root in "${roots[@]}"; do
-            CORE_ROOT="$core_root" TOOLKIT_ROOT="$toolkit" ROOT="$root" node --input-type=module <<'JS'
+            (
+              cd "$root"
+              saved=$(mktemp -d)
+              cp package.json pnpm-lock.yaml "$saved/"
+              trap 'cp "$saved/package.json" "$saved/pnpm-lock.yaml" .; rm -rf "$saved"' EXIT
+              CORE_ROOT="$core_root" TOOLKIT_ROOT="$toolkit" node --input-type=module <<'JS'
           import { readFileSync, writeFileSync } from 'node:fs';
-          import { join } from 'node:path';
 
-          const file = join(process.env.ROOT, 'package.json');
+          const file = 'package.json';
           const manifest = JSON.parse(readFileSync(file, 'utf8'));
           manifest.pnpm ??= {};
           const overrides = manifest.pnpm.overrides ??= {};
           overrides['apcore-js'] = 'link:' + process.env.CORE_ROOT;
-          if (process.env.ROOT !== process.env.TOOLKIT_ROOT) {
+          if (process.cwd() !== process.env.TOOLKIT_ROOT) {
             overrides['apcore-toolkit'] = 'link:' + process.env.TOOLKIT_ROOT;
           }
           writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
           JS
-            pnpm --dir "$root" install --no-frozen-lockfile
+              pnpm install --no-frozen-lockfile
+            )
             pnpm --dir "$root" build
           done
           for root in "${roots[@]}"; do
@@ -367,6 +357,10 @@ jobs:
           JS
             )
           done
+          core_version=0.33.0
+          if [[ "$CORE_MODE" == candidate ]]; then core_version=1.0.0-beta.1; fi
+          bash "$GITHUB_WORKSPACE/scripts/verify-typescript-surface-package.sh" \
+            "$COMPONENT" "$core_package" "$core_version"
       - run: pnpm lint
         if: matrix.component != 'toolkit'
       - run: pnpm typecheck

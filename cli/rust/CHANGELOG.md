@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.14.2-alpha.2] - Unreleased
+
+### Changed
+
+- Require Core `1.0.0-beta.1`.
+
+### Fixed
+
+- Warn when an explicitly configured extensions directory contains no executable modules.
+
 ## [0.14.2-alpha.1] - Unreleased
 
 ### Fixed

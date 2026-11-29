@@ -10,9 +10,19 @@ import tarfile
 import tempfile
 import tomllib
 from pathlib import Path
+from shutil import copyfile
 
 
-def verify(component: str, mode: str, core: Path) -> None:
+def verify(
+    component: str,
+    mode: str,
+    core: Path,
+    *,
+    macros: Path | None = None,
+    typed_example: Path | None = None,
+) -> None:
+    if typed_example is not None and (component != "mcp" or mode != "candidate" or macros is None):
+        raise ValueError("The typed example requires the MCP candidate and its macro crate")
     repo = Path(__file__).resolve().parents[1]
     core = core.resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="surface-rust-ci-") as temporary:
@@ -41,14 +51,18 @@ def verify(component: str, mode: str, core: Path) -> None:
         )
         lockfile = crate / "Cargo.lock"
         locked = tomllib.loads(lockfile.read_text(encoding="utf-8"))["package"]
-        metadata = json.loads(subprocess.check_output(
-            ["cargo", "metadata", *patches, "--all-features", "--format-version", "1", "--filter-platform", host],
-            cwd=crate,
-            env=env,
-        ))
+
+        def metadata(extra: list[str]) -> list[dict]:
+            return json.loads(subprocess.check_output(
+                ["cargo", "metadata", *patches, "--all-features", "--format-version", "1", "--filter-platform", host, *extra],
+                cwd=crate,
+                env=env,
+            ))["packages"]
+
+        packages = metadata([])
         for name, path in expected.items():
             versions = [entry["version"] for entry in locked if entry["name"] == name]
-            matches = [entry for entry in metadata["packages"] if entry["name"] == name]
+            matches = [entry for entry in packages if entry["name"] == name]
             if (
                 len(versions) != 1
                 or len(matches) != 1
@@ -70,6 +84,28 @@ def verify(component: str, mode: str, core: Path) -> None:
         if mode == "package":
             subprocess.run(["cargo", "package", *patches, "--locked"], cwd=crate, env=env, check=True)
             return
+        if mode == "candidate":
+            subprocess.run(["cargo", "test", *patches, "--locked", "--all-features"], cwd=crate, env=env, check=True)
+            if typed_example is not None and macros is not None:
+                # The Golden Path uses Core's optional macro feature. Keep it
+                # out of the normal Surface dependency graph and run it only
+                # after verifying and testing that locked graph above.
+                macro = macros.resolve(strict=True)
+                patches.extend(["--config", f"patch.crates-io.apcore-macros.path={json.dumps(macro.as_posix())}"])
+                test = crate / "tests" / "candidate_typed_module.rs"
+                if test.exists():
+                    raise ValueError(f"Golden Path test already exists at {test}")
+                copyfile(typed_example, test)
+                feature = ["--features", "apcore/macros"]
+                typed_packages = metadata(feature)
+                for name, path in {**expected, "apcore-macros": macro}.items():
+                    locations = [Path(entry["manifest_path"]).resolve() for entry in typed_packages if entry["name"] == name]
+                    if locations != [path / "Cargo.toml"]:
+                        raise ValueError(f"Golden Path did not resolve exactly one {name} at {path}")
+                subprocess.run([
+                    "cargo", "test", *patches, "--locked", "--all-features", *feature, "--test", "candidate_typed_module",
+                ], cwd=crate, env=env, check=True)
+            return
         commands = [
             ["clippy", "--locked", "--all-targets", "--all-features", "--", "-D", "warnings"],
             ["test", "--locked", "--all-features"],
@@ -85,7 +121,9 @@ def verify(component: str, mode: str, core: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("component", choices=["toolkit", "mcp", "a2a", "cli"])
-    parser.add_argument("mode", choices=["source", "package"])
+    parser.add_argument("mode", choices=["source", "package", "candidate"])
     parser.add_argument("core", type=Path)
+    parser.add_argument("--macros", type=Path)
+    parser.add_argument("--typed-example", type=Path)
     options = parser.parse_args()
-    verify(options.component, options.mode, options.core)
+    verify(options.component, options.mode, options.core, macros=options.macros, typed_example=options.typed_example)
