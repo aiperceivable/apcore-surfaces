@@ -145,11 +145,12 @@ describe('normalizeModuleId', () => {
     }
   });
 
-  it('is not re-exported from either package entry point', () => {
-    expect('normalizeModuleId' in rootEntry).toBe(false);
-    expect('normalizeModuleId' in browserEntry).toBe(false);
-    expect(typeof rootEntry.deriveModuleId).toBe('function');
-    expect(typeof browserEntry.deriveModuleId).toBe('function');
+  it.each([rootEntry, browserEntry])('exports normalization and diagnostics from the package', (entry) => {
+    const candidate = entry.normalizeModuleId('API.2FA');
+    expect(candidate).toBe('api.2_fa');
+    expect(entry.legalityWarning(candidate)).toBe(legalityWarning(candidate, '2_fa'));
+    expect(entry.legalityWarning('read_item_items__item_id__get')).toBeNull();
+    expect(entry.legalityWarning('abc\n')).toBe(legalityWarning('abc\n', 'abc\n'));
   });
 });
 

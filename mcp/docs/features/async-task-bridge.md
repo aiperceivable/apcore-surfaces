@@ -225,20 +225,20 @@ This asymmetry is structural, not behavioral: when porting modules between langu
 
 ## Contract: AsyncTaskBridge.handle_preview
 
-> Handler for the `__apcore_module_preview` meta-tool introduced in 0.15.0. Renders a non-executing preview of a module's input schema, description, and metadata so agents can decide whether to invoke before paying the cost of an actual call.
+> Handler for the `__apcore_module_preview` meta-tool introduced in 0.15.0. Runs Core preflight for the intended module arguments and caller context.
 
 ### Inputs
 - module_id: str, required, validates[non-empty string, not starting with `__apcore_`], reject_with=error tuple
 - arguments: dict[str, Any] | None, optional — preserved as-is in the preview envelope when null (distinguishing "no arguments supplied" from "empty object supplied")
-- version_hint: str | None, optional — forwarded to descriptor lookup
+- On Python, the request's `_meta.apcore.version` selects a version as for the planned tool call. The configured version default applies when this metadata is omitted.
 
 ### Errors
-- Returns `(content, is_error=True, None)` with `{"error": "PREVIEW_UNAVAILABLE", "module_id": ...}` — when descriptor cannot be resolved OR module does not support preview
+- Returns a `PREVIEW_UNAVAILABLE` JSON error when the validation handler is missing or Python cannot preview the selected tool version
 - Returns `(content, is_error=True, None)` with `{"error": "MODULE_NOT_FOUND", "module_id": ...}` — when registry has no descriptor for module_id
 - Returns error tuple — when module_id is empty or starts with reserved `__apcore_` prefix
 
 ### Returns
-- On success: tuple `(list[dict], bool, str|None)` — content contains `{"module_id": str, "input_schema": dict, "description": str, "annotations": dict, "arguments": dict | None}`; `arguments` field reflects the input verbatim (null preserved as null, not coerced to empty object)
+- On success, text content contains JSON with `valid`, `requires_approval`, `predicted_changes`, and `checks`.
 - On failure: returns error tuple (never raises)
 
 ### Properties

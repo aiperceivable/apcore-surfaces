@@ -696,7 +696,7 @@ class TestRegistration:
 
         assert "openapi" in APCLI_SUBCOMMAND_NAMES
         assert "acl" in APCLI_SUBCOMMAND_NAMES
-        assert len(APCLI_SUBCOMMAND_NAMES) == 15
+        assert len(APCLI_SUBCOMMAND_NAMES) == 16
 
 
 @pytest.mark.parametrize("style", ["csv", "jsonl", "markdown", "skill"])

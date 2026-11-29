@@ -7,16 +7,16 @@
  * F11 (extra commands)
  */
 
-import { readFileSync } from "node:fs";
 import * as path from "node:path";
-import { Command, CommanderError, Option } from "commander";
+import { Argument, Command, CommanderError, Option } from "commander";
 import packageInfo from "../package.json" with { type: "json" };
 import { EXIT_CODES, exitCodeForError, MaxDepthExceededError, CircularRefError, UnresolvableRefError, SchemaValidationError, ModuleExecutionError, InvalidCliInputError } from "./errors.js";
 import { exitWith } from "./exit.js";
 import { reportModuleError, resolveModuleError } from "./error-output.js";
 import type { ErrorStream } from "./error-output.js";
 import { resolveRefs } from "./ref-resolver.js";
-import { schemaToCliOptions } from "./schema-parser.js";
+import { decodeStructuredFlag, getPositionalOptions, schemaToCliOptions } from "./schema-parser.js";
+import { parseMaxInputBytes, readInputText, resolveInputLimit } from "./input-limits.js";
 import { checkApproval } from "./approval.js";
 import { getAnnotation } from "./annotations.js";
 import { formatExecResult, formatPreflightResult, firstFailedExitCode, resolveFormat } from "./output.js";
@@ -43,6 +43,7 @@ import {
 import { registerPipelineCommand } from "./strategy.js";
 import { registerAclCommand } from "./acl-cmd.js";
 import { registerOpenapiCommand } from "./openapi-cmd.js";
+import { registerLoginCommand } from "./security/device-login.js";
 import { executeStrictStream, validateStrictStreamOptions } from "./strict-stream.js";
 import {
   assertDelegatedAccess,
@@ -218,6 +219,10 @@ export interface OptionConfig {
   parseArg?: (value: string) => unknown;
   /** Decode an explicit structured option in the module command's error boundary. */
   parseStructuredArg?: (value: string) => unknown;
+  /** Item type of a plain scalar array that accepts repeated arguments. */
+  structuredArrayItemType?: string;
+  /** Whether an object option supports a JSON file with the @file convention. */
+  structuredFileInput?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -843,7 +848,7 @@ interface _RegistrarEntry {
 }
 
 /**
- * Central dispatcher for the 15 canonical apcli subcommands. Called once per
+ * Central dispatcher for the canonical apcli subcommands. Called once per
  * createCli invocation after the apcli Commander group is built. Honors
  * {@link ApcliGroup.resolveVisibility} for include/exclude modes, and skips
  * entries whose `requiresExecutor: true` flag is not satisfied.
@@ -896,6 +901,7 @@ function _registerApcliSubcommands(
     // executor and never touches the registry, so it works in standalone mode
     // where no registry is wired (T-OAPI-27).
     { name: "openapi",           requiresExecutor: false, register: (g) => registerOpenapiCommand(g) },
+    { name: "login",             requiresExecutor: false, register: (g) => registerLoginCommand(g) },
   ];
 
   // The six system subcommands register atomically: either all appear (the
@@ -1160,7 +1166,13 @@ export function buildModuleCommand(
   // Built-in options (hidden unless --all-options)
   const inputOpt = new Option("--input <source>", "Read JSON input from a file path, or use '-' to read from stdin pipe");
   const yesOpt = new Option("-y, --yes", "Skip interactive approval prompts (for scripts and CI)").default(false);
-  const largeInputOpt = new Option("--large-input", "Allow stdin input larger than 10MB (default limit protects against accidental pipes)").default(false);
+  const largeInputOpt = new Option("--large-input", "Disable the byte limit for stdin and JSON files.").default(false);
+  const maxInputBytesOpt = new Option("--max-input-bytes <bytes>", "Maximum bytes per stdin or JSON file input (default 10 MiB).")
+    .argParser(parseMaxInputBytes);
+  // Commander normally maps this to maxInputBytes, which can also be a
+  // module's schema option. Schema attribute names cannot contain hyphens.
+  const maxInputBytesKey = "--max-input-bytes";
+  maxInputBytesOpt.attributeName = () => maxInputBytesKey;
   const formatOpt = new Option("--format <format>", "Output format: json, table, csv, yaml, jsonl.")
     .choices(["json", "table", "csv", "yaml", "jsonl"]);
   const fieldsOpt = new Option("--fields <fields>", "Comma-separated dot-paths to select from the result (e.g., 'status,data.count').");
@@ -1184,6 +1196,7 @@ export function buildModuleCommand(
     inputOpt.hideHelp();
     yesOpt.hideHelp();
     largeInputOpt.hideHelp();
+    maxInputBytesOpt.hideHelp();
     formatOpt.hideHelp();
     fieldsOpt.hideHelp();
     dryRunOpt.hideHelp();
@@ -1198,6 +1211,7 @@ export function buildModuleCommand(
   cmd.addOption(inputOpt);
   cmd.addOption(yesOpt);
   cmd.addOption(largeInputOpt);
+  cmd.addOption(maxInputBytesOpt);
   cmd.addOption(formatOpt);
   cmd.addOption(fieldsOpt);
   cmd.addOption(sandboxOpt);
@@ -1229,8 +1243,15 @@ export function buildModuleCommand(
   const schemaFlags: [OptionConfig, string][] = [];
   for (const opt of schemaOptions) {
     const flagBase = opt.name.replace(/_/g, "-");
-    const option = new Option(opt.isBooleanFlag ? `--${flagBase}` : opt.flags, opt.description)
-      .default(opt.defaultValue);
+    const option = new Option(opt.isBooleanFlag ? `--${flagBase}` : opt.flags, opt.description);
+    if (opt.structuredArrayItemType) {
+      option.argParser((value: string, previous: string[] = []) => {
+        previous.push(value);
+        return previous;
+      });
+    } else {
+      option.default(opt.defaultValue);
+    }
     // Commander strips "no-" from the key by default. Keep it on declarations
     // from the schema so only the generated boolean counterparts negate flags.
     if (option.negate) {
@@ -1247,12 +1268,30 @@ export function buildModuleCommand(
     }
   }
 
+  let positionals: typeof schemaFlags;
+  try {
+    positionals = getPositionalOptions(resolvedSchema, schemaFlags);
+  } catch (error) {
+    if (!(error instanceof SchemaValidationError)) throw error;
+    process.stderr.write(`Error: Module '${moduleId}' schema error: ${error.message}\n`);
+    exitWith(EXIT_CODES.INVALID_CLI_INPUT);
+  }
+  for (const [positional] of positionals) {
+    const name = positional.name.replace(/_/g, "-");
+    const argument = new Argument(`[${name}]`, positional.description);
+    if (positional.choices) argument.choices(positional.choices);
+    if (positional.parseArg) argument.argParser(positional.parseArg);
+    cmd.addArgument(argument);
+  }
+
   // Action callback
-  cmd.action(async (options: Record<string, unknown>) => {
+  cmd.action(async (...args: unknown[]) => {
+    const options = cmd.opts<Record<string, unknown>>();
     // Pop built-in options
     const stdinFlag = options.input as string | undefined;
     const autoApprove = options.yes as boolean;
     const largeInput = options.largeInput as boolean;
+    const maxInputBytes = options[maxInputBytesKey] as string | undefined;
     const outputFormat = options.format as string | undefined;
     const outputFields = options.fields as string | undefined;
     const sandboxEnabled = options.sandbox as boolean;
@@ -1278,18 +1317,32 @@ export function buildModuleCommand(
         if (strictStreamFlag) validateStrictStreamOptions(executor, sandboxEnabled, traceFlag, strategyName);
       }
       // 1. Collect and merge input
+      const inputLimit = resolveInputLimit(largeInput, maxInputBytes);
       const schemaKwargs: Record<string, unknown> = {};
       const structuredFlags: Record<string, unknown> = {};
+      const structuredDefaults: Record<string, unknown> = {};
       for (const [opt, key] of schemaFlags) {
-        if (!Object.hasOwn(options, key)) continue;
         const value = options[key];
-        if (opt.parseStructuredArg && typeof value === "string" && cmd.getOptionValueSource(key) === "cli") {
-          structuredFlags[opt.name] = opt.parseStructuredArg(value);
-        } else {
+        if (opt.parseStructuredArg) {
+          if ((typeof value === "string" || Array.isArray(value)) && cmd.getOptionValueSource(key) === "cli") {
+            structuredFlags[opt.name] = await decodeStructuredFlag(opt, value, inputLimit);
+          } else if (opt.defaultValue !== undefined && opt.defaultValue !== null) {
+            structuredDefaults[opt.name] = opt.defaultValue;
+          }
+        } else if (Object.hasOwn(options, key)) {
           schemaKwargs[opt.name] = value;
         }
       }
-      merged = { ...await readModuleInput(stdinFlag, schemaKwargs, largeInput), ...structuredFlags };
+      for (const [index, [positional, key]] of positionals.entries()) {
+        const value = args[index];
+        if (value === undefined) continue;
+        if (cmd.getOptionValueSource(key) === "cli") {
+          const flag = positional.flags.split(" ")[0];
+          throw new SchemaValidationError(`Provide '${flag}' either as a flag or a positional argument.`);
+        }
+        schemaKwargs[positional.name] = value;
+      }
+      merged = { ...structuredDefaults, ...await mergeModuleInput(stdinFlag, schemaKwargs, inputLimit), ...structuredFlags };
 
       // 2. Reconvert enum values
       const reconverted = reconvertEnumValues(merged, schemaOptions);
@@ -1563,6 +1616,15 @@ export async function readModuleInput(
   stdinFlag: string | undefined,
   cliKwargs: Record<string, unknown>,
   largeInput?: boolean,
+  maxInputBytes?: string,
+): Promise<Record<string, unknown>> {
+  return mergeModuleInput(stdinFlag, cliKwargs, resolveInputLimit(largeInput, maxInputBytes));
+}
+
+async function mergeModuleInput(
+  stdinFlag: string | undefined,
+  cliKwargs: Record<string, unknown>,
+  inputLimit: number | undefined,
 ): Promise<Record<string, unknown>> {
   // Remove null/undefined values from CLI kwargs
   const cliKwargsNonNull: Record<string, unknown> = {};
@@ -1576,32 +1638,8 @@ export async function readModuleInput(
     return cliKwargsNonNull;
   }
 
-  let raw: string;
-  let source: string;
-  if (stdinFlag === "-") {
-    source = "STDIN";
-    try {
-      raw = await readStdin();
-    } catch (error) {
-      throw new InvalidCliInputError(`Could not read STDIN: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  } else {
-    // File-path source (help text: "JSON input file or '-' for stdin")
-    source = `file '${stdinFlag}'`;
-    try {
-      raw = readFileSync(stdinFlag, "utf-8");
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      throw new InvalidCliInputError(`Could not read input ${source}: ${msg}`);
-    }
-  }
-
-  const rawSize = Buffer.byteLength(raw, "utf-8");
-  if (rawSize > 10_485_760 && !largeInput) {
-    throw new InvalidCliInputError(
-      `${source} input exceeds 10MB limit. Use --large-input to override.`,
-    );
-  }
+  const source = stdinFlag === "-" ? "STDIN" : `file '${stdinFlag}'`;
+  const raw = await readInputText(stdinFlag, source, inputLimit);
 
   if (!raw) {
     return cliKwargsNonNull;
@@ -1622,33 +1660,6 @@ export async function readModuleInput(
 
   // CLI flags override stdin/file for duplicate keys
   return { ...(parsed as Record<string, unknown>), ...cliKwargsNonNull };
-}
-
-/**
- * Read all data from stdin with proper cleanup.
- */
-function readStdin(): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    const onData = (chunk: Buffer) => chunks.push(chunk);
-    const onEnd = () => {
-      cleanup();
-      resolve(Buffer.concat(chunks).toString("utf-8"));
-    };
-    const onError = (err: Error) => {
-      cleanup();
-      reject(err);
-    };
-    const cleanup = () => {
-      process.stdin.removeListener("data", onData);
-      process.stdin.removeListener("end", onEnd);
-      process.stdin.removeListener("error", onError);
-    };
-    process.stdin.on("data", onData);
-    process.stdin.on("end", onEnd);
-    process.stdin.on("error", onError);
-    process.stdin.resume();
-  });
 }
 
 // ---------------------------------------------------------------------------

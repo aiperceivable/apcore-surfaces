@@ -16,6 +16,28 @@ description: "Schema Parser (FE-02) converting a module's JSON Schema input_sche
 
 The Schema Parser converts a module's JSON Schema `input_schema` into Click CLI options. It handles type mapping, boolean flag pairs, enum choices, required enforcement, help text generation, and `$ref`/`$defs` resolution. The parser produces a list of `click.Option` objects that are appended to the dynamically generated module command.
 
+### Positional and structured inputs
+
+In all three SDKs, a schema property of type `string`, `integer`, or `number`
+can opt into a positional argument through `x-cli-positional`. The indices
+are unique integers starting at `1` with no gaps. Original flags and whole
+JSON input remain available. Supplying both a positional and its flag for the
+same property is a validation error.
+
+For a module with a positional `job_id`, a string array `stage`, and an object
+`options`, either form below supplies the same inputs.
+
+```sh
+apcore-cli render job-42 --stage a --stage b --options @options.json
+apcore-cli render --job-id job-42 --stage '["a","b"]' --options '{"quality":"high"}'
+```
+
+Repeated flags also support boolean, integer, and number arrays. Single JSON
+arrays remain valid. Objects accept JSON text or a UTF-8 JSON file with
+`@path`. The input schema validates the decoded values before dispatch.
+The dispatcher applies its [input byte limit](core-dispatcher.md#input-size-limit)
+to these files.
+
 ---
 
 ## 2. Requirements Traceability

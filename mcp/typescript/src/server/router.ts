@@ -24,7 +24,7 @@ import type { ElicitResult } from "../helpers.js";
 import { getCurrentIdentity } from "../auth/storage.js";
 import type { Identity } from "../auth/types.js";
 import { parseTraceparent } from "./trace-context.js";
-import type { AsyncTaskBridge } from "./async-task-bridge.js";
+import { META_TOOL_NAMES, type AsyncTaskBridge } from "./async-task-bridge.js";
 
 /** Maximum recursion depth for deep merge to prevent stack overflow. */
 const DEEP_MERGE_MAX_DEPTH = 32;
@@ -614,7 +614,12 @@ export class ExecutionRouter {
             extra?.sessionId,
           );
           const content: TextContentDict[] = [
-            { type: "text", text: await this._formatResult(metaResult) },
+            {
+              type: "text",
+              text: toolName === META_TOOL_NAMES.PREVIEW
+                ? JSON.stringify(metaResult)
+                : await this._formatResult(metaResult),
+            },
           ];
           return [content, false, effectiveTraceId];
         } catch (err: unknown) {

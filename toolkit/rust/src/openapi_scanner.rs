@@ -112,10 +112,9 @@ pub enum ScannerError {
 /// (`read_item_items__item_id__get`, FastAPI's default `operationId`
 /// shape, is registrable as-is and stays so), and the function is
 /// idempotent on its own output. The result can be empty, and can still be
-/// illegal when a segment begins with a digit (`v1.2fa.post`) — repairing
-/// that would invent a name, so the scanner warns instead (see
-/// [`legality_warning`]).
-fn normalize_module_id(raw: &str) -> String {
+/// malformed when a segment begins with a digit (`v1.2fa.post`). Use
+/// [`legality_warning`] to check the result.
+pub fn normalize_module_id(raw: &str) -> String {
     // `${1}_${2}`, not `$1_$2`: the `regex` crate reads `$1_` as a group
     // *named* `1_`, which does not exist and expands to the empty string.
     let acronyms_split = ACRONYM_BOUNDARY_RE.replace_all(raw, "${1}_${2}");
@@ -131,14 +130,12 @@ fn normalize_module_id(raw: &str) -> String {
         .join(".")
 }
 
-/// The pinned warning for an emitted `module_id` that is still not a legal
-/// apcore ID after normalisation and deduplication, or `None` when it is
-/// legal.
+/// Return the scanner's warning for the first malformed dot-separated segment
+/// of `module_id`, or `None` if every segment fully matches `^[a-z][a-z0-9_]*$`.
 ///
-/// Names the first `.`-segment failing `^[a-z][a-z0-9_]*$`; an empty ID
-/// has exactly one segment, the empty string. See "What normalisation will
-/// not repair" in `apcore-toolkit/docs/features/openapi-scanner.md`.
-fn legality_warning(module_id: &str) -> Option<String> {
+/// An empty ID has one malformed segment, the empty string. The registry
+/// enforces the full ID length limit and reserved namespaces.
+pub fn legality_warning(module_id: &str) -> Option<String> {
     let segment = module_id
         .split('.')
         .find(|segment| !LEGAL_SEGMENT_RE.is_match(segment))?;

@@ -1,8 +1,11 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 import { Executor, Registry } from "apcore-js";
+import { Command } from "commander";
 import { describe, expect, it, vi } from "vitest";
+import { registerExecCommand } from "../src/discovery.js";
 import { buildModuleCommand } from "../src/main.js";
 
 interface FixtureCase {
@@ -18,7 +21,7 @@ const fixture = JSON.parse(readFileSync(
   test_cases: FixtureCase[];
 };
 
-async function invoke(args: string[], inputSchema = fixture.schema) {
+async function invoke(args: string[], inputSchema = fixture.schema, generic = false) {
   const moduleId = "test.structured";
   const inputs: Record<string, unknown>[] = [];
   const registry = new Registry();
@@ -36,11 +39,15 @@ async function invoke(args: string[], inputSchema = fixture.schema) {
   const executor = Executor.fromRegistry(registry);
   const validate = vi.spyOn(executor, "validate");
   const exit = vi.fn();
-  const cmd = buildModuleCommand(descriptor, executor, 1000, undefined, undefined, { exit, printResult: false });
+  const options = { exit, printResult: false };
+  const cmd = generic
+    ? new Command().exitOverride()
+    : buildModuleCommand(descriptor, executor, 1000, undefined, undefined, options);
+  if (generic) registerExecCommand(cmd, registry, executor, options);
   const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
   const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
   try {
-    await cmd.parseAsync(args, { from: "user" });
+    await cmd.parseAsync(generic ? ["exec", moduleId, ...args] : args, { from: "user" });
     return {
       inputs,
       preflightInputs: validate.mock.calls.map(([, input]) => input),
@@ -55,11 +62,75 @@ async function invoke(args: string[], inputSchema = fixture.schema) {
 }
 
 describe("structured generated flags", () => {
+  it("keeps a schema maxInputBytes flag independent from the built-in limit", async () => {
+    const schema = {
+      type: "object",
+      properties: { maxInputBytes: { type: "string" } },
+      required: ["maxInputBytes"],
+    };
+    const named = await invoke(["--maxInputBytes", "normal-text", "--max-input-bytes", "99"], schema);
+    expect(named.inputs).toEqual([{ maxInputBytes: "normal-text" }]);
+    expect((await invoke(["--max-input-bytes", "99"], schema)).inputs).toEqual([]);
+  });
+
+  it.each([
+    ["integer", "10.5"],
+    ["integer", "19x"],
+    ["number", "19x"],
+    ["number", "1e1000"],
+  ])("rejects a positional %s that cannot be parsed in full (%s)", async (type, value) => {
+    const schema = {
+      type: "object",
+      properties: { count: { type, "x-cli-positional": 1 } },
+      required: ["count"],
+    };
+    await expect(invoke([value], schema)).rejects.toMatchObject({ code: "commander.invalidArgument" });
+  });
+
   it.each(fixture.test_cases)("$id", async ({ args, expected }) => {
     const result = await invoke(args);
     expect(result.exitCode).toBe(expected.exit_code);
     expect(result.inputs).toHaveLength(expected.calls);
     if (expected.input) expect(result.inputs[0]).toEqual(expected.input);
+  });
+
+  it("reads an object option file within the UTF-8 byte limit", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "apcore-cli-object-"));
+    const file = join(directory, "object.json");
+    const payload = '{"label":"é"}';
+    try {
+      writeFileSync(file, payload);
+      const args = ["--filters", `@${file}`, "--labels", "one", "--max-input-bytes"];
+      const limit = Buffer.byteLength(payload);
+      const accepted = await invoke([...args, String(limit)]);
+      const rejected = await invoke([...args, String(limit - 1)]);
+      expect(accepted.inputs).toEqual([{ filters: { label: "é" }, labels: ["one"] }]);
+      expect(rejected.exitCode).toBe(45);
+      expect(rejected.inputs).toEqual([]);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it.each([false, true])("applies invocation and env limits to stdin (generic=%s)", async generic => {
+    const payload = '{"filters":{},"labels":["é"]}';
+    const bytes = Buffer.from(payload, "utf8");
+    const stdin = vi.spyOn(process.stdin, "iterator")
+      .mockImplementation(() => Readable.from([bytes]).iterator());
+    vi.stubEnv("APCORE_CLI_STDIN_BUFFER_LIMIT", "1");
+    try {
+      const args = ["--input", "-"];
+      const rejected = await invoke(args, fixture.schema, generic);
+      expect(rejected.exitCode).toBe(2);
+      expect(rejected.inputs).toEqual([]);
+      const explicit = await invoke([...args, "--max-input-bytes", String(bytes.length)], fixture.schema, generic);
+      const bypassed = await invoke([...args, "--large-input"], fixture.schema, generic);
+      expect(explicit.inputs).toEqual([{ filters: {}, labels: ["é"] }]);
+      expect(bypassed.inputs).toEqual(explicit.inputs);
+    } finally {
+      stdin.mockRestore();
+      vi.unstubAllEnvs();
+    }
   });
 
   it("passes the decoded values into preflight without running the module", async () => {

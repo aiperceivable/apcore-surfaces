@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from threading import Lock
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from apcore_toolkit.auth import DeviceAuthClient
+
     from apcore_cli.config import ConfigResolver
     from apcore_cli.security.config_encryptor import ConfigEncryptor
 
@@ -29,6 +32,8 @@ class AuthProvider:
     ) -> None:
         self._config = config
         self._encryptor = encryptor
+        self._device_client: DeviceAuthClient | None = None
+        self._device_lock = Lock()
 
     def _get_encryptor(self) -> ConfigEncryptor:
         if self._encryptor is not None:
@@ -56,6 +61,25 @@ class AuthProvider:
 
     def authenticate_request(self, headers: dict) -> dict:
         key = self.get_api_key()
+        if key is None and self._config.resolve_object("auth.device") is not None:
+            from apcore_toolkit.auth import AuthError
+
+            from apcore_cli.security.device_login import create_device_auth_client
+
+            try:
+                with self._device_lock:
+                    client = self._device_client
+                    if client is None:
+                        self._device_client = client = create_device_auth_client(self._config)
+                    if client is not None:
+                        token = client.ensure_valid()
+                        if token.token_type.lower() != "bearer" or not token.access_token or any(
+                            not 33 <= ord(char) <= 126 for char in token.access_token
+                        ):
+                            raise AuthenticationError("The device provider must return a bearer credential.")
+                        key = token.access_token
+            except (AuthError, OSError):
+                raise AuthenticationError("Device authentication failed. Run 'apcli login' to sign in again.") from None
         if key is None:
             raise AuthenticationError(
                 "Remote registry requires authentication. "

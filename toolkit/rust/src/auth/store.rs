@@ -353,6 +353,20 @@ mod tests {
     }
 
     #[test]
+    fn test_token_record_loads_typescript_credentials() {
+        let loaded: TokenSet = serde_json::from_value(serde_json::json!({
+            "accessToken": "t1",
+            "tokenType": "Bearer",
+            "expiresAt": 4600,
+            "refreshToken": "r1",
+            "scope": ["openid"],
+            "obtainedAt": 1000,
+        }))
+        .expect("load TypeScript token record");
+        assert_eq!(loaded, token("t1"));
+    }
+
+    #[test]
     fn test_file_store_keeps_other_keys_on_save() {
         let dir = TempDir::new().expect("temp dir");
         let store = FileTokenStore::at(dir.path().join("credentials.json"));

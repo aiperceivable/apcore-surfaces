@@ -28,19 +28,24 @@ pub const REDACTED: &str = "<redacted>";
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TokenSet {
     /// The bearer credential. Opaque: never parsed.
+    #[serde(alias = "accessToken")]
     pub access_token: String,
     /// Normalised to `"Bearer"` casing on read; servers vary.
+    #[serde(alias = "tokenType")]
     pub token_type: String,
     /// Wall-clock Unix seconds at which the access token expires. `None` when
     /// the server stated no lifetime, in which case the token never
     /// auto-expires.
+    #[serde(alias = "expiresAt")]
     pub expires_at: Option<i64>,
     /// Present only when the server issued one. Rotation is assumed.
+    #[serde(alias = "refreshToken")]
     pub refresh_token: Option<String>,
     /// Granted scopes, split on spaces per RFC 6749. Empty when absent.
     pub scope: Vec<String>,
     /// Wall-clock Unix seconds at which this record was created. Diagnostics
     /// and store-format migration only.
+    #[serde(alias = "obtainedAt")]
     pub obtained_at: i64,
 }
 

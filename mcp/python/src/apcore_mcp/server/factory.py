@@ -31,7 +31,12 @@ from apcore_mcp.artifacts import ARTIFACT_URI_PREFIX, MCPArtifactStore
 from apcore_mcp.auth.middleware import _REQUEST_IDENTITY_KEY, auth_identity_var
 from apcore_mcp.server.approval_bridge import ApprovalBridge, _approval_response_log, _protect_sdk_approval_logs
 from apcore_mcp.server.async_task_bridge import RESERVED_PREFIX, AsyncTaskBridge
-from apcore_mcp.server.router import ExecutionRouter, _descriptor_version_hint, _matches_registered_version
+from apcore_mcp.server.router import (
+    ExecutionRouter,
+    _descriptor_version_hint,
+    _matches_registered_version,
+    _request_version_hint,
+)
 from apcore_mcp.server.transport import _protocol_source_var, _scoped_sse_request, transport_session_var
 
 logger = logging.getLogger(__name__)
@@ -113,6 +118,7 @@ def is_readonly_system_module(module_id: str) -> bool:
 # array is emitted in.
 _MANAGEMENT_EXTENSION_KEY = "com.aiperceivable/management"
 _MANAGEMENT_SURFACE_ORDER = ("health", "usage", "manifest", "control")
+_APPROVAL_PREFLIGHT_EXTENSION_KEY = "com.aiperceivable/approval-preflight"
 # apcore's PROTOCOL_SPEC version as of this file's last sync (PROTOCOL_SPEC.md
 # header, apcore repo, 2026-08-31: "Version: 1.30.0"). apcore does not export
 # this as a runtime constant (`apcore.__version__` is the *package* version,
@@ -597,6 +603,7 @@ class MCPServerFactory:
         regular_tool_ids = {id(tool) for tool in tools}
         captured_sources = discovery_sources or {}
         caller_aware = isinstance(router, ExecutionRouter) and router.supports_capability_discovery
+        async_enabled = async_bridge is not None and descriptor_lookup is not None
 
         def visible_tool(tool: mcp_types.Tool, identity: Identity | None) -> mcp_types.Tool | None:
             if not caller_aware or id(tool) not in regular_tool_ids:
@@ -610,6 +617,39 @@ class MCPServerFactory:
             except ValueError:
                 return None
             return live_tool if live_tool.name == tool.name else None
+
+        def published_tool(name: str) -> mcp_types.Tool | None:
+            return next((tool for tool in reversed(combined_tools) if tool.name == name), None)
+
+        def bind_preview_version(module_id: str, extra: dict[str, Any], identity: Identity | None) -> bool:
+            if not isinstance(router, ExecutionRouter):
+                return True
+            published = published_tool(module_id)
+            if published is not None and id(published) in regular_tool_ids:
+                live_tool = visible_tool(published, identity)
+                if live_tool is not None:
+                    return self._bind_requested_version(
+                        router, live_tool, extra, async_enabled=async_enabled,
+                    ) is None
+
+            # An undiscoverable target must not disclose whether a hinted
+            # version exists. Preserve the unhinted Core preflight response.
+            if caller_aware and router.callable_descriptor(module_id, identity, tool_default=True) is None:
+                return _request_version_hint(extra) is None
+
+            # A visible canonical ID may be missing from the published list
+            # due to a server-side prefix or tag filter.
+            try:
+                selection = router._select_wire_version(module_id, extra)
+            except ModuleError:
+                return False
+            if selection is not None:
+                selected, _, can_pin = selection
+                if not can_pin:
+                    return False
+                extra["version_hint"] = selected.version
+                extra["_mcp_wire_version"] = True
+            return True
 
         @server.list_tools()
         async def handle_list_tools() -> list[mcp_types.Tool]:
@@ -658,7 +698,7 @@ class MCPServerFactory:
                 extra["send_notification"] = send_notification
                 extra["progress_token"] = progress_token
 
-            published = next((tool for tool in reversed(combined_tools) if tool.name == name), None)
+            published = published_tool(name)
             regular_tool = published is not None and id(published) in regular_tool_ids
             if published is not None and caller_aware:
                 live_tool = visible_tool(published, identity)
@@ -674,7 +714,7 @@ class MCPServerFactory:
                     router,
                     published,
                     extra,
-                    async_enabled=async_bridge is not None and descriptor_lookup is not None,
+                    async_enabled=async_enabled,
                 )
                 if error is not None:
                     return _build_call_result([mcp_types.TextContent(type="text", text=error)], True, None)
@@ -713,6 +753,19 @@ class MCPServerFactory:
             pending_approval = None
             # Meta-tool route: handled entirely by the async bridge.
             if async_bridge is not None and async_meta_tool:
+                module_id = arguments.get("module_id") if arguments else None
+                if (
+                    name == "__apcore_module_preview"
+                    and isinstance(module_id, str)
+                    and module_id
+                    and not module_id.startswith(RESERVED_PREFIX)
+                    and not bind_preview_version(module_id, extra, identity)
+                ):
+                    error = json.dumps({
+                        "error": "PREVIEW_UNAVAILABLE",
+                        "message": "The requested module version cannot be previewed.",
+                    })
+                    return _build_call_result([mcp_types.TextContent(type="text", text=error)], True, None)
                 content, is_error, _trace_id = await async_bridge.handle_meta_tool(
                     name,
                     arguments or {},
@@ -1049,6 +1102,7 @@ class MCPServerFactory:
         version: str,
         *,
         management_surfaces: dict[str, bool] | None = None,
+        async_bridge: AsyncTaskBridge | None = None,
     ) -> InitializationOptions:
         """Build InitializationOptions for running the server.
 
@@ -1067,6 +1121,8 @@ class MCPServerFactory:
                 purely additive discovery, not a behaviour gate. ``None`` or
                 all-false omits the capability entirely, matching pre-#16
                 behaviour.
+            async_bridge: The bridge registered for this server. A working
+                preview handler enables the approval preflight capability.
 
         Returns:
             InitializationOptions ready for server.run().
@@ -1084,20 +1140,22 @@ class MCPServerFactory:
             experimental_capabilities={},
         )
 
+        extensions: dict[str, dict[str, Any]] = {}
         if management_surfaces:
             surfaces = [key for key in _MANAGEMENT_SURFACE_ORDER if management_surfaces.get(key)]
             if surfaces:
-                # `ServerCapabilities` declares `model_config = ConfigDict(extra="allow")`,
-                # so setting an undeclared attribute is a supported way to add a
-                # top-level capability key this MCP SDK version has no dedicated
-                # field for -- it round-trips through model_dump()/model_dump_json()
-                # like any other field.
-                capabilities.extensions = {  # type: ignore[attr-defined]
-                    _MANAGEMENT_EXTENSION_KEY: {
-                        "surfaces": surfaces,
-                        "protocolVersion": _PROTOCOL_SPEC_VERSION,
-                    }
+                extensions[_MANAGEMENT_EXTENSION_KEY] = {
+                    "surfaces": surfaces,
+                    "protocolVersion": _PROTOCOL_SPEC_VERSION,
                 }
+        if async_bridge is not None and async_bridge.supports_preview:
+            extensions[_APPROVAL_PREFLIGHT_EXTENSION_KEY] = {
+                "toolListApproval": "static",
+                "previewTool": "__apcore_module_preview",
+            }
+        if extensions:
+            # ServerCapabilities allows extra fields and serializes them on the wire.
+            capabilities.extensions = extensions  # type: ignore[attr-defined]
 
         return InitializationOptions(
             server_name=name,

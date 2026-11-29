@@ -114,6 +114,49 @@ def test_non_json_literals_fail_before_execution() -> None:
     assert module.calls == []
 
 
+def test_object_flag_reads_bounded_utf8_json_file(tmp_path: Path) -> None:
+    payload = '{"label":"é"}'
+    path = tmp_path / "filters.json"
+    path.write_text(payload, encoding="utf-8")
+    command, module = _command(_FIXTURE["schema"])
+    args = ["--filters", f"@{path}", "--labels", "one"]
+    limit = len(payload.encode("utf-8"))
+    runner = CliRunner()
+
+    accepted = runner.invoke(command, [*args, "--max-input-bytes", str(limit)])
+    rejected = runner.invoke(command, [*args, "--max-input-bytes", str(limit - 1)])
+    assert accepted.exit_code == 0, accepted.output
+    assert rejected.exit_code == EXIT_SCHEMA_VALIDATION_ERROR, rejected.output
+    assert module.calls == [{"filters": {"label": "é"}, "labels": ["one"]}]
+
+
+def test_generated_and_generic_stdin_limit_precedence(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from apcore_cli.discovery import register_exec_command
+
+    module = _CaptureModule(_FIXTURE["schema"])
+    registry = Registry()
+    registry.register("test.structured_flags", module)
+    descriptor = registry.get_definition("test.structured_flags")
+    assert descriptor is not None
+    executor = Executor(registry)
+    command = build_module_command(descriptor, executor)
+    group = click.Group()
+    register_exec_command(group, registry, executor)
+    payload = '{"filters":{},"labels":["é"]}'
+    limit = len(payload.encode("utf-8"))
+    monkeypatch.setenv("APCORE_CLI_STDIN_BUFFER_LIMIT", "1")
+    monkeypatch.chdir(tmp_path)
+    Path("apcore.yaml").write_text(f"cli:\n  stdin_buffer_limit: {limit}\n", encoding="utf-8")
+    runner = CliRunner()
+    for cli, prefix in ((command, []), (group, ["exec", "test.structured_flags"])):
+        args = [*prefix, "--input", "-"]
+        assert runner.invoke(cli, args, input=payload).exit_code == 2
+        assert runner.invoke(cli, [*args, "--max-input-bytes", str(limit)], input=payload).exit_code == 0
+        assert runner.invoke(cli, [*args, "--large-input"], input=payload).exit_code == 0
+    monkeypatch.delenv("APCORE_CLI_STDIN_BUFFER_LIMIT")
+    assert runner.invoke(command, ["--input", "-"], input=payload).exit_code == 0
+
+
 def test_nullable_and_enum_container_flags_use_the_schema_validator() -> None:
     schema = deepcopy(_FIXTURE["schema"])
     schema["properties"]["filters"] = {"type": ["object", "null"]}

@@ -171,6 +171,79 @@ fn test_e2e_stdin_piping() {
 }
 
 #[test]
+fn test_e2e_input_byte_limit_precedence() {
+    let temp = tempfile::tempdir().unwrap();
+    let extensions = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/extensions");
+    let input = temp.path().join("input.json");
+    std::fs::write(&input, br#"{"a":1,"b":2}"#).unwrap();
+    std::fs::write(
+        temp.path().join("apcore.yaml"),
+        "cli:\n  stdin_buffer_limit: 1\n",
+    )
+    .unwrap();
+
+    for mode in [&["math.add"][..], &["apcli", "exec", "math.add"][..]] {
+        for (case, env, flags, expected) in [
+            ("yaml limit", None, &[][..], 2),
+            ("env overrides yaml", Some("13"), &[][..], 0),
+            (
+                "flag overrides env",
+                Some("13"),
+                &["--max-input-bytes", "12"][..],
+                2,
+            ),
+            ("large input bypass", Some("1"), &["--large-input"][..], 0),
+            (
+                "invalid flag",
+                None,
+                &["--max-input-bytes", "9007199254740992"][..],
+                2,
+            ),
+        ] {
+            let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_apcore-cli"));
+            command
+                .current_dir(temp.path())
+                .arg("--extensions-dir")
+                .arg(&extensions)
+                .args(mode)
+                .arg("--input")
+                .arg(&input)
+                .args(flags)
+                .env_remove("APCORE_CLI_STDIN_BUFFER_LIMIT");
+            if let Some(limit) = env {
+                command.env("APCORE_CLI_STDIN_BUFFER_LIMIT", limit);
+            }
+            let out = command.output().unwrap();
+            assert_eq!(
+                out.status.code(),
+                Some(expected),
+                "{mode:?} {case}: {}",
+                String::from_utf8_lossy(&out.stderr),
+            );
+        }
+    }
+}
+
+#[test]
+fn test_e2e_inline_json_is_available_with_a_smaller_file_limit() {
+    for command in [&["math.add"][..], &["apcli", "exec", "math.add"][..]] {
+        let args: Vec<_> = ["--extensions-dir", "./examples/extensions"]
+            .into_iter()
+            .chain(command.iter().copied())
+            .chain(["--max-input-bytes", "1", "--input", r#"{"a":1,"b":2}"#])
+            .collect();
+        let out = run_apcore(&args);
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{command:?}: {}",
+            String::from_utf8_lossy(&out.stderr),
+        );
+        assert!(String::from_utf8_lossy(&out.stdout).contains("\"sum\""));
+    }
+}
+
+#[test]
 fn test_e2e_unknown_module_exits_44() {
     let out = run_apcore(&[
         "--extensions-dir",
@@ -399,6 +472,47 @@ fn script_extensions_dir(script: &str, output_schema: serde_json::Value) -> temp
         std::fs::set_permissions(&script_path, perms).expect("chmod +x run.sh");
     }
     tmp
+}
+
+#[test]
+fn test_e2e_invalid_positional_metadata_only_blocks_the_generated_command() {
+    let tmp = script_extensions_dir(
+        "#!/bin/sh\nprintf '{}'",
+        serde_json::json!({"type": "object"}),
+    );
+    let manifest_path = tmp.path().join("test/script/module.json");
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
+    manifest["input_schema"]["properties"]["message"]["x-cli-positional"] = serde_json::json!(2);
+    std::fs::write(&manifest_path, manifest.to_string()).unwrap();
+    let extensions = tmp.path().to_str().unwrap();
+
+    let generated = run_apcore(&["--extensions-dir", extensions, "test.script", "--help"]);
+    assert_eq!(
+        generated.status.code(),
+        Some(apcore_cli::EXIT_SCHEMA_CIRCULAR_REF)
+    );
+    assert!(
+        String::from_utf8_lossy(&generated.stderr)
+            .contains("x-cli-positional indices must be consecutive starting at 1."),
+        "{}",
+        String::from_utf8_lossy(&generated.stderr)
+    );
+    let generic = run_apcore(&[
+        "--extensions-dir",
+        extensions,
+        "apcli",
+        "exec",
+        "test.script",
+        "--input",
+        r#"{"message":"hello"}"#,
+    ]);
+    assert_eq!(
+        generic.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&generic.stderr)
+    );
 }
 
 #[test]

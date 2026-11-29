@@ -5930,9 +5930,7 @@ mod tests {
     }
 
     /// A real executor whose only approval source is an argument-scoped ACL rule.
-    fn acl_gated_router(
-        seen: Arc<std::sync::Mutex<Vec<String>>>,
-    ) -> crate::server::router::ExecutionRouter {
+    fn acl_gated_executor(seen: Arc<std::sync::Mutex<Vec<String>>>) -> (Executor, Arc<Registry>) {
         let registry = Arc::new(apcore::registry::registry::Registry::default());
         let descriptor = ModuleDescriptor {
             module_id: "files.delete".to_string(),
@@ -5995,10 +5993,16 @@ mod tests {
         )
         .expect("ACL should build");
 
-        let mut executor = Executor::new(registry, Arc::new(Config::default()));
+        let mut executor = Executor::new(Arc::clone(&registry), Arc::new(Config::default()));
         executor.set_acl(acl);
         executor.set_approval_handler(Box::new(RecordingApprovalHandler { seen }));
+        (executor, registry)
+    }
 
+    fn acl_gated_router(
+        seen: Arc<std::sync::Mutex<Vec<String>>>,
+    ) -> crate::server::router::ExecutionRouter {
+        let (executor, _) = acl_gated_executor(seen);
         let adapter = ApcoreExecutorAdapter {
             inner: Arc::new(executor),
             strategy: None,
@@ -6051,6 +6055,69 @@ mod tests {
             "a call without `recursive` does not match the approval rule and MUST NOT be \
              put to a human — gating it would be the over-refusal §6.1.7 exists to prevent"
         );
+    }
+
+    #[tokio::test]
+    async fn initialize_advertises_call_approval_preflight() {
+        use crate::server::transport::McpHandler;
+
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let (executor, registry) = acl_gated_executor(Arc::clone(&seen));
+        let mut config = Config::default();
+        config.set("sys_modules.enabled", json!(true));
+        apcore::sys_modules::register_sys_modules(registry, &executor, &config, None).unwrap();
+        let bridge = APCoreMCP::builder()
+            .backend(Arc::new(executor))
+            .build()
+            .unwrap();
+        let (server, _, _, init_options, _, _) = bridge.build_server_components().unwrap();
+        let handler = ServerHandler::from_server(&server, init_options).unwrap();
+
+        let reply = handler
+            .handle_message(json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}))
+            .await
+            .unwrap();
+        let extensions = &reply["result"]["capabilities"]["extensions"];
+        assert!(extensions["com.aiperceivable/management"].is_object());
+        let preflight = &extensions["com.aiperceivable/approval-preflight"];
+        assert_eq!(
+            preflight,
+            &json!({"toolListApproval": "static", "previewTool": "__apcore_module_preview"})
+        );
+        let preview_tool = preflight["previewTool"].as_str().unwrap();
+        let reply = handler
+            .handle_message(json!({"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}))
+            .await
+            .unwrap();
+        let tools = reply["result"]["tools"].as_array().unwrap();
+        assert!(tools.iter().any(|tool| tool["name"] == preview_tool));
+        let listed_module = tools
+            .iter()
+            .find(|tool| tool["name"] == "files.delete")
+            .unwrap();
+        assert_ne!(listed_module["_meta"]["requiresApproval"], true);
+
+        for (arguments, expected) in [
+            (json!({"path": "/tmp/x", "recursive": true}), true),
+            (json!({"path": "/tmp/x"}), false),
+        ] {
+            let reply = handler
+                .handle_message(json!({
+                    "jsonrpc":"2.0", "id":3, "method":"tools/call",
+                    "params": {
+                        "name": preview_tool,
+                        "arguments": {"module_id": "files.delete", "arguments": arguments},
+                    },
+                }))
+                .await
+                .unwrap();
+            let result = &reply["result"];
+            assert_eq!(result["isError"], false, "{result}");
+            let text = result["content"][0]["text"].as_str().unwrap();
+            let body: Value = serde_json::from_str(text).unwrap();
+            assert_eq!(body["requires_approval"], expected);
+        }
+        assert!(seen.lock().unwrap().is_empty());
     }
 
     // ── ACL enforcement on apcore:// management resource reads ──────────────

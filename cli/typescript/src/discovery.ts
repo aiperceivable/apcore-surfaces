@@ -18,6 +18,7 @@ import { reportModuleError, resolveModuleError } from "./error-output.js";
 import { validateModuleId, collectInput, readModuleInput, validateSandboxOptions } from "./main.js";
 import type { ModuleResultOptions } from "./main.js";
 import { assertValidModuleId } from "./validate.js";
+import { parseMaxInputBytes } from "./input-limits.js";
 import {
   formatExecResult,
   formatModuleDetail,
@@ -273,6 +274,8 @@ export function registerExecCommand(
       "--input <json>",
       "JSON object passed as input to the module. Use '-' to read JSON from stdin.",
     )
+    .option("--large-input", "Disable the byte limit for stdin JSON.", false)
+    .option("--max-input-bytes <bytes>", "Maximum bytes of stdin JSON (default 10 MiB).", parseMaxInputBytes)
     .option("-y, --yes", "Auto-approve if the module declares requires_approval.", false)
     .option(
       "--approval-timeout <seconds>",
@@ -291,6 +294,8 @@ export function registerExecCommand(
         format?: string;
         fields?: string;
         input?: string;
+        largeInput: boolean;
+        maxInputBytes?: string;
         yes: boolean;
         approvalTimeout?: number;
         sandbox: boolean;
@@ -314,7 +319,7 @@ export function registerExecCommand(
         if (!moduleDef) throw new ModuleNotFoundError(`Module '${moduleId}' not found.`);
 
         if (opts.input === "-") {
-          merged = await readModuleInput("-", {});
+          merged = await readModuleInput("-", {}, opts.largeInput, opts.maxInputBytes);
         } else if (opts.input !== undefined) {
           let parsed: unknown;
           try {

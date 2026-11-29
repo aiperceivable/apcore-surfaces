@@ -87,8 +87,8 @@ pub use openapi::{
 };
 pub use openapi_parameters::{OpenApiParameterProblem, OpenApiParameterScope, OpenApiProxyInputs};
 pub use openapi_scanner::{
-    derive_module_id, DeriveModuleIdHook, OpenAPIScanner, ScanOptions, ScannerError,
-    TransformModuleHook, TransformOperationHook,
+    derive_module_id, legality_warning, normalize_module_id, DeriveModuleIdHook, OpenAPIScanner,
+    ScanOptions, ScannerError, TransformModuleHook, TransformOperationHook,
 };
 pub use output::errors::WriteError;
 pub use output::registry_writer::{HandlerFactory, HandlerFn, RegistryWriter};

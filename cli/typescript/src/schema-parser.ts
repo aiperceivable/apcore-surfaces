@@ -4,9 +4,12 @@
  * Protocol spec: Schema-driven argument parsing
  */
 
+import { resolve } from "node:path";
+import { InvalidArgumentError } from "commander";
 import type { OptionConfig } from "./main.js";
-import { EXIT_CODES, SchemaValidationError } from "./errors.js";
+import { EXIT_CODES, InvalidCliInputError, SchemaValidationError } from "./errors.js";
 import { exitWith } from "./exit.js";
+import { readInputText } from "./input-limits.js";
 import { warn as logWarn } from "./logger.js";
 import { structuredOptionTypes } from "./ref-resolver.js";
 
@@ -90,13 +93,91 @@ function parseStructuredValue(value: string, flag: string, types: readonly strin
   return decoded;
 }
 
+const POSITIONAL_TYPES = new Set(["string", "integer", "number"]);
+const SCALAR_ITEM_TYPES = new Set([...POSITIONAL_TYPES, "boolean"]);
+const INTEGER_ARGUMENT = /^[+-]?\d+$/u;
+const NUMBER_ARGUMENT = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/u;
+
+type SchemaFlag = [option: OptionConfig, key: string];
+
+export function getPositionalOptions(schema: Record<string, unknown>, flags: SchemaFlag[]): SchemaFlag[] {
+  const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
+  const byIndex = new Map<number, SchemaFlag>();
+  for (const flag of flags) {
+    const [option, key] = flag;
+    const property = properties[option.name];
+    if (!Object.hasOwn(property, "x-cli-positional")) continue;
+    const index = property["x-cli-positional"];
+    if (typeof index !== "number" || !Number.isSafeInteger(index) || index < 1 || byIndex.has(index)) {
+      throw new SchemaValidationError("x-cli-positional indices must be unique positive integers.");
+    }
+    if (typeof property.type !== "string" || !POSITIONAL_TYPES.has(property.type)) {
+      throw new SchemaValidationError(`x-cli-positional is only supported on scalar property '${option.name}'.`);
+    }
+    if (option.parseArg && (property.type === "integer" || property.type === "number")) {
+      const integer = property.type === "integer";
+      const pattern = integer ? INTEGER_ARGUMENT : NUMBER_ARGUMENT;
+      const parseArg = (value: string): number => {
+        const number = Number(value);
+        if (!pattern.test(value) || !(integer ? Number.isSafeInteger(number) : Number.isFinite(number))) {
+          throw new InvalidArgumentError(integer ? "Expected an integer." : "Expected a finite number.");
+        }
+        return number;
+      };
+      byIndex.set(index, [{ ...option, parseArg }, key]);
+    } else {
+      byIndex.set(index, flag);
+    }
+  }
+  const positionals: SchemaFlag[] = [];
+  for (let index = 1; index <= byIndex.size; index += 1) {
+    const option = byIndex.get(index);
+    if (!option) throw new SchemaValidationError("x-cli-positional indices must be consecutive starting at 1.");
+    positionals.push(option);
+  }
+  return positionals;
+}
+
+export async function decodeStructuredFlag(
+  option: OptionConfig,
+  value: string | string[],
+  inputLimit: number | undefined,
+): Promise<unknown> {
+  const flag = option.flags.split(" ")[0];
+  const parse = option.parseStructuredArg;
+  if (!parse) throw new SchemaValidationError(`${flag} has no structured input parser.`);
+  if (Array.isArray(value)) {
+    if (value.length === 1 && value[0].trimStart().startsWith("[")) return parse(value[0]);
+    const type = option.structuredArrayItemType;
+    if (!type) throw new SchemaValidationError(`${flag} does not support repeated inputs.`);
+    if (type === "string") return value;
+    return value.map(item => {
+      const expectedType = type === "integer" ? "number" : type;
+      const decoded = parseStructuredValue(item, flag, [expectedType]);
+      if (typeof decoded === "number" && (!Number.isFinite(decoded) || (type === "integer" && !Number.isInteger(decoded)))) {
+        throw new SchemaValidationError(`${flag} must contain a finite ${type}.`);
+      }
+      return decoded;
+    });
+  }
+  if (option.structuredFileInput && value.startsWith("@")) {
+    try {
+      value = await readInputText(resolve(value.slice(1)), `file for '${flag}'`, inputLimit);
+    } catch (error) {
+      if (error instanceof InvalidCliInputError) throw new SchemaValidationError(error.message);
+      throw error;
+    }
+  }
+  return parse(value);
+}
+
 // ---------------------------------------------------------------------------
 // schemaToCliOptions
 // ---------------------------------------------------------------------------
 
 /** Reserved CLI option names that cannot be used by schema properties. */
 const RESERVED_NAMES = new Set([
-  "input", "yes", "large_input", "format", "fields", "sandbox",
+  "input", "yes", "large_input", "max_input_bytes", "max-input-bytes", "format", "fields", "sandbox",
   "all_options", "dry_run", "trace", "stream", "strict_stream", "strategy",
   "approval_timeout", "approval_token",
 ]);
@@ -166,13 +247,18 @@ export function schemaToCliOptions(
     const defaultValue = propSchema.default as unknown;
 
     if (structuredTypes) {
+      const itemType = (propSchema.items as Record<string, unknown> | undefined)?.type;
+      const repeated = propSchema.type === "array" && typeof itemType === "string" && SCALAR_ITEM_TYPES.has(itemType);
+      const allowFile = propSchema.type === "object";
       options.push({
         name: propName,
-        flags: `${flagName} <json>`,
+        flags: `${flagName} <${repeated ? "VALUE|JSON" : allowFile ? "JSON|@FILE" : "json"}>`,
         description: helpText,
         defaultValue,
         required: isRequired,
         parseStructuredArg: value => parseStructuredValue(value, flagName, structuredTypes),
+        structuredArrayItemType: repeated ? itemType : undefined,
+        structuredFileInput: allowFile,
       });
     } else if (typeResult === BOOLEAN_FLAG) {
       // Boolean flag pair: --flag/--no-flag

@@ -300,6 +300,30 @@ for step 4. It is also idempotent, and segment-local — `normalize(a.b)` is
 the `.`-join of `normalize(a)` and `normalize(b)` with empty results dropped —
 which is why the path branch may normalise one segment at a time.
 
+### Toolkit API
+
+Import `normalize_module_id` and `legality_warning` from the Toolkit package
+root in Python and Rust. TypeScript exports `normalizeModuleId` and
+`legalityWarning` from both the root and browser entry points.
+
+The normalizer returns the same candidate the scanner would use for a supplied
+ID. Dots retain their namespace meaning and existing runs of underscores in a
+legal ID are preserved. `normalize_module_id("API.2FA")` returns
+`"api.2_fa"`. `legality_warning("api.2_fa")` reports the segment `"2_fa"`
+so the caller can choose a different name. An empty result also produces a
+warning. The diagnostic returns `None` (`null` in TypeScript) when the
+candidate satisfies the structural grammar. The registry checks the length
+and reserved namespaces, and scanners handle collisions with `deduplicate_ids`.
+
+For converting a bare name to one segment, Core's
+[`canonicalize_name`](https://github.com/aiperceivable/apcore/blob/main/PROTOCOL_SPEC.md#221-bare-name-canonicalization)
+applies its single-segment contract. It treats dots as name punctuation and
+reports a diagnostic on non-ASCII input. The Toolkit API applies the
+scanner's established ASCII projection to a dotted module ID, with each
+non-ASCII code point replaced by one underscore before case folding.
+
+### Scanner integration
+
 The scanner applies `normalize_module_id` a second time, to the **final**
 `module_id` — after the `derive_module_id` hook, `base_path_prefix` and the
 `transform_module` hook — so the alphabet holds for every emitted ID, not only
@@ -421,13 +445,9 @@ made for the same reason, and one rule for both branches is what keeps an
 `operationId` and a path segment spelled alike from deriving differently.
 Two rules follow from the invariant:
 
-- **Runs of `_` are kept.** PROTOCOL_SPEC §2.7 also says a segment MUST NOT
-  contain `__`, but no apcore registry enforces that constraint, and apcore's
-  own A02 implementations emit `__`. Collapsing runs here would rename every
-  FastAPI-generated ID that registers today, for a rule the protocol does not
-  apply to itself. That tension is apcore's to resolve — by enforcing the
-  constraint everywhere or by dropping it — not a scanner's to settle
-  unilaterally, so the legality check uses the pattern the registries enforce.
+- **Runs of `_` are kept.** The grammar in PROTOCOL_SPEC §2.7 accepts runs
+  of underscores. Preserving them keeps existing IDs such as FastAPI's
+  `read_item_items__item_id__get` stable.
 - **A trailing `_` is stripped only in `derive_module_id`'s `operationId`
   branch**, which reproduces what V1's `sanitize` did (`getUser_` →
   `get_user`). The final normalisation does not strip it, so a legal ID a hook
@@ -493,10 +513,9 @@ module_id '<id>' is not a legal apcore module ID: segment '<segment>' must match
 
 where `<segment>` is the first dot-separated segment that is not a full match
 of `^[a-z][a-z0-9_]*$` (for an empty ID, the empty string). A consumer that
-registers modules decides what to do with it — drop it, or pass a hook. The
-scanner checks only the alphabet: the 192-character limit and the reserved
-first segments of PROTOCOL_SPEC §2.5 remain the registry's to enforce, per
-module, where the rules are defined.
+registers modules decides what to do with it — drop it, or pass a hook.
+`legality_warning` checks the structure of the ID. The registry enforces the
+192-character limit and the reserved first segments of PROTOCOL_SPEC §2.5.
 
 **Collisions remain possible and are handled downstream.** Two operations may
 legitimately carry the same `operationId` in a malformed spec, and

@@ -37,6 +37,7 @@ apcore-toolkit = { version = "0.15", default-features = false }
 | `OpenAPIScanner` | Scans an OpenAPI spec into `ScannedModule` values; configured via `ScanOptions` (hooks: `DeriveModuleIdHook`, `TransformOperationHook`, `TransformModuleHook`) |
 | `ScanOptions` / `ScannerError` | Configuration struct and `thiserror`-derived error enum for `OpenAPIScanner` |
 | `derive_module_id` | Default module-ID derivation for an OpenAPI operation (`operationId`, else path + method), in apcore's Canonical ID alphabet (`getUserById` → `get_user_by_id`) |
+| `normalize_module_id` / `legality_warning` | Apply the scanner's ASCII normalization to a dotted ID and check its segment grammar. Check the returned candidate before registration because an empty ID or a digit-leading segment yields a warning |
 | `load_spec` / `load_spec_with_options` | Loads an OpenAPI spec document from a file or URL (feature: `http-proxy`) |
 | `YAMLWriter` | Generates `.binding.yaml` files for `apcore::BindingLoader` |
 | `BindingLoader` | Parses `.binding.yaml` files back into `ScannedModule` values (pure-data inverse of `YAMLWriter`, with loose/strict modes) |

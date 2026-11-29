@@ -45,6 +45,25 @@ def _extract_argv_option_repeatable(argv: list[str] | None, flag: str) -> list[s
     return out
 
 
+def _is_device_login(argv: list[str]) -> bool:
+    """Recognize the standalone login command before filesystem discovery."""
+    value_options = {
+        "--extensions-dir", "--commands-dir", "--binding", "--allowed-prefix", "--acl",
+        "--identity-id", "--identity-type", "--role", "--log-level",
+    }
+    arguments = iter(argv)
+    for argument in arguments:
+        if argument == "--":
+            return list(arguments)[:2] == ["apcli", "login"]
+        name, equals, _ = argument.partition("=")
+        if name in value_options:
+            if not equals:
+                next(arguments, None)
+        elif argument != "--all-options":
+            return argument == "apcli" and next(arguments, None) == "login"
+    return False
+
+
 def main(prog_name: str | None = None) -> None:
     """Main entry point for apcore-cli.
 
@@ -70,6 +89,7 @@ def main(prog_name: str | None = None) -> None:
         binding_path=bind_path,
         allowed_prefixes=allowed_prefixes,
         acl=acl_path,
+        _login_only=_is_device_login(sys.argv[1:]),
         version=_sdk_version,
         description=f"{prog_name or 'apcore-cli'} — execute apcore modules from the command line",
     )

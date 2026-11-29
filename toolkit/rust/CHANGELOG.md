@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [0.15.1-alpha.2] - Unreleased
 
+### Added
+
+- Export `normalize_module_id` and `legality_warning` for adapters that need the OpenAPI scanner's dotted-ID policy. [Issue #117](https://github.com/aiperceivable/apcore-surfaces/issues/117)
+
 ### Changed
 
 - Resolve Core `1.0.0-beta.1` in the release lockfile. The manifest continues to support Core `0.33.0` through `1.0.0-beta.1`.

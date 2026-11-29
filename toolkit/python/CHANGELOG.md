@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [0.15.1a2] - Unreleased
 
+### Added
+
+- Export `normalize_module_id` and `legality_warning` for adapters that need the OpenAPI scanner's dotted-ID policy. [Issue #117](https://github.com/aiperceivable/apcore-surfaces/issues/117)
+
 ### Changed
 
 - Extend the supported Core dependency range through `1.0.0b1`. The minimum remains `0.33.0`.

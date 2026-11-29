@@ -17,6 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Require Core `1.0.0b1` and verify wire cancellation in the shared stdio and Streamable HTTP suite. [PR #133](https://github.com/aiperceivable/apcore-surfaces/pull/133)
 
+### Known limitations
+
+- MCP `tools/list` reports the module's static approval annotation. An ACL or
+  execution policy can still require approval for a specific call. When
+  `initialize` advertises `com.aiperceivable/approval-preflight`, use
+  its `previewTool` with the intended arguments and the same authenticated
+  session to check `requires_approval` before calling the tool. The server
+  enforces approval during execution.
+  [Issue #114](https://github.com/aiperceivable/apcore-surfaces/issues/114)
+
 ## [0.23.5a1] - Unreleased
 
 ### Fixed

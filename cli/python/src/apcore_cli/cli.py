@@ -11,7 +11,6 @@ import sys
 import time
 from collections.abc import Callable, Mapping
 from contextlib import aclosing
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import click
@@ -30,6 +29,7 @@ from apcore_cli.exit_codes import (
     EXIT_SCHEMA_CIRCULAR_REF,
     EXIT_SCHEMA_VALIDATION_ERROR,
 )
+from apcore_cli.input_limits import read_input_text, resolve_input_limit
 from apcore_cli.module_errors import (
     ErrorStream,
     InvalidCliInputError,
@@ -51,7 +51,13 @@ from apcore_cli.ref_resolver import (
     UnresolvableRefError,
     resolve_refs,
 )
-from apcore_cli.schema_parser import extract_structured_flags, reconvert_enum_values, schema_to_click_options
+from apcore_cli.schema_parser import (
+    build_positionals,
+    extract_structured_flags,
+    merge_positionals,
+    reconvert_enum_values,
+    schema_to_click_options,
+)
 
 # Re-exported: get_audit_logger/set_audit_logger live in security.audit (not
 # defined here) so that acl_loader.py — which cli.py imports above — can also
@@ -698,6 +704,7 @@ def build_module_command(
 
     try:
         schema_options = schema_to_click_options(resolved_schema, max_help_length=help_text_max_length)
+        positionals = build_positionals(resolved_schema, schema_options)
     except ValueError as e:
         click.echo(f"Error: Module '{module_id}' schema error: {e}", err=True)
         exit_with(2)
@@ -707,6 +714,7 @@ def build_module_command(
         stdin_input = kwargs.pop("input", None)
         auto_approve = kwargs.pop("yes", False)
         large_input = kwargs.pop("large_input", False)
+        max_input_bytes = kwargs.pop("max_input_bytes", None)
         output_format = kwargs.pop("format", None)
         output_fields = kwargs.pop("fields", None)
         sandbox_flag = kwargs.pop("sandbox", False)
@@ -733,9 +741,11 @@ def build_module_command(
             _check_sandbox_options(
                 sandbox=sandbox_flag, trace=trace_flag, strategy=strategy_name, stream=stream_flag, dry_run=dry_run
             )
-            # 1. Decode explicit structured flags, then merge with JSON input.
-            structured, structured_defaults = extract_structured_flags(kwargs, schema_options)
-            merged = {**structured_defaults, **_read_module_input(stdin_input, kwargs, large_input), **structured}
+            # Decode property and document inputs with the same byte limit.
+            merge_positionals(kwargs, positionals)
+            input_limit = resolve_input_limit(large_input, max_input_bytes)
+            structured, structured_defaults = extract_structured_flags(kwargs, schema_options, input_limit)
+            merged = {**structured_defaults, **_merge_module_input(stdin_input, kwargs, input_limit), **structured}
 
             # 2. Reconvert enum values to original types
             merged = reconvert_enum_values(merged, schema_options)
@@ -1057,7 +1067,15 @@ def build_module_command(
             ["--large-input"],
             is_flag=True,
             default=False,
-            help="Allow stdin input larger than 10MB (default limit protects against accidental pipes).",
+            help="Disable the byte limit for stdin and JSON files.",
+            hidden=_hide,
+        )
+    )
+    cmd.params.append(
+        click.Option(
+            ["--max-input-bytes"],
+            type=click.IntRange(min=1, max=9_007_199_254_740_991),
+            help="Maximum bytes per stdin or JSON file input (default 10 MiB).",
             hidden=_hide,
         )
     )
@@ -1156,6 +1174,7 @@ def build_module_command(
         "input",
         "yes",
         "large_input",
+        "max_input_bytes",
         "format",
         "fields",
         "sandbox",
@@ -1180,6 +1199,7 @@ def build_module_command(
 
     # Add schema-generated options
     cmd.params.extend(schema_options)
+    cmd.params.extend(argument for argument, _ in positionals)
 
     return cmd
 
@@ -1230,6 +1250,15 @@ def _read_module_input(
     stdin_flag: str | None,
     cli_kwargs: dict[str, Any],
     large_input: bool = False,
+    max_input_bytes: int | None = None,
+) -> dict[str, Any]:
+    return _merge_module_input(stdin_flag, cli_kwargs, resolve_input_limit(large_input, max_input_bytes))
+
+
+def _merge_module_input(
+    stdin_flag: str | None,
+    cli_kwargs: dict[str, Any],
+    input_limit: int | None,
 ) -> dict[str, Any]:
     # Remove None values from CLI kwargs
     cli_kwargs_non_none = {k: v for k, v in cli_kwargs.items() if v is not None}
@@ -1239,13 +1268,7 @@ def _read_module_input(
 
     from_stdin = stdin_flag == "-"
     source_label = "STDIN" if from_stdin else f"--input file '{stdin_flag}'"
-    try:
-        raw = sys.stdin.read() if from_stdin else Path(stdin_flag).read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as error:
-        raise InvalidCliInputError(f"Could not read {source_label}: {error}.") from error
-
-    if len(raw.encode("utf-8")) > 10_485_760 and not large_input:
-        raise InvalidCliInputError(f"{source_label} input exceeds 10MB limit. Use --large-input to override.")
+    raw = read_input_text(stdin_flag, source_label, input_limit)
     if not raw:
         return cli_kwargs_non_none
 

@@ -23,11 +23,15 @@ import { registerSysModules } from 'apcore-js/sys-modules';
  */
 
 import { describe, expect, it } from "vitest";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ReadResourceRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { createAsyncTaskBridge } from "../src/server/async-task-bridge.js";
 import { ExecutionRouter } from "../src/server/router.js";
 import { MCPServerFactory } from "../src/server/factory.js";
 
 const MODULE_ID = "files.delete";
+const TOOL_ALIAS = "delete-file";
 
 /** A module that asks for no approval on its own account. */
 class DeleteModule {
@@ -73,14 +77,12 @@ class RecordingApprovalHandler {
 }
 
 /** A real executor whose only approval source is an argument-scoped ACL rule. */
-async function buildRouter(): Promise<{
-  router: ExecutionRouter;
-  handler: RecordingApprovalHandler;
-}> {
+async function buildExecutor(alias?: string) {
   const apcore = await import("apcore-js");
 
   const registry = new apcore.Registry();
-  registry.register(MODULE_ID, new DeleteModule() as never);
+  await registry.register(MODULE_ID, new DeleteModule() as never, undefined,
+    alias ? { display: { mcp: { alias } } } : undefined);
 
   const acl = new apcore.ACL(
     [
@@ -108,12 +110,13 @@ async function buildRouter(): Promise<{
     approvalHandler: handler as never,
   });
 
-  return { router: new ExecutionRouter(executor as never), handler };
+  return { executor, handler, registry };
 }
 
 describe("ACL-sourced approval gating over a real tools/call", () => {
   it("gates a call that matches the argument-scoped rule", async () => {
-    const { router, handler } = await buildRouter();
+    const { executor, handler } = await buildExecutor();
+    const router = new ExecutionRouter(executor as never);
 
     const [content, isError] = await router.handleCall(MODULE_ID, {
       path: "/tmp/x",
@@ -129,7 +132,8 @@ describe("ACL-sourced approval gating over a real tools/call", () => {
   });
 
   it("does not gate a call that does not match the rule", async () => {
-    const { router, handler } = await buildRouter();
+    const { executor, handler } = await buildExecutor();
+    const router = new ExecutionRouter(executor as never);
 
     const [content, isError] = await router.handleCall(MODULE_ID, { path: "/tmp/x" });
 
@@ -138,6 +142,59 @@ describe("ACL-sourced approval gating over a real tools/call", () => {
       handler.requests,
       "a call without `recursive` does not match the approval rule and MUST NOT be put to a human — gating it would be the over-refusal §6.1.7 exists to prevent",
     ).toEqual([]);
+  });
+
+  it.each([true, false])("advertises approval preflight when available (async tasks: %s)", async (enabled) => {
+    const { executor, handler, registry } = await buildExecutor(TOOL_ALIAS);
+    const bridge = enabled ? await createAsyncTaskBridge(executor, { enabled: true }) : null;
+    const router = new ExecutionRouter(executor as never, {
+      asyncTaskBridge: bridge ?? undefined,
+      outputFormatter: () => '{"formatted":true}',
+    });
+    const factory = new MCPServerFactory();
+    const server = factory.createServer("test", "1.0.0", {
+      health: true, usage: false, manifest: false, control: false,
+    }, bridge);
+    factory.registerHandlers(server, factory.buildTools(registry as never), router, {
+      asyncTaskBridge: bridge ?? undefined,
+    });
+    const client = new Client({ name: "test", version: "1.0.0" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    try {
+      await server.connect(serverTransport);
+      await client.connect(clientTransport);
+      const extensions = client.getServerCapabilities()?.extensions;
+      expect(extensions?.["com.aiperceivable/management"]).toBeDefined();
+      const preflight = extensions?.["com.aiperceivable/approval-preflight"];
+      const { tools } = await client.listTools();
+      const tool = tools.find(candidate => candidate.name === TOOL_ALIAS);
+      expect(tool?._meta?.requiresApproval).not.toBe(true);
+      expect(tool?._meta?.apcore).toEqual({ moduleId: MODULE_ID });
+      const { moduleId } = tool!._meta!.apcore as { moduleId: string };
+      expect(tools.some(tool => tool.name === "__apcore_module_preview")).toBe(enabled);
+      if (enabled) {
+        expect(preflight).toEqual({ toolListApproval: "static", previewTool: "__apcore_module_preview" });
+        for (const [args, expected] of [[{ path: "/tmp/x", recursive: true }, true], [{ path: "/tmp/x" }, false]] as const) {
+          const result = await client.callTool({
+            name: preflight!.previewTool as string,
+            arguments: { module_id: moduleId, arguments: args },
+          });
+          expect(result.isError).not.toBe(true);
+          const content = result.content as { text: string }[];
+          expect(JSON.parse(content[0].text).requires_approval).toBe(expected);
+          expect(result.structuredContent).toMatchObject({ valid: true, requires_approval: expected });
+        }
+      } else {
+        expect(preflight).toBeUndefined();
+      }
+      expect(handler.requests).toEqual([]);
+      const called = await client.callTool({ name: TOOL_ALIAS, arguments: { path: "/tmp/x" } });
+      expect(called.structuredContent).toEqual({ formatted: true });
+    } finally {
+      await client.close();
+      await server.close();
+      await bridge?.manager.shutdown?.();
+    }
   });
 });
 

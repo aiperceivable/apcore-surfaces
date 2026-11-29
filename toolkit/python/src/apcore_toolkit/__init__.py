@@ -58,7 +58,13 @@ from apcore_toolkit.output.verifiers import (
     run_verifier_chain,
 )
 from apcore_toolkit.output.yaml_writer import YAMLWriter
-from apcore_toolkit.openapi_scanner import OpenAPIScanner, derive_module_id, load_spec
+from apcore_toolkit.openapi_scanner import (
+    OpenAPIScanner,
+    derive_module_id,
+    legality_warning,
+    load_spec,
+    normalize_module_id,
+)
 from apcore_toolkit.openapi_parameters import OpenApiParameterProblem, OpenApiProxyInputs
 from apcore_toolkit.openapi_proxy import (
     EffectiveProxyHazard,
@@ -183,10 +189,12 @@ __all__ = [
     "get_writer",
     "has_path_params",
     "infer_annotations_from_method",
+    "legality_warning",
     "load_spec",
     "module_to_dict",
     "modules_to_dicts",
     "modules_to_view_model",
+    "normalize_module_id",
     "proxy_uses_json_body",
     "read_proxy_route",
     "resolve_http_verb",

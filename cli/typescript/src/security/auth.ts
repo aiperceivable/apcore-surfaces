@@ -7,6 +7,8 @@
 import type { ConfigResolver } from "../config.js";
 import { AuthenticationError, ConfigDecryptionError } from "../errors.js";
 import { ConfigEncryptor } from "./config-encryptor.js";
+import { createDeviceAuthClient } from "./device-login.js";
+import type { DeviceAuthClient, TokenSet } from "apcore-toolkit";
 
 // ---------------------------------------------------------------------------
 // AuthProvider
@@ -18,6 +20,8 @@ import { ConfigEncryptor } from "./config-encryptor.js";
 export class AuthProvider {
   private readonly config: ConfigResolver;
   private readonly _encryptor?: ConfigEncryptor;
+  private deviceClient?: DeviceAuthClient;
+  private deviceCredential?: Promise<TokenSet | undefined>;
 
   constructor(config: ConfigResolver, encryptor?: ConfigEncryptor) {
     this.config = config;
@@ -86,7 +90,24 @@ export class AuthProvider {
   async authenticateRequest(
     headers: Record<string, string>,
   ): Promise<Record<string, string>> {
-    const key = await this.getApiKey();
+    let key = await this.getApiKey();
+    if (key === null) {
+      let token: TokenSet | undefined;
+      try {
+        this.deviceCredential ??= this.ensureDeviceCredential().finally(() => {
+          this.deviceCredential = undefined;
+        });
+        token = await this.deviceCredential;
+      } catch {
+        throw new AuthenticationError("Device authentication failed. Run 'apcli login' to sign in again.");
+      }
+      if (token) {
+        if (token.tokenType.toLowerCase() !== "bearer" || !/^[\x21-\x7e]+$/u.test(token.accessToken)) {
+          throw new AuthenticationError("The device provider must return a bearer credential.");
+        }
+        key = token.accessToken;
+      }
+    }
     if (!key) {
       throw new AuthenticationError(
         "Remote registry requires authentication. " +
@@ -103,6 +124,11 @@ export class AuthProvider {
     }
     headers.Authorization = `Bearer ${key.trim()}`;
     return headers;
+  }
+
+  private async ensureDeviceCredential(): Promise<TokenSet | undefined> {
+    this.deviceClient ??= await createDeviceAuthClient(this.config) ?? undefined;
+    return this.deviceClient?.ensureValid();
   }
 
   /**

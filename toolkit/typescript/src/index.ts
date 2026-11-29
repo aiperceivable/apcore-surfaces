@@ -86,7 +86,7 @@ export type {
   ProxyRegistry,
 } from './output/http-proxy-writer.js';
 export { getWriter } from './output/factory.js';
-export { OpenAPIScanner, deriveModuleId, InvalidSpecError } from './openapi-scanner.js';
+export { OpenAPIScanner, deriveModuleId, InvalidSpecError, legalityWarning, normalizeModuleId } from './openapi-scanner.js';
 export type { OpenAPIScanOptions } from './openapi-scanner.js';
 export { loadSpec } from './openapi-loader.js';
 export type { LoadSpecOptions } from './openapi-loader.js';

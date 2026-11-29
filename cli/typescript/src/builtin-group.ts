@@ -161,6 +161,7 @@ export const APCLI_SUBCOMMAND_NAMES: ReadonlySet<string> = new Set([
   "acl",
   // FE-15a — OpenAPI import. Needs neither registry nor executor.
   "openapi",
+  "login",
 ]);
 
 // ---------------------------------------------------------------------------

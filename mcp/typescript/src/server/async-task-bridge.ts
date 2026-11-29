@@ -278,6 +278,11 @@ export class AsyncTaskBridge {
     return this._enabled;
   }
 
+  /** Whether the exposed module preview can run the Core validation preflight. */
+  get supportsPreview(): boolean {
+    return this._enabled && typeof this._executor?.validate === "function";
+  }
+
   /** Expose the underlying manager (used by server lifecycle for shutdown). */
   get manager(): AsyncTaskManagerLike {
     return this._manager;

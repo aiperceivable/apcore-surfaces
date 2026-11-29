@@ -45,6 +45,7 @@ pub const APCLI_SUBCOMMAND_NAMES: &[&str] = &[
     // FE-14 / FE-15a (v0.12.0): the canonical set grew from 13 to 15.
     "acl",
     "openapi",
+    "login",
 ];
 
 /// Default name of the built-in command group.
@@ -701,9 +702,8 @@ mod tests {
     // ----- Constants -----
 
     #[test]
-    fn apcli_subcommand_names_has_15_entries() {
-        // 13 through v0.11.0; FE-14 added `acl` and FE-15a added `openapi`.
-        assert_eq!(APCLI_SUBCOMMAND_NAMES.len(), 15);
+    fn apcli_subcommand_names_has_16_entries() {
+        assert_eq!(APCLI_SUBCOMMAND_NAMES.len(), 16);
     }
 
     #[test]
@@ -724,6 +724,7 @@ mod tests {
             "describe-pipeline",
             "acl",
             "openapi",
+            "login",
         ] {
             assert!(
                 APCLI_SUBCOMMAND_NAMES.contains(expected),

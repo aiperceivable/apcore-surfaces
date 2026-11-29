@@ -116,6 +116,11 @@ class AsyncTaskBridge:
     DEFAULT_MAX_CONCURRENT = 10
     DEFAULT_MAX_TASKS = 1000
 
+    @property
+    def supports_preview(self) -> bool:
+        """Whether the module preview can run the Core validation preflight."""
+        return callable(getattr(self._executor, "validate", None))
+
     def __init__(
         self,
         manager: AsyncTaskManager,
@@ -617,7 +622,8 @@ class AsyncTaskBridge:
         # internally drives an event loop via _run_async_in_sync.
         import asyncio as _asyncio
 
-        result = await _asyncio.to_thread(executor.validate, module_id, raw_args, context)
+        options = {"version_hint": extra["version_hint"]} if extra.get("_mcp_wire_version") is True else {}
+        result = await _asyncio.to_thread(executor.validate, module_id, raw_args, context, **options)
         return self._text_response(_preflight_to_dict(result))
 
     # ── Helpers ─────────────────────────────────────────────────────────

@@ -40,16 +40,8 @@ pub struct ConfigResolver {
 impl ConfigResolver {
     /// Default configuration values.
     ///
-    /// Audit D9 (config cleanup, v0.6.x): the entries `sandbox.enabled`,
-    /// `cli.auto_approve`, `cli.stdin_buffer_limit`, and the four
-    /// `apcore-cli.*` namespace aliases were removed because no production
-    /// code path reads them via `resolve()`. Sandbox is configured via the
-    /// `--sandbox` CLI flag, auto-approve via `--yes`, the stdin buffer is
-    /// hard-coded, and namespace aliases are registered separately by
-    /// `apcore`'s Config Bus when the parent crate calls
-    /// `apcore::Config::register_namespace`. The cross-key file-lookup
-    /// mechanism (`alternate_key`) still works regardless — it does not
-    /// depend on these DEFAULTS entries.
+    /// The dispatcher supplies the default for `cli.stdin_buffer_limit`.
+    /// Config file overrides can use either spelling in `NAMESPACE_MAP`.
     pub const DEFAULTS: &'static [(&'static str, &'static str)] = &[
         ("extensions.root", "./extensions"),
         ("logging.level", "WARNING"),

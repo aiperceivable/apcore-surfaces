@@ -736,18 +736,29 @@ async fn main() {
         .is_some();
     apcore_cli::set_system_modules_available(system_modules_available);
 
-    // Build and parse CLI. The standalone binary explicitly passes its
-    // SDK package version through `create_cli_with` so `--version` is
-    // wired up. `create_cli` (the no-version factory) is reserved for
-    // embedders that do not want to leak the SDK's own version through
-    // their host CLI's `--version` flag (issue #18 opt-in semantics).
-    let cmd = create_cli_with(
+    // Parse the configured command tree before requiring a module directory.
+    // The device login command requires only auth.device configuration.
+    let cmd = build_cli_command(
         extensions_dir,
         None,
+        false,
         Some(env!("CARGO_PKG_VERSION").to_string()),
         None,
     );
     let matches = cmd.get_matches();
+    if let Some(login) = matches
+        .subcommand()
+        .filter(|(name, _)| apcore_cli::builtin_group::is_reserved_group_name(name))
+        .and_then(|(_, group)| group.subcommand_matches("login"))
+    {
+        apcore_cli::exit::exit_with(
+            apcore_cli::security::device_login::dispatch_login(login).await,
+        );
+    }
+    if let Err(error) = validate_extensions_dir(&extensions_dir_for_discovery) {
+        eprintln!("Error: {error}");
+        apcore_cli::exit::exit_with(EXIT_CONFIG_NOT_FOUND);
+    }
 
     // FE-14 §4.3: publish the identity assertion before any dispatch path
     // builds a Context. Empty assertions clear the cell, so a run with no
@@ -975,16 +986,18 @@ async fn main() {
             // If found, build the full command with --a, --b, etc. from input_schema.
             // If not found, use basic dispatch flags (dispatch_module will exit 44).
             let temp_cmd = match registry_provider.get_module_descriptor(&external) {
-                Some(descriptor) => match apcore_cli::build_module_command(&descriptor) {
-                    Ok(cmd) => cmd.no_binary_name(true),
-                    Err(e) => {
-                        // Surface schema-resolution failures with the
-                        // protocol-spec exit code rather than degrading
-                        // silently to an empty command (review #8).
-                        eprintln!("Error: {e}");
-                        apcore_cli::exit::exit_with(e.exit_code());
+                Some(descriptor) => {
+                    match apcore_cli::cli::build_standalone_module_command(&descriptor) {
+                        Ok(cmd) => cmd.no_binary_name(true),
+                        Err((exit_code, message)) => {
+                            // Surface schema-resolution failures with the
+                            // protocol-spec exit code rather than degrading
+                            // silently to an empty command (review #8).
+                            eprintln!("Error: {message}");
+                            apcore_cli::exit::exit_with(exit_code);
+                        }
                     }
-                },
+                }
                 None => apcore_cli::cli::add_dispatch_flags(
                     clap::Command::new(&external).no_binary_name(true),
                 ),
