@@ -741,7 +741,7 @@ packages:
         optional: true
 
   apcore-toolkit@0.15.1-alpha.2:
-    resolution: {integrity: sha512-1ZzQb+2AT096KWTKw/+hR49EQQIGPNob9FjarZ8RmajyX8eU9p8AbKlzlGiO4wppdWEuKPIs5DjR/8qNndhQ5w==}
+    resolution: {integrity: sha512-YQ1rEaIf4AIXQQTRQVzq8Xo6/ZdwE96EnEs+4OY7gxefFIEfZujd2y/+rCtSfFsS/53xWy56hlROny9hzfKMOg==}
     engines: {node: '>=20.10.0'}
     peerDependencies:
       '@sinclair/typebox': '>=0.31.0'
