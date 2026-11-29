@@ -25,6 +25,26 @@ description: "Server-core spec: factory, execution router, task state machine, a
 
 Core server machinery: factory that wires everything together, router that dispatches A2A messages to apcore Executor, task manager with the state machine, and transport that serves JSON-RPC + REST endpoints.
 
+## JSON-RPC compatibility
+
+Use `A2A-Version: 1.0` for the standard JSON-RPC methods `SendMessage`,
+`GetTask`, `CancelTask`, and `ListTasks`. `SendMessage` wraps its Task in
+`result.task`. An omitted or empty version header preserves the legacy
+`message/send` and `tasks/*` client flow. An unsupported explicit version
+returns `-32009` with the request ID and does not dispatch the operation.
+
+`ListTasks` scopes results to the authenticated caller before applying
+filters and pagination. The last page includes an empty `nextPageToken`.
+
+The Rust A2A 1.0 interface advertises its implemented capabilities in the
+Agent Card. The modern streaming and push operations return their respective
+unsupported-operation errors. Rust `SendMessage` starts a new task.
+A continuation request for an existing visible task returns
+`UnsupportedOperationError`. Existing Rust legacy streaming remains available
+through the legacy JSON-RPC methods.
+
+[A2A versioning and JSON-RPC binding](https://a2a-protocol.org/v1.0.0/specification/#36-versioning)
+
 ## Components
 
 ### 1. `A2AServerFactory` — `server/factory.py`

@@ -1106,6 +1106,359 @@ async fn build_with_auth() -> axum::Router {
     router
 }
 
+async fn versioned_rpc(
+    app: &axum::Router,
+    bearer: &str,
+    version: Option<&str>,
+    id: &str,
+    method: &str,
+    params: Value,
+) -> Value {
+    let mut request = Request::post("/")
+        .header("content-type", "application/json")
+        .header("authorization", bearer);
+    if let Some(version) = version {
+        request = request.header("a2a-version", version);
+    }
+    let response = app
+        .clone()
+        .oneshot(
+            request
+                .body(Body::from(
+                    json!({
+                        "jsonrpc":"2.0","id":id,"method":method,"params":params
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let value = body_json(response).await;
+    assert_eq!(value["id"], id);
+    value
+}
+
+fn versioned_send(skill: &str, context: &str, immediate: bool) -> Value {
+    json!({
+        "message":{"messageId":uuid::Uuid::new_v4().to_string(),"role":"ROLE_USER","parts":[{"data":{"echo":true}}],"contextId":context},
+        "configuration":{"returnImmediately":immediate},
+        "metadata":{"skillId":skill}
+    })
+}
+
+#[tokio::test]
+async fn a2a_v1_wire_negotiates_before_execution_and_preserves_legacy_methods() {
+    let app = build_with_auth().await;
+    for method in ["message/send", "SendMessage"] {
+        let reply = versioned_rpc(
+            &app,
+            "Bearer good",
+            Some("99.0"),
+            "unsupported",
+            method,
+            versioned_send("test.echo", "rejected", false),
+        )
+        .await;
+        assert_eq!(reply["error"]["code"], -32009);
+    }
+    let reply = versioned_rpc(
+        &app,
+        "Bearer good",
+        Some("1.0"),
+        "empty",
+        "ListTasks",
+        json!({}),
+    )
+    .await;
+    assert_eq!(
+        reply["result"],
+        json!({"tasks":[],"totalSize":0,"pageSize":50,"nextPageToken":""})
+    );
+    let (legacy, compat) = (None, Some(""));
+    for version in [legacy, compat, Some("0.3")] {
+        let reply = versioned_rpc(
+            &app,
+            "Bearer good",
+            version,
+            "legacy",
+            "message/send",
+            versioned_send("test.echo", "legacy", false),
+        )
+        .await;
+        assert_eq!(reply["result"]["status"]["state"], "TASK_STATE_COMPLETED");
+        assert!(reply["result"]["id"].is_string());
+    }
+    let card = body_json(
+        app.clone()
+            .oneshot(
+                Request::get("/.well-known/agent-card.json")
+                    .header("a2a-version", "1.0")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(card["supportedInterfaces"][0]["protocolVersion"], "1.0");
+    assert_eq!(card["capabilities"]["streaming"], false);
+    assert_eq!(card["capabilities"]["pushNotifications"], false);
+    for (method, code) in [
+        ("SendStreamingMessage", -32004),
+        ("SubscribeToTask", -32004),
+        ("CreateTaskPushNotificationConfig", -32003),
+    ] {
+        let reply = versioned_rpc(
+            &app,
+            "Bearer good",
+            Some("1.0"),
+            "optional",
+            method,
+            json!({}),
+        )
+        .await;
+        assert_eq!(reply["error"]["code"], code);
+    }
+    let legacy_card = body_json(
+        app.oneshot(
+            Request::get("/.well-known/agent-card.json")
+                .header("a2a-version", "0.3")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap(),
+    )
+    .await;
+    assert_eq!(legacy_card["protocolVersion"], "0.3");
+    assert_eq!(legacy_card["preferredTransport"], "JSONRPC");
+}
+
+#[tokio::test]
+async fn a2a_v1_wire_runs_and_paginates_owned_tasks() {
+    let app = build_with_auth().await;
+    for context in ["keep", "keep", "other"] {
+        tokio::time::sleep(std::time::Duration::from_millis(2)).await;
+        let reply = versioned_rpc(
+            &app,
+            "Bearer good",
+            Some("1.0"),
+            "send",
+            "SendMessage",
+            versioned_send("test.echo", context, false),
+        )
+        .await;
+        assert_eq!(
+            reply["result"]["task"]["status"]["state"],
+            "TASK_STATE_COMPLETED"
+        );
+        let task = &reply["result"]["task"];
+        let get = versioned_rpc(
+            &app,
+            "Bearer good",
+            Some("1.0"),
+            "get",
+            "GetTask",
+            json!({"id": task["id"]}),
+        )
+        .await;
+        assert_eq!(&get["result"], task);
+    }
+    let sent = versioned_rpc(
+        &app,
+        "Bearer other",
+        Some("1.0"),
+        "pending",
+        "SendMessage",
+        versioned_send("test.slow", "keep", true),
+    )
+    .await;
+    let task = &sent["result"]["task"];
+    assert_eq!(task["status"]["state"], "TASK_STATE_SUBMITTED");
+    let get = versioned_rpc(
+        &app,
+        "Bearer good",
+        Some("1.0"),
+        "foreign",
+        "GetTask",
+        json!({"id":task["id"]}),
+    )
+    .await;
+    assert_eq!(get["error"]["code"], -32001);
+    let cancel = versioned_rpc(
+        &app,
+        "Bearer other",
+        Some("1.0"),
+        "cancel",
+        "CancelTask",
+        json!({"id":task["id"]}),
+    )
+    .await;
+    assert_eq!(cancel["result"]["status"]["state"], "TASK_STATE_CANCELED");
+
+    let unfiltered = versioned_rpc(
+        &app,
+        "Bearer good",
+        Some("1.0"),
+        "all",
+        "ListTasks",
+        json!({"pageSize":2}),
+    )
+    .await;
+    assert_eq!(unfiltered["result"]["totalSize"], 3);
+    assert_eq!(unfiltered["result"]["tasks"].as_array().unwrap().len(), 2);
+    let first = versioned_rpc(
+        &app,
+        "Bearer good",
+        Some("1.0"),
+        "first",
+        "ListTasks",
+        json!({
+            "pageSize":1,"contextId":"keep","status":"TASK_STATE_COMPLETED","includeArtifacts":true
+        }),
+    )
+    .await;
+    assert_eq!(first["result"]["totalSize"], 2);
+    assert_eq!(first["result"]["pageSize"], 1);
+    assert_eq!(
+        first["result"]["tasks"][0]["artifacts"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    let token = first["result"]["nextPageToken"].as_str().unwrap();
+    assert!(!token.is_empty());
+    let second = versioned_rpc(&app, "Bearer good", Some("1.0"), "second", "ListTasks", json!({
+        "pageSize":1,"pageToken":token,"contextId":"keep","status":"TASK_STATE_COMPLETED","includeArtifacts":true
+    })).await;
+    assert_eq!(second["result"]["nextPageToken"], "");
+    assert_ne!(
+        first["result"]["tasks"][0]["id"],
+        second["result"]["tasks"][0]["id"]
+    );
+    assert!(unfiltered["result"]["tasks"][0].get("artifacts").is_none());
+    assert_eq!(&unfiltered["result"]["tasks"][0]["contextId"], "other",);
+    let timestamp = &unfiltered["result"]["tasks"][0]["status"]["timestamp"];
+    let filtered = versioned_rpc(
+        &app,
+        "Bearer good",
+        Some("1.0"),
+        "timestamp",
+        "ListTasks",
+        json!({"contextId":"other", "statusTimestampAfter": timestamp, "historyLength": 0}),
+    )
+    .await;
+    assert_eq!(filtered["result"]["totalSize"], 1);
+    assert!(filtered["result"]["tasks"][0].get("history").is_none());
+
+    for params in [
+        json!({"pageSize":101}),
+        json!({"historyLength":-1}),
+        json!({"statusTimestampAfter":"invalid"}),
+        json!({"pageToken": task["id"]}),
+    ] {
+        let reply = versioned_rpc(
+            &app,
+            "Bearer good",
+            Some("1.0"),
+            "bad-filter",
+            "ListTasks",
+            params,
+        )
+        .await;
+        assert_eq!(reply["error"]["code"], -32602);
+    }
+}
+
+#[tokio::test]
+async fn a2a_v1_wire_background_send_completes_and_approval_is_enforced() {
+    let (app, _) = apcore_a2a::build_app_with_auth(
+        BackendSource::Registry(gated_registry()),
+        APCoreA2AConfig::default(),
+        Some(Arc::new(TestAuth)),
+    )
+    .await
+    .unwrap();
+    let submitted = versioned_rpc(
+        &app,
+        "Bearer good",
+        Some("1.0"),
+        "immediate",
+        "SendMessage",
+        versioned_send("test.echo", "background", true),
+    )
+    .await;
+    assert_eq!(
+        submitted["result"]["task"]["status"]["state"],
+        "TASK_STATE_SUBMITTED"
+    );
+    let id = &submitted["result"]["task"]["id"];
+    let completed = tokio::time::timeout(std::time::Duration::from_secs(3), async {
+        loop {
+            let reply = versioned_rpc(
+                &app,
+                "Bearer good",
+                Some("1.0"),
+                "poll",
+                "GetTask",
+                json!({"id": id}),
+            )
+            .await;
+            if reply["result"]["status"]["state"] == "TASK_STATE_COMPLETED" {
+                break reply;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("background task finished");
+    assert_eq!(
+        completed["result"]["artifacts"][0]["parts"][0]["data"],
+        json!({"echo":true})
+    );
+
+    for (bearer, code) in [("Bearer good", -32004), ("Bearer other", -32001)] {
+        let mut continuation = versioned_send("test.echo", "background", false);
+        continuation["message"]["taskId"] = id.clone();
+        let response = versioned_rpc(
+            &app,
+            bearer,
+            Some("1.0"),
+            "continuation",
+            "SendMessage",
+            continuation,
+        )
+        .await;
+        assert_eq!(response["error"]["code"], code);
+    }
+    let response = versioned_rpc(
+        &app,
+        "Bearer good",
+        Some("1.0"),
+        "approval",
+        "SendMessage",
+        versioned_send("admin.users.delete", "gated", false),
+    )
+    .await;
+    assert_eq!(
+        response["result"]["task"]["status"]["state"],
+        "TASK_STATE_REJECTED"
+    );
+    assert_eq!(response["result"]["task"]["artifacts"], json!([]));
+    let owned = versioned_rpc(
+        &app,
+        "Bearer good",
+        Some("1.0"),
+        "owned",
+        "ListTasks",
+        json!({}),
+    )
+    .await;
+    assert_eq!(owned["result"]["totalSize"], 2);
+}
+
 #[tokio::test]
 async fn auth_rejects_unauthenticated_jsonrpc() {
     let req = Request::builder()

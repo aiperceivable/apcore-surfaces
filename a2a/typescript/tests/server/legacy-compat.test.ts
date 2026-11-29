@@ -26,10 +26,10 @@ function makeRegistry(): Registry {
   };
 }
 
-function makeApp(): Express {
+function makeApp(callAsync = vi.fn().mockResolvedValue({ result: "ok" })): Express {
   const { app } = new A2AServerFactory().create(
     makeRegistry(),
-    { callAsync: vi.fn().mockResolvedValue({ result: "ok" }) },
+    { callAsync },
     { name: "Legacy Agent", description: "d", version: "1", url: "http://localhost" },
   );
   return app;
@@ -112,5 +112,36 @@ describe("A2A 0.3 compatibility", () => {
     expect(interfaces[0]).toMatchObject({ protocolBinding: "JSONRPC", protocolVersion: "1.0" });
     expect(interfaces.map((i) => i.protocolVersion)).toEqual(["1.0", "0.3"]);
     expect(res.body.url).toBeUndefined();
+  });
+});
+
+
+
+describe("A2A version negotiation", () => {
+  it.each([
+    ["SendMessage", 0], ["message/send", 0], ["SendMessage", ""], ["message/send", ""],
+  ])("rejects an unsupported version of %s with request ID %j without side effects", async (method, id) => {
+    const callAsync = vi.fn().mockResolvedValue({ result: "ok" });
+    const app = makeApp(callAsync);
+    const body = explorerSendBody();
+    const response = await request(app).post("/").set("A2A-Version", "99.0").send({ ...body, method, id });
+
+    expect(response.body).toMatchObject({ jsonrpc: "2.0", id, error: { code: -32009 } });
+    expect(callAsync).not.toHaveBeenCalled();
+    const list = await request(app).post("/").set("A2A-Version", "1.0").send({
+      jsonrpc: "2.0", id: "list", method: "ListTasks", params: {},
+    });
+    expect(list.body.result).toEqual({ tasks: [], pageSize: 50, totalSize: 0, nextPageToken: "" });
+  });
+
+  it("accepts an empty A2A-Version header on the legacy send and get routes", async () => {
+    const app = makeApp();
+    const sent = await request(app).post("/").set("A2A-Version", "").send(explorerSendBody());
+    expect(sent.body.error).toBeUndefined();
+    const taskId = sent.body.result.id;
+    const got = await request(app).post("/").set("A2A-Version", "").send({
+      jsonrpc: "2.0", id: "get-legacy", method: "tasks/get", params: { id: taskId },
+    });
+    expect(got.body.result.id).toBe(taskId);
   });
 });

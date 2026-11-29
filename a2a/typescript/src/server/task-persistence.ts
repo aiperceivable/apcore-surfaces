@@ -145,13 +145,16 @@ class TaskPersistence implements TaskStore {
     }
   }
 
-  async list(...args: Parameters<TaskStore["list"]>): ReturnType<TaskStore["list"]> {
-    const [params, context] = args;
+  async list(...[request, context]: Parameters<TaskStore["list"]>): ReturnType<TaskStore["list"]> {
+    const { status, ...withoutStatus } = request;
+    // The decoder defaults omitted status to UNSPECIFIED, but the store's
+    // optional filter expects an absent key despite the generated type.
+    const params = status === TaskState.TASK_STATE_UNSPECIFIED ? (withoutStatus as typeof request) : request;
     const identity = identityOf(context);
     const authority = identity?.authorityKey?.();
     if (authority != null) return this.listScoped(params, context, authority);
 
-    const page = await this.store.list(...args);
+    const page = await this.store.list(params, context);
     const tasks = page.tasks.filter(task => this.canRead(task, context));
     if (tasks.length === page.tasks.length) return page;
     // The underlying cursor may contain the last task's id. Only expose a

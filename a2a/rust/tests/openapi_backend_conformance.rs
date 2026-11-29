@@ -1205,7 +1205,7 @@ async fn test_backend_refuses_startup_when_a_host_validator_rejects_a_scanned_mo
         ) -> ValidationResult {
             let mut result = ValidationResult::default();
             result.valid =
-                !descriptor.is_some_and(|descriptor| descriptor.module_id == "update_item");
+                descriptor.is_none_or(|descriptor| descriptor.module_id != "update_item");
             if !result.valid {
                 result.errors = vec![ValidationErrorDetail::message_only("rejected by host rule")];
             }

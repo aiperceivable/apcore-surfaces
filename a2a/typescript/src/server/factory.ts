@@ -1,5 +1,5 @@
 import express from "express";
-import type { Express, Request, Response } from "express";
+import type { Express, NextFunction, Request, Response } from "express";
 import type { AgentCard, AgentCapabilities } from "@a2a-js/sdk";
 import {
   InMemoryTaskStore,
@@ -53,6 +53,25 @@ try {
 }
 
 const ACTIVE_STATES = new Set(["submitted", "working", "input-required"]);
+
+/** Preserve standard JSON-RPC fields omitted by the SDK's response serializer. */
+function preserveJsonRpcFields(req: Request, res: Response, next: NextFunction): void {
+  const requestId = req.body?.id;
+  const method = req.body?.method;
+  const send = res.json.bind(res);
+  res.json = (body) => {
+    // The SDK uses "id || null" when rejecting an unsupported version.
+    if (body?.error?.code === -32009 && (typeof requestId === "string" || Number.isFinite(requestId))) {
+      return send({ ...body, id: requestId });
+    }
+    if (method === "ListTasks" && body?.result !== undefined) {
+      // ProtoJSON elides defaults, but these fields are required on the wire.
+      return send({ ...body, result: { tasks: [], nextPageToken: "", totalSize: 0, ...body.result } });
+    }
+    return send(body);
+  };
+  next();
+}
 
 /**
  * In-process counters for the A2A `/metrics` endpoint. These count A2A
@@ -424,6 +443,7 @@ export class A2AServerFactory {
     // UnauthenticatedUser bucket and ListTasks returned every caller's tasks.
     app.post(
       "/",
+      preserveJsonRpcFields,
       jsonRpcHandler({
         requestHandler,
         userBuilder: identityUserBuilder,
