@@ -37,8 +37,8 @@ importers:
         specifier: 1.0.0-beta.1
         version: 1.0.0-beta.1(typescript@5.9.3)
       apcore-toolkit:
-        specifier: 0.15.1-alpha.2
-        version: 0.15.1-alpha.2(@sinclair/typebox@0.34.48)(typescript@5.9.3)
+        specifier: 0.16.0-beta.1
+        version: 0.16.0-beta.1(@sinclair/typebox@0.34.48)(typescript@5.9.3)
       apdev-js:
         specifier: ^0.2.4
         version: 0.2.4(typescript@5.9.3)
@@ -740,8 +740,8 @@ packages:
       typescript:
         optional: true
 
-  apcore-toolkit@0.15.1-alpha.2:
-    resolution: {integrity: sha512-YQ1rEaIf4AIXQQTRQVzq8Xo6/ZdwE96EnEs+4OY7gxefFIEfZujd2y/+rCtSfFsS/53xWy56hlROny9hzfKMOg==}
+  apcore-toolkit@0.16.0-beta.1:
+    resolution: {integrity: sha512-aejP75mEwPcittHawzyJOhWupyFCy7wAxNwVA9teZ41XTPH0irUTiOLrIRxWoRPSCEgZEChOlbzHxkQyqnjhVA==}
     engines: {node: '>=20.10.0'}
     peerDependencies:
       '@sinclair/typebox': '>=0.31.0'
@@ -1952,7 +1952,7 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
 
-  apcore-toolkit@0.15.1-alpha.2(@sinclair/typebox@0.34.48)(typescript@5.9.3):
+  apcore-toolkit@0.16.0-beta.1(@sinclair/typebox@0.34.48)(typescript@5.9.3):
     dependencies:
       '@sinclair/typebox': 0.34.48
       ajv: 8.20.0

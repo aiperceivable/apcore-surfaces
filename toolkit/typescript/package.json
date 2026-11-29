@@ -1,6 +1,6 @@
 {
   "name": "apcore-toolkit",
-  "version": "0.15.1-alpha.2",
+  "version": "0.16.0-beta.1",
   "description": "Shared scanner, schema extraction, and output toolkit for apcore framework adapters",
   "type": "module",
   "main": "./dist/index.js",

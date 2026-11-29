@@ -74,7 +74,7 @@ dependencies = [
 
 [[package]]
 name = "apcore-toolkit"
-version = "0.15.1-alpha.2"
+version = "0.16.0-beta.1"
 dependencies = [
  "apcore",
  "async-trait",

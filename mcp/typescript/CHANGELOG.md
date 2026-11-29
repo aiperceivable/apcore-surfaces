@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [0.23.9-alpha.2] - Unreleased
+## [0.24.0-beta.1] - Unreleased
 
 ### Added
 
@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Require `apcore-js@1.0.0-beta.1` and verify wire cancellation in the shared stdio and Streamable HTTP suite. [PR #133](https://github.com/aiperceivable/apcore-surfaces/pull/133)
+- Use `apcore-toolkit 0.16.0-beta.1` for the coordinated Beta.1 candidate.
+
+### Fixed
+
+- Route inbound cancellation to the active request, derive terminal stream results from Core when available, and fail startup when OpenAPI tools fail to register.
+- Resume foreground Phase B calls through scoped Core approval. Keep the record ID public, return the private credential only in pending result metadata, and consume approved grants once.
 
 ### Known limitations
 
@@ -26,13 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   session to check `requires_approval` before calling the tool. The server
   enforces approval during execution.
   [Issue #114](https://github.com/aiperceivable/apcore-surfaces/issues/114)
-
-## [0.23.9-alpha.1] - Unreleased
-
-### Fixed
-
-- Route inbound cancellation to the active request, derive terminal stream results from Core when available, and fail startup when OpenAPI tools fail to register.
-- Resume foreground Phase B calls through scoped Core approval. Keep the record ID public, return the private credential only in pending result metadata, and consume approved grants once.
 
 ## [0.23.8] - 2026-11-20
 
