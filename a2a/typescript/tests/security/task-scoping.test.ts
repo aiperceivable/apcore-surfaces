@@ -14,9 +14,11 @@ import { describe, it, expect, vi, afterAll } from "vitest";
 import request from "supertest";
 import type { Express } from "express";
 import type { Server } from "node:http";
-import { InMemoryTaskStore } from "@a2a-js/sdk/server";
+import { TaskState } from "@a2a-js/sdk";
+import { InMemoryTaskStore, type TaskStore } from "@a2a-js/sdk/server";
 import { ACL, Executor, Registry as CoreRegistry, createIdentity } from "apcore-js";
 import jwt from "jsonwebtoken";
+import { anonymousContext } from "../../src/server/context.js";
 import { A2AServerFactory } from "../../src/server/factory.js";
 import { JWTAuthenticator } from "../../src/auth/jwt.js";
 import type { Registry } from "../../src/adapters/agent-card.js";
@@ -58,7 +60,7 @@ const bearerIsPrincipal: Authenticator = {
   securitySchemes: () => ({ bearerAuth: { type: "http", scheme: "bearer" } }),
 };
 
-function makeApp(auth?: Authenticator): Express {
+function makeApp(auth?: Authenticator, taskStore?: TaskStore): Express {
   const { app } = new A2AServerFactory().create(
     makeRegistry(),
     { callAsync: vi.fn().mockResolvedValue({ result: "ok" }) },
@@ -68,6 +70,7 @@ function makeApp(auth?: Authenticator): Express {
       version: "1",
       url: "http://localhost",
       auth,
+      taskStore,
       pushNotifications: true,
     },
   );
@@ -412,4 +415,85 @@ it("paginates unfiltered and filtered results using live JSON-RPC with caller is
     expect(byContext.result).toMatchObject({ pageSize: 50, totalSize: 1, nextPageToken: "" });
     expect((byContext.result as Page).tasks.map(t => t.id)).toEqual([page.tasks[0].id]);
   }
+});
+
+it.each(["anonymous", "scoped"])("includes the exact status timestamp boundary in %s listings", async (mode) => {
+  const registry = new CoreRegistry();
+  await registry.register("echo", {
+    description: "Echo a result",
+    inputSchema: { type: "object" }, outputSchema: { type: "object" },
+    execute: () => ({ result: "ok" }),
+  });
+  const executor = new Executor({ registry, acl: new ACL([{
+    callers: ["@external"], targets: ["echo"], effect: "allow",
+    conditions: mode === "scoped" ? { scopes: ["read"] } : undefined,
+  }]) });
+  const auth: Authenticator | undefined = mode === "scoped" ? {
+    ...bearerIsPrincipal,
+    authenticate: () => createIdentity(ALICE, "user", [], {}, { scopes: ["read"] }),
+  } : undefined;
+  const { app } = new A2AServerFactory().create(registry as never, executor, {
+    name: "Timestamp Agent", description: "d", version: "1", url: "http://localhost", auth,
+  });
+
+  let equal: string;
+  let newer: string;
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2026-02-01T01:59:59.999Z"));
+    await submit(app, ALICE, "older");
+    vi.setSystemTime(new Date("2026-02-01T02:00:00.000Z"));
+    equal = await submit(app, ALICE, "equal");
+    vi.setSystemTime(new Date("2026-02-01T02:00:00.001Z"));
+    newer = await submit(app, ALICE, "newer");
+  } finally {
+    vi.useRealTimers();
+  }
+
+  const filter = { pageSize: 1, statusTimestampAfter: "2026-02-01T03:00:00.000000000+01:00" };
+  const first = await rpc(app, ALICE, "ListTasks", filter);
+  expect(first.error).toBeUndefined();
+  expect(first.result).toMatchObject({ tasks: [{ id: newer }], totalSize: 2, pageSize: 1 });
+  expect(first.result?.nextPageToken).toBeTruthy();
+
+  const second = await rpc(app, ALICE, "ListTasks", { ...filter, pageToken: first.result?.nextPageToken });
+  expect(second.error).toBeUndefined();
+  expect(second.result).toMatchObject({ tasks: [{ id: equal }], totalSize: 2, nextPageToken: "" });
+
+  const fractional = await rpc(app, ALICE, "ListTasks", { statusTimestampAfter: "2026-02-01T02:00:00.000000001Z" });
+  expect(fractional.error).toBeUndefined();
+  expect(fractional.result).toMatchObject({ tasks: [{ id: newer }], totalSize: 1, nextPageToken: "" });
+});
+
+it("compares fractional timestamps in an explicitly provided SDK store", async () => {
+  const store = new InMemoryTaskStore();
+  const context = anonymousContext();
+  for (const [id, fraction] of [["older", "001"], ["equal", "002"], ["newer", "003"]]) {
+    await store.save({
+      id, contextId: "fractional",
+      status: { state: TaskState.TASK_STATE_COMPLETED, timestamp: `2026-02-01T02:00:00.000000${fraction}Z` },
+    }, context);
+  }
+  const app = makeApp(undefined, store);
+  const filter = { statusTimestampAfter: "2026-02-01T03:00:00.000000002+01:00" };
+  const response = await rpc(app, ALICE, "ListTasks", filter);
+  expect(response.error).toBeUndefined();
+  expect(response.result).toMatchObject({ tasks: [{ id: "newer" }, { id: "equal" }], totalSize: 2, pageSize: 50 });
+
+  const maxPage = await rpc(app, ALICE, "ListTasks", { ...filter, pageSize: 100 });
+  expect(maxPage.result).toMatchObject({ totalSize: 2, pageSize: 100 });
+  const oversizedPage = await rpc(app, ALICE, "ListTasks", { ...filter, pageSize: 101 });
+  expect(oversizedPage.error?.message).toBe("pageSize must be between 1 and 100");
+});
+
+it("passes the original timestamp filter to a custom store", async () => {
+  const backing = new InMemoryTaskStore();
+  const list = vi.fn(backing.list.bind(backing));
+  const app = makeApp(undefined, {
+    load: backing.load.bind(backing), save: backing.save.bind(backing), list,
+  });
+  const statusTimestampAfter = "2026-02-01T03:00:00.000000002+01:00";
+  const response = await rpc(app, ALICE, "ListTasks", { statusTimestampAfter });
+  expect(response.error).toBeUndefined();
+  expect(list).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ statusTimestampAfter }), expect.anything());
 });

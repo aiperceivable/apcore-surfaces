@@ -5,7 +5,7 @@ import type {
   AgentCard, CancelTaskRequest, Message, SendMessageRequest, StreamResponse, Task, TaskStatus,
 } from "@a2a-js/sdk";
 import { RequestMalformedError, TaskNotFoundError } from "@a2a-js/sdk/errors";
-import { DefaultRequestHandler, resolveUserScope } from "@a2a-js/sdk/server";
+import { DefaultRequestHandler, InMemoryTaskStore, resolveUserScope } from "@a2a-js/sdk/server";
 import type {
   AgentExecutionEvent, AgentExecutor, ExecutionEventBus, ExtendedAgentCardProvider, RequestContext, ServerCallContext, TaskStore,
 } from "@a2a-js/sdk/server";
@@ -20,8 +20,16 @@ const TERMINAL_STATES = new Set<TaskState>([
 ]);
 
 const DEFAULT_PAGE_SIZE = 50;
-const SCOPED_SCAN_PAGE_SIZE = 100;
-const SCOPED_PAGE_TOKEN = /^v1\.([1-9][0-9]{0,14})\.([0-9a-f]{64})$/;
+const SCAN_PAGE_SIZE = 100;
+const PAGE_TOKEN = /^v1\.([1-9][0-9]{0,14})\.([0-9a-f]{64})$/;
+
+function timestampNanos(timestamp?: string): bigint | undefined {
+  if (!timestamp) return undefined;
+  const millis = Date.parse(timestamp);
+  if (Number.isNaN(millis)) return undefined;
+  const fraction = /\.\d{3}(\d{1,6})\d*(?:Z|[+-]\d{2}:?\d{2})$/i.exec(timestamp)?.[1] ?? "";
+  return BigInt(millis) * 1_000_000n + BigInt(fraction.padEnd(6, "0"));
+}
 
 function isTerminal(state: TaskState | undefined): boolean {
   return state !== undefined && TERMINAL_STATES.has(state);
@@ -151,8 +159,12 @@ class TaskPersistence implements TaskStore {
     // optional filter expects an absent key despite the generated type.
     const params = status === TaskState.TASK_STATE_UNSPECIFIED ? (withoutStatus as typeof request) : request;
     const identity = identityOf(context);
-    const authority = identity?.authorityKey?.();
-    if (authority != null) return this.listScoped(params, context, authority);
+    const authority = identity?.authorityKey?.() ?? null;
+    // The SDK's in-memory implementation uses a strict Date comparison. Apply the
+    // inclusive cutoff before paging ourselves, with the original cutoff in the cursor.
+    const after = this.store.list === InMemoryTaskStore.prototype.list
+      ? timestampNanos(params.statusTimestampAfter) : undefined;
+    if (authority !== null || after !== undefined) return this.listVisible(params, context, authority, after);
 
     const page = await this.store.list(params, context);
     const tasks = page.tasks.filter(task => this.canRead(task, context));
@@ -166,20 +178,20 @@ class TaskPersistence implements TaskStore {
     };
   }
 
-  private async listScoped(
-    params: Parameters<TaskStore["list"]>[0], context: ServerCallContext, authority: string,
+  private async listVisible(
+    params: Parameters<TaskStore["list"]>[0], context: ServerCallContext, authority: string | null, after?: bigint,
   ): ReturnType<TaskStore["list"]> {
     const pageSize = params.pageSize ?? DEFAULT_PAGE_SIZE;
     if (!Number.isSafeInteger(pageSize) || pageSize < 1) {
       throw new RequestMalformedError("pageSize must be a positive integer");
     }
     const binding = JSON.stringify([
-      context.tenant ?? null, authority, params.contextId, params.status, params.statusTimestampAfter,
+      context.tenant ?? null, resolveUserScope(context), authority, params.contextId, params.status, params.statusTimestampAfter,
       params.historyLength, params.includeArtifacts,
     ]);
     let offset = 0;
     if (params.pageToken) {
-      const cursor = SCOPED_PAGE_TOKEN.exec(params.pageToken);
+      const cursor = PAGE_TOKEN.exec(params.pageToken);
       if (!cursor || !timingSafeEqual(this.signOffset(binding, cursor[1]), Buffer.from(cursor[2], "hex"))) {
         throw new RequestMalformedError("Invalid page token");
       }
@@ -189,15 +201,19 @@ class TaskPersistence implements TaskStore {
     // Page and count the visible results, never expose storage cursors or counts.
     const tasks: Task[] = [];
     const seenTokens = new Set<string>();
+    const storeParams = after === undefined ? params : { ...params, statusTimestampAfter: undefined };
     let storageToken = "";
     let totalSize = 0;
     do {
-      const page = await this.store.list({ ...params, pageSize: SCOPED_SCAN_PAGE_SIZE, pageToken: storageToken }, context);
+      const page = await this.store.list({ ...storeParams, pageSize: SCAN_PAGE_SIZE, pageToken: storageToken }, context);
       for (const task of page.tasks) {
-        if (this.canRead(task, context)) {
-          if (offset <= totalSize && totalSize < offset + pageSize) tasks.push(task);
-          totalSize++;
+        if (!this.canRead(task, context)) continue;
+        if (after !== undefined) {
+          const statusTime = timestampNanos(task.status?.timestamp);
+          if (statusTime === undefined || statusTime < after) continue;
         }
+        if (offset <= totalSize && totalSize < offset + pageSize) tasks.push(task);
+        totalSize++;
       }
       storageToken = page.nextPageToken;
       if (storageToken && seenTokens.has(storageToken)) throw new Error("TaskStore repeated a pagination token");
