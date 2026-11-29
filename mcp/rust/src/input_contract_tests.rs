@@ -1,11 +1,9 @@
 //! Issue #20: exercise the real Registry, Executor and shipped router adapter.
 use super::*;
+use crate::conformance_fixtures;
 use apcore::registry::ModuleDescriptor;
 use apcore::{Config, Module, ModuleAnnotations};
 use serde_json::json;
-
-#[path = "../tests/common/mod.rs"]
-mod common;
 
 #[derive(Debug)]
 struct Echo {
@@ -33,8 +31,8 @@ impl Module for Echo {
 
 #[tokio::test]
 async fn mcp_input_contract() {
-    let fixture: Value =
-        common::load_fixture("mcp_input_contract.json").expect("canonical input contract fixture");
+    let fixture: Value = conformance_fixtures::load_fixture("mcp_input_contract.json")
+        .expect("canonical input contract fixture");
     for case in fixture["schema_cases"].as_array().expect("schema cases") {
         for validate_inputs in [false, true] {
             let schema = case["input_schema"].clone();
@@ -157,7 +155,7 @@ fn descriptor_for(module: &Echo) -> ModuleDescriptor {
 
 #[tokio::test]
 async fn mcp_root_schema_contract() {
-    let fixture: Value = common::load_fixture("mcp_input_contract.json").unwrap();
+    let fixture: Value = conformance_fixtures::load_fixture("mcp_input_contract.json").unwrap();
     for case in fixture["root_schema_cases"].as_array().unwrap() {
         let schema = case["input_schema"].clone();
         let registry = Arc::new(Registry::new());

@@ -1,10 +1,8 @@
 # Cross-language conformance fixtures
 
-These JSON files are the **behavioural contract** shared by the three apcore-mcp bridges. Each one
-pins a mapping that must produce byte-identical results in `apcore-mcp-python`,
-`apcore-mcp-typescript` and `apcore-mcp-rust`. They are data, not tests: every SDK loads them from
-this directory and runs its own assertions against them, so a divergence surfaces as a failing test
-in whichever bridge drifted rather than as a review comment.
+These JSON files are the **behavioural contract** shared by `apcore-mcp-python`,
+`apcore-mcp-typescript` and `apcore-mcp-rust`. Every SDK loads the data from this directory and
+runs its own assertions against the same expected results.
 
 Fixtures live in `fixtures/`. Nothing else in this directory is normative.
 
@@ -15,6 +13,7 @@ Fixtures live in `fixtures/`. Nothing else in this directory is normative.
 | `tool_mapping.json` | `MCPServerFactory.build_tool(descriptor)` | 2 | apcore Module → MCP `Tool` (SRS §7.1). Contract 2.0: runtime input-schema preservation, basic field mapping, and that `x-` extensions survive into the MCP input schema. |
 | `openai_tool_mapping.json` | `OpenAIConverter.convert_descriptor(descriptor, embed_annotations, strict)` | 4 | apcore Module → OpenAI function definition (SRS §7.2). Module-ID normalization (`.` → `-`), `x-llm-description` priority, `x-` stripping, and `mcp_` extras reaching the description. |
 | `output_redaction.json` | `ExecutionRouter` output redaction | 2 | F-038. `x-sensitive` fields masked with `***REDACTED***`; unmarked fields left alone under an empty schema. |
+| `request_cancellation.json` | `tools/call`, `notifications/cancelled` | 2 | A direct tool call observes cancellation and exits before an unrelated call is released. Covers different request IDs on one stdio connection and the same request ID in two initialized Streamable HTTP sessions. |
 | `acl_config.json` | Config Bus `mcp.acl` loading | 11 + 21 error | How a raw `mcp.acl` JSON value becomes an ACL — null/empty means no ACL, `default_effect`, rule ordering, the `approval` key's closed value set, and PROTOCOL_SPEC §6.2.1's closed pattern-array shape with its normative validation order (`contract_version` 1.2). |
 | `system_surface.json` | `tools/list`, `resources/list`, `resources/templates/list` | 9 modules (3 tools + 3 resources + 3 templates), plus 6 `not_tools` negatives | Each canonical `system.*` module's exact MCP primitive and its name or URI, including the RFC 6570 `{?period}` suffix on `system.usage.module`. **Not case-shaped** — it is a declarative surface description with `tools` / `not_tools` / `resources` / `resource_templates` / `extension` keys rather than `test_cases`. Added in 0.19.0. |
 | `middleware_config.json` | Config Bus `mcp.middleware` loading | 6 + 4 error | How a raw `mcp.middleware` array becomes a middleware chain — supported types, per-type defaults, and order preservation. |
@@ -23,9 +22,8 @@ Fixtures live in `fixtures/`. Nothing else in this directory is normative.
 
 ### Runtime input contract
 
-Publish the canonical fixture changes before the SDK commits: SDK CI checks out
-this repository's default branch. A missing new fixture must fail CI rather than
-being replaced by private fixture copies or skipped tests.
+Commit canonical fixture changes with their SDK drivers. CI loads the fixture
+from the Surfaces checkout under test and fails if it is missing.
 
 `mcp_input_contract.json` (contract 1.0) pins issue #20 using 11 schemas and 27
 valid/invalid inputs. All three SDK drivers use real registries and executors to
@@ -104,8 +102,8 @@ Do not "fix" a bridge to match a known gap; fix it upstream, then delete the gap
 
 ## Adding or changing a fixture
 
-1. A fixture change is a **contract change**. Land it here first, then update all three SDKs — a
-   fixture that only one bridge satisfies is worse than no fixture.
+1. A fixture change is a **contract change**. Update the fixture and the affected drivers in all
+   three SDKs together.
 2. Keep case `id`s stable; SDK tests reference them in failure messages.
 3. Give every case a `description` that says what would be wrong if it failed.
 4. Prefer inputs with no incidental ambiguity. `output_redaction.json`'s
@@ -115,20 +113,14 @@ Do not "fix" a bridge to match a known gap; fix it upstream, then delete the gap
 
 ## How each SDK loads them
 
-All three walk up from the test file looking for `apcore-mcp/conformance/fixtures`, so a sibling
-checkout of this repo is found automatically, as is the CI layout where the spec repo is checked out
-inside the workspace. All three honour the same environment override —
-**`APCORE_CONFORMANCE_FIXTURES`**, pointing at a fixtures directory — and each decides for itself
-whether a missing directory is a skip (local dev) or a failure (CI):
+The SDKs read `mcp/conformance/fixtures` in the Surfaces checkout. They also honour
+**`APCORE_CONFORMANCE_FIXTURES`** for an explicit fixtures directory. Missing fixtures fail CI.
 
 | SDK | Loader |
 |---|---|
 | Python | `tests/conformance_fixtures.py` |
 | TypeScript | `tests/conformance-fixtures.ts` |
-| Rust | `conformance_fixture()` in the `src/server/router.rs` test module |
+| Rust | `tests/common/mod.rs` for integration tests and the inline input and cancellation tests. Some older inline tests use their own `conformance_fixture()` helper. |
 
-Rust's conformance assertions are inline `#[cfg(test)]` tests inside `src/`, not files under
-`tests/` — a coverage audit that only looks at `tests/` will wrongly conclude Rust skips a fixture.
-
-If you are implementing a fourth bridge, these eight fixtures plus
+If you are implementing a fourth bridge, these fixtures plus
 [`docs/examples-spec.md`](../docs/examples-spec.md) are the compliance surface to target.

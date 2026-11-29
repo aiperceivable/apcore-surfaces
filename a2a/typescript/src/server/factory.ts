@@ -123,6 +123,8 @@ export interface A2AServerCreateOptions {
    * `InMemoryTaskStore` scopes by `ownerResolver`; a third-party store must do
    * the same. Upstream states the requirement as a SHOULD on the `TaskStore`
    * contract, so it cannot be enforced here.
+   * Custom `list` implementations must treat `statusTimestampAfter` as an
+   * inclusive lower bound applied before pagination.
    */
   taskStore?: TaskStore;
   auth?: Authenticator;
