@@ -536,15 +536,29 @@ Bidirectional converter between A2A Parts and apcore module inputs/outputs.
 
 #### Hosted artifact links pilot
 
-Python hosts enable this pilot by passing `artifact_links=ArtifactLinkPolicy(resolve, {"downloads.example.com"})`
-to `async_serve`, `serve`, or `A2AServerFactory.create`. Declare a direct, non-sensitive string property with
-`x-a2a-artifact: true` in a unary module's output schema and return an opaque ID. The trusted asynchronous
-resolver receives that ID and a snapshot of the authenticated `Identity`. It returns `HostedArtifact`
-metadata for a download the caller is authorized to access, or `None` to omit the link.
+Hosted artifact links are opt-in. Declare a direct, non-sensitive string property
+with `x-a2a-artifact: true` in a unary module's output schema and return an opaque
+ID. The trusted asynchronous resolver receives that ID and the authenticated
+`Identity`. It returns `HostedArtifact` metadata for an authorized download or
+reports that no link is available.
+
+The Python adapter also projects a direct `ArtifactRef` field declared with the
+Core artifact assertions and `x-a2a-artifact: true`. It checks that the host's
+issued media type and byte count match the final structured result before
+adding the link. The existing opaque-ID fields are still supported.
+
+| SDK | Enable hosted links |
+| --- | --- |
+| Python | Pass `artifact_links=ArtifactLinkPolicy(resolve, {"downloads.example.com"})` to `async_serve`, `serve`, or `A2AServerFactory.create`. |
+| TypeScript | Pass `artifactLinks: new ArtifactLinkPolicy(resolve, ["downloads.example.com"])` to `asyncServe`, `serve`, or `A2AServerFactory.create`. The resolver returns `url`, `filename`, `mediaType`, `sizeBytes`, and `expiresAt`. |
+| Rust | Implement `ArtifactResolver` for the host, then pass `ArtifactLinkPolicy::new(resolver, ["downloads.example.com"])?` to `APCoreA2A::builder().artifact_links(policy)`. The resolver returns `HostedArtifact` with `url`, `filename`, `media_type`, `size_bytes`, and `expires_at`. |
 
 The adapter checks the exact HTTPS host allowlist, expiry in Unix seconds, and the link's size before
 adding an A2A URL `Part` with filename and media type alongside the final validated data part. The size
-cap defaults to 8 MiB and is configurable with `max_bytes`. The download host serves the bytes and
+cap defaults to 8 MiB and is configurable in the link policy. Configure request authentication so
+the adapter can bind the resolution to the verified caller. Links require a final validated unary
+result and a stable output declaration. If the Core runtime cannot establish that proof, the adapter
+keeps the normal result data. The download host serves the bytes and
 enforces the caller's authorization, expiry, and byte limit, including access from previously stored tasks.
 
 ## File Structure

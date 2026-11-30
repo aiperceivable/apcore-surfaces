@@ -164,7 +164,7 @@ Rust. The **equivalent** layout, which satisfies this standard:
 
 ```
 examples/
-├── run/
+├── mcp-server/
 │   ├── main.rs                # Unified launcher (= examples/run.{ext})
 │   └── modules.rs             # All 5 module definitions
 ├── extensions/
@@ -186,7 +186,7 @@ demo uses the `module()` factory per §2.2 rather than `binding.yaml` files, whi
 
 ## 5. Launcher Requirements
 
-### 5.1 Unified Launcher (`examples/run.{ext}`, or `examples/run/main.rs` in Rust)
+### 5.1 Unified Launcher (`examples/run.{ext}`, or `examples/mcp-server/main.rs` in Rust)
 
 Must:
 1. Discover all 3 class-based modules via `Registry.discover()` — or, in Rust, register them

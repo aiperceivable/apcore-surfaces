@@ -220,16 +220,16 @@ src/
 
 ## Examples
 
-A self-contained example lives in [`examples/run/main.rs`](examples/run/main.rs). It
+A self-contained example lives in [`examples/a2a-server/main.rs`](examples/a2a-server/main.rs). It
 registers a tiny in-code `demo.greet` module and serves it as an A2A agent — **no
 extensions directory or deployed modules required**:
 
 ```bash
 # Serve the demo module on port 8000
-cargo run --example run
+cargo run --example a2a-server
 
 # Bind to a different port if 8000 is taken (e.g. by a Docker container)
-A2A_URL=http://localhost:8001 cargo run --example run
+A2A_URL=http://localhost:8001 cargo run --example a2a-server
 ```
 
 > **Port 8000 already in use?** If `curl http://localhost:8000/...` returns a

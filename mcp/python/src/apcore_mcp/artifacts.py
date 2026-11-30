@@ -7,9 +7,14 @@ import re
 from dataclasses import dataclass
 from threading import Lock
 from time import monotonic
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from apcore import Identity
+from pydantic import ValidationError
+
+if TYPE_CHECKING:
+    from apcore.artifacts import ArtifactContent
 
 ARTIFACT_URI_PREFIX = "apcore-artifact://"
 _ARTIFACT_ID = re.compile("[a-f0-9]{32}")
@@ -85,3 +90,16 @@ class MCPArtifactStore:
             if artifact.owner != authority:
                 return None
             return artifact
+
+    async def read(self, artifact_id: str, identity: Identity, max_bytes: int) -> ArtifactContent | None:
+        """Implement Core's host store interface for the same authority and bytes."""
+        from apcore.artifacts import ArtifactContent, ArtifactRef
+
+        artifact = self.read_uri(ARTIFACT_URI_PREFIX + artifact_id, identity)
+        if artifact is None or len(artifact.content) > max_bytes:
+            return None
+        try:
+            reference = ArtifactRef(id=artifact_id, media_type=artifact.mime_type, size_bytes=len(artifact.content))
+        except ValidationError:
+            return None
+        return ArtifactContent(ref=reference, content=artifact.content)

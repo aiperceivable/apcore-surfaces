@@ -84,7 +84,7 @@ impl PartConverter {
                     Ok(Value::String(text.clone()))
                 }
             }
-            Part::FileUrl { .. } | Part::FileRaw { .. } => {
+            Part::HostedFileUrl { .. } | Part::FileUrl { .. } | Part::FileRaw { .. } => {
                 Err("FilePart is not supported".to_string())
             }
         }

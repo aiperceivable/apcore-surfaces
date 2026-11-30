@@ -6,12 +6,16 @@ on:
     paths:
       - '*/rust/**'
       - '*/conformance/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - '.github/workflows/rust.yml'
       - 'scripts/verify-rust-surface.py'
   pull_request:
     paths:
       - '*/rust/**'
       - '*/conformance/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - '.github/workflows/rust.yml'
       - 'scripts/verify-rust-surface.py'
   workflow_dispatch:
@@ -22,9 +26,9 @@ permissions:
 env:
   # Bootstrap the registry-shaped lockfiles from the reviewed Core commit
   # while the matching prerelease is unpublished.
-  CORE_REF: dfc747852c4178f20ccc8d3b03933d28b8f89147
+  CORE_REF: 403482c27d5f88d3f070a01ecd1cb103ebfc97f9
   CORE_CRATE_VERSION: 1.0.0-beta.1
-  CORE_CRATE_SHA256: e7f98adc75722b5b39d6df501162fef2efe829a3e37e3a806368633b3e3c7279
+  CORE_CRATE_SHA256: 19dc73726e9aac784e05bb9e99ee3de032b720cde10e2fefa0b5b4a93017d96c
 
 jobs:
   source:

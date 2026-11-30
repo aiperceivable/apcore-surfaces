@@ -4,6 +4,7 @@
 
 pub mod adapters;
 pub mod apcore_a2a;
+pub mod artifacts;
 pub mod auth;
 pub mod cli;
 pub mod client;
@@ -28,6 +29,9 @@ pub use crate::apcore_a2a::{
 };
 pub use crate::apcore_a2a::{
     APCoreA2A, APCoreA2ABuilder, APCoreA2AConfig, APCoreA2AError, BackendSource,
+};
+pub use crate::artifacts::{
+    ArtifactLinkPolicy, ArtifactLinkPolicyError, ArtifactResolver, HostedArtifact,
 };
 
 // Re-exports: auth

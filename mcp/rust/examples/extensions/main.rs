@@ -2,7 +2,7 @@
 //!
 //! This example mirrors `apcore-mcp-python/examples/extensions/` and
 //! `apcore-mcp-typescript/examples/extensions/`: instead of registering
-//! modules inline (as `examples/run/` does), it groups module definitions
+//! modules inline (as `examples/mcp-server/` does), it groups module definitions
 //! into a `modules/` subdirectory and registers them via a discovery-style
 //! enumeration. In Python, each `extensions/*.py` file is auto-imported by
 //! the apcore Registry; in Rust, we approximate this by listing each

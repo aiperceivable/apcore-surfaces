@@ -732,7 +732,7 @@ packages:
     resolution: {integrity: sha512-7UvmKalWRt1wgjL1RrGxoSJW/0QZFIegpeGvZG9kjp8vrRu55XTHbwnqq2GpXm9uLbcuhxm3IqX9OB4MZR1b2A==}
 
   apcore-js@1.0.0-beta.1:
-    resolution: {integrity: sha512-kVIQE2QC6RyO++rnW69hYPhVOmqpN2DgkgOHXoUN/u011HiNGMCuvU6IRRFjjkXqYmnMgctCVJA3vvImGk0zTg==}
+    resolution: {integrity: sha512-uRfWfWg/RvaGuj0QMb6LSSGEQiVJiD/tPPv+RTWuKZgBQwdta5UFLIlV/hdLe7Gfhlg+0KeywMIdtvvFtGNT0Q==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       typescript: ^5.5.0

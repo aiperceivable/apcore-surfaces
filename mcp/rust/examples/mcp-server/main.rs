@@ -2,11 +2,11 @@
 //!
 //! Usage (from the project root):
 //!
-//!     cargo run --example run
+//!     cargo run --example mcp-server
 //!
 //! Enable JWT authentication by setting APCORE_JWT_SECRET:
 //!
-//!     APCORE_JWT_SECRET=my-secret cargo run --example run
+//!     APCORE_JWT_SECRET=my-secret cargo run --example mcp-server
 //!
 //! Then open http://127.0.0.1:8000/explorer in your browser.
 //!

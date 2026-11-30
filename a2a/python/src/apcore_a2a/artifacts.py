@@ -12,8 +12,27 @@ from urllib.parse import urlsplit
 
 from a2a.types import Part
 from apcore import Executor, Identity
-from apcore.builtin_steps import BuiltinExecute, BuiltinOutputValidation
+from apcore.builtin_steps import (
+    BuiltinACLCheck,
+    BuiltinApprovalGate,
+    BuiltinCallChainGuard,
+    BuiltinContextCreation,
+    BuiltinExecute,
+    BuiltinInputValidation,
+    BuiltinMiddlewareAfter,
+    BuiltinMiddlewareBefore,
+    BuiltinModuleLookup,
+    BuiltinOutputValidation,
+    BuiltinReturnResult,
+    _BuiltinPostValidationPolicy,
+)
 from apcore.schema.hardening import validate_schema_dict
+
+try:
+    from apcore._artifact_projection import is_direct_artifact_reference, parse_artifact_reference
+except ImportError:
+    is_direct_artifact_reference = None  # type: ignore[assignment]
+    parse_artifact_reference = None  # type: ignore[assignment]
 
 _OPAQUE_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 _HOST = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:[.][a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*")
@@ -22,6 +41,24 @@ _MEDIA_TYPE = re.compile(r"[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-
 # can place a second annotation on the same instance path.
 _SCHEMA_APPLICATORS = frozenset(
     {"$ref", "$dynamicRef", "allOf", "anyOf", "oneOf", "if", "then", "else", "dependentSchemas", "patternProperties"}
+)
+_GOVERNED_OUTPUT_STEPS = (
+    (BuiltinContextCreation, "context_creation"),
+    (BuiltinModuleLookup, "module_lookup"),
+    (BuiltinACLCheck, "acl_check"),
+    (BuiltinApprovalGate, "approval_gate"),
+    (BuiltinExecute, "execute"),
+    (BuiltinOutputValidation, "output_validation"),
+    (BuiltinReturnResult, "return_result"),
+)
+_OTHER_CORE_STEPS = frozenset(
+    {
+        BuiltinCallChainGuard,
+        BuiltinInputValidation,
+        BuiltinMiddlewareBefore,
+        BuiltinMiddlewareAfter,
+        _BuiltinPostValidationPolicy,
+    }
 )
 
 
@@ -94,29 +131,45 @@ class ArtifactLinkPolicy:
             and not parts.fragment
         )
 
-    async def _resolve_parts(self, output: dict[str, Any], fields: tuple[str, ...], identity: Identity) -> list[Part]:
+    async def _resolve_parts(
+        self, output: dict[str, Any], fields: tuple[tuple[str, dict[str, Any] | None], ...], identity: Identity
+    ) -> list[Part]:
         artifacts: list[HostedArtifact] = []
         unique_ids: set[str] = set()
-        for field in fields:
-            artifact_id = output.get(field)
+        for field, reference_schema in fields:
+            value = output.get(field)
+            reference = (
+                parse_artifact_reference(value, reference_schema)
+                if reference_schema is not None and parse_artifact_reference is not None
+                else None
+            )
+            if reference_schema is not None and reference is None:
+                continue
+            artifact_id = reference.id if reference is not None else value
             if not isinstance(artifact_id, str) or not _OPAQUE_ID.fullmatch(artifact_id) or artifact_id in unique_ids:
                 continue
-            unique_ids.add(artifact_id)
             try:
                 metadata = await self._resolve(artifact_id, identity)
             except Exception:
                 continue  # Do not expose resolver errors or signed URLs in task diagnostics.
-            if isinstance(metadata, HostedArtifact):
+            if not isinstance(metadata, HostedArtifact):
+                continue
+            if reference is not None and (metadata.media_type, metadata.size_bytes) != (
+                reference.media_type,
+                reference.size_bytes,
+            ):
+                continue
+            if self._is_allowed(metadata):
+                unique_ids.add(artifact_id)
                 artifacts.append(metadata)
 
         return [
             Part(url=artifact.url, media_type=artifact.media_type, filename=artifact.filename)
             for artifact in artifacts
-            if self._is_allowed(artifact)
         ]
 
 
-def _link_fields(schema: Any) -> tuple[str, ...]:
+def _link_fields(schema: Any) -> tuple[tuple[str, dict[str, Any] | None], ...]:
     if not isinstance(schema, dict) or schema.get("type") != "object":
         return ()
     if schema.get("x-sensitive") or not _SCHEMA_APPLICATORS.isdisjoint(schema):
@@ -124,15 +177,19 @@ def _link_fields(schema: Any) -> tuple[str, ...]:
     properties = schema.get("properties")
     if not isinstance(properties, dict):
         return ()
-    return tuple(
-        name
-        for name, declaration in properties.items()
-        if isinstance(declaration, dict)
-        and declaration.get("type") == "string"
-        and declaration.get("x-a2a-artifact") is True
-        and not declaration.get("x-sensitive")
-        and _SCHEMA_APPLICATORS.isdisjoint(declaration)
-    )
+    fields: list[tuple[str, dict[str, Any] | None]] = []
+    for name, declaration in properties.items():
+        if not isinstance(declaration, dict) or declaration.get("x-a2a-artifact") is not True:
+            continue
+        if is_direct_artifact_reference is not None and is_direct_artifact_reference(schema, declaration):
+            fields.append((name, declaration))
+        elif (
+            declaration.get("type") == "string"
+            and not declaration.get("x-sensitive")
+            and _SCHEMA_APPLICATORS.isdisjoint(declaration)
+        ):
+            fields.append((name, None))
+    return tuple(fields)
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,7 +198,7 @@ class _ArtifactDeclaration:
     skill_id: str
     registration: Any
     schema: dict[str, Any]
-    fields: tuple[str, ...]
+    fields: tuple[tuple[str, dict[str, Any] | None], ...]
     identity: Identity
 
     def is_current(self) -> bool:
@@ -172,8 +229,17 @@ def _artifact_declaration(
     if not isinstance(executor, Executor) or executor.registry is not registry:
         return None
     try:
-        step_types = {type(step) for step in executor.current_strategy.steps}
-        if not {BuiltinExecute, BuiltinOutputValidation} <= step_types:
+        if getattr(executor.call_async_with_trace, "__func__", None) is not Executor.call_async_with_trace:
+            return None
+        steps = executor.current_strategy.steps
+        if any(getattr(step.execute, "__func__", None) is not type(step).execute for step in steps):
+            return None
+        # Other Core steps can run around the required steps. Custom steps
+        # have mutable pipeline state and can replace the module or output.
+        if (
+            tuple((type(step), step.name) for step in steps if type(step) not in _OTHER_CORE_STEPS)
+            != _GOVERNED_OUTPUT_STEPS
+        ):
             return None
         registration = registry._resolve_registration(skill_id, None)
         if registration is None or callable(getattr(registration.module, "stream", None)):
@@ -194,16 +260,19 @@ def _artifact_declaration(
 
 
 def _validated_output(trace: Any) -> bool:
-    """Ignore outputs recovered from a failure before final validation."""
-    completed = set()
+    """Require ordered governance and final validation in the last attempt."""
+    required = tuple(name for _, name in _GOVERNED_OUTPUT_STEPS)
+    next_step = 0
     for step in trace.steps:
         if step.name == "context_creation":
-            completed.clear()
+            next_step = 0
         if (
-            not step.skipped
+            next_step < len(required)
+            and step.name == required[next_step]
+            and not step.skipped
             and not step.skip_reason
             and step.result.action == "continue"
             and step.result.explanation is None
         ):
-            completed.add(step.name)
-    return {"execute", "output_validation", "return_result"} <= completed
+            next_step += 1
+    return trace.success and next_step == len(required)

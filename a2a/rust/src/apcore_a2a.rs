@@ -12,6 +12,7 @@ use axum::Router;
 use crate::adapters::agent_card::AgentCard;
 use crate::adapters::parts::PartConverter;
 use crate::adapters::schema::SchemaConverter;
+use crate::artifacts::ArtifactLinkPolicy;
 use crate::auth::protocol::Authenticator;
 use crate::server::executor::ApCoreAgentExecutor;
 use crate::server::factory::{A2AServerFactory, CreateOptions};
@@ -100,6 +101,8 @@ pub struct APCoreA2AConfig {
     /// binding reports today, so an operator comparing the two transports
     /// otherwise sees the reason on one and not the other.
     pub disclose_refusal_reason: bool,
+    /// Hosted artifact URL projection for authenticated unary calls. Off by default.
+    pub artifact_links: Option<ArtifactLinkPolicy>,
 }
 
 impl Default for APCoreA2AConfig {
@@ -117,6 +120,7 @@ impl Default for APCoreA2AConfig {
             sys_modules: false,
             cors_origins: vec![],
             disclose_refusal_reason: false,
+            artifact_links: None,
         }
     }
 }
@@ -168,6 +172,12 @@ impl APCoreA2ABuilder {
     /// Forward apcore's own reason for a governance refusal (srs FR-ERR-011).
     pub fn disclose_refusal_reason(mut self, disclose: bool) -> Self {
         self.config.disclose_refusal_reason = disclose;
+        self
+    }
+
+    /// Enable hosted artifact URLs with the supplied host policy.
+    pub fn artifact_links(mut self, policy: ArtifactLinkPolicy) -> Self {
+        self.config.artifact_links = Some(policy);
         self
     }
 
@@ -359,13 +369,15 @@ pub async fn build_app_with_auth(
     warn_on_unprotected_control_surface(&executor);
 
     let part_converter = PartConverter::new(SchemaConverter::new());
-    let agent_executor = Arc::new(
+    let mut agent_executor =
         ApCoreAgentExecutor::new(executor.clone(), part_converter, config.execution_timeout)
-            .with_disclose_refusal_reason(config.disclose_refusal_reason),
-    );
+            .with_disclose_refusal_reason(config.disclose_refusal_reason);
+    if let Some(policy) = config.artifact_links {
+        agent_executor = agent_executor.with_artifact_links(policy);
+    }
     let factory = A2AServerFactory::new();
     let mut opts = CreateOptions::new(
-        agent_executor,
+        Arc::new(agent_executor),
         &config.name,
         &config.description,
         &config.version,

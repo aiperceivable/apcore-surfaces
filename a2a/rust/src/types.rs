@@ -66,10 +66,24 @@ impl TaskState {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Part {
-    Text { text: String },
-    Data { data: Value },
-    FileUrl { url: String },
-    FileRaw { raw: String },
+    Text {
+        text: String,
+    },
+    Data {
+        data: Value,
+    },
+    HostedFileUrl {
+        url: String,
+        filename: String,
+        #[serde(rename = "mediaType")]
+        media_type: String,
+    },
+    FileUrl {
+        url: String,
+    },
+    FileRaw {
+        raw: String,
+    },
 }
 
 impl Part {

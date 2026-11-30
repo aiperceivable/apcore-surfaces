@@ -6,20 +6,31 @@
 //! `tasks/cancel`) and a `global_deadline` derived from `execution_timeout`
 //! (bounds both the single-shot and streaming paths).
 
+use std::any::TypeId;
+use std::future::Future;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use apcore::acl::ACL;
+use apcore::builtin_steps::BuiltinPostValidationPolicy;
 use apcore::cancel::CancelToken;
 use apcore::context::{Context, Identity};
 use apcore::errors::{ErrorCode, ModuleError};
-use apcore::executor::Executor as ApcoreExecutor;
+use apcore::executor::{validate_against_schema, Executor as ApcoreExecutor};
+use apcore::{
+    BuiltinACLCheck, BuiltinApprovalGate, BuiltinCallChainGuard, BuiltinContextCreation,
+    BuiltinExecute, BuiltinInputValidation, BuiltinMiddlewareAfter, BuiltinMiddlewareBefore,
+    BuiltinModuleLookup, BuiltinOutputValidation, BuiltinReturnResult, ExecutionStrategy,
+    PipelineTrace,
+};
 use serde_json::Value;
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use tokio_stream::StreamExt;
 
 use crate::adapters::parts::PartConverter;
+use crate::artifacts::{link_fields, ArtifactLinkPolicy};
+use crate::types::Artifact;
 
 /// apcore's sentinel for an unauthenticated caller. Mirrors
 /// `apcore::sys_modules::DEFAULT_EXTERNAL_CALLER`, which is crate-private there.
@@ -33,6 +44,68 @@ pub struct ApCoreAgentExecutor {
     /// Whether a governance refusal forwards apcore's own reason instead of the
     /// fixed per-class string (srs FR-ERR-011). Default off.
     disclose_refusal_reason: bool,
+    artifact_links: Option<ArtifactLinkPolicy>,
+}
+
+fn governed_unary_steps() -> [(TypeId, &'static str); 7] {
+    [
+        (TypeId::of::<BuiltinContextCreation>(), "context_creation"),
+        (TypeId::of::<BuiltinModuleLookup>(), "module_lookup"),
+        (TypeId::of::<BuiltinACLCheck>(), "acl_check"),
+        (TypeId::of::<BuiltinApprovalGate>(), "approval_gate"),
+        (TypeId::of::<BuiltinExecute>(), "execute"),
+        (TypeId::of::<BuiltinOutputValidation>(), "output_validation"),
+        (TypeId::of::<BuiltinReturnResult>(), "return_result"),
+    ]
+}
+
+fn trusted_output_strategy(strategy: &ExecutionStrategy) -> bool {
+    // Custom steps have mutable pipeline state and can replace the selected
+    // module or output. A strategy may include other Core steps around the
+    // required governance and output steps.
+    let optional = [
+        TypeId::of::<BuiltinCallChainGuard>(),
+        TypeId::of::<BuiltinMiddlewareBefore>(),
+        TypeId::of::<BuiltinInputValidation>(),
+        TypeId::of::<BuiltinPostValidationPolicy>(),
+        TypeId::of::<BuiltinMiddlewareAfter>(),
+    ];
+    let mut required = governed_unary_steps().into_iter().peekable();
+    for step in strategy.steps() {
+        let step_type = step.as_ref().type_id();
+        if required
+            .peek()
+            .is_some_and(|(expected, _)| *expected == step_type)
+        {
+            required.next();
+        } else if !optional.contains(&step_type) {
+            return false;
+        }
+    }
+    required.peek().is_none()
+}
+
+fn validated_output(trace: &PipelineTrace) -> bool {
+    let Some(attempt_start) = trace
+        .steps
+        .iter()
+        .rposition(|step| step.name == "context_creation")
+    else {
+        return false;
+    };
+    let mut completed = trace.steps[attempt_start..]
+        .iter()
+        .filter(|step| {
+            !step.skipped
+                && step.skip_reason.is_none()
+                && step.result.action == "continue"
+                && step.result.explanation.is_none()
+        })
+        .map(|step| step.name.as_str());
+    trace.success
+        && governed_unary_steps()
+            .into_iter()
+            .all(|(_, required)| completed.any(|step| step == required))
 }
 
 impl ApCoreAgentExecutor {
@@ -46,6 +119,7 @@ impl ApCoreAgentExecutor {
             part_converter,
             execution_timeout_secs,
             disclose_refusal_reason: false,
+            artifact_links: None,
         }
     }
 
@@ -63,6 +137,13 @@ impl ApCoreAgentExecutor {
 
     pub fn disclose_refusal_reason(&self) -> bool {
         self.disclose_refusal_reason
+    }
+
+    /// Project authorized hosted artifact links on finalized unary task results.
+    #[must_use]
+    pub fn with_artifact_links(mut self, policy: ArtifactLinkPolicy) -> Self {
+        self.artifact_links = Some(policy);
+        self
     }
 
     pub fn part_converter(&self) -> &PartConverter {
@@ -202,7 +283,16 @@ impl ApCoreAgentExecutor {
     ) -> Result<Value, ModuleError> {
         let ctx = self.build_context(identity, cancel_token.clone());
         let fut = self.executor.call(module_id, inputs, Some(&ctx), None);
-        match tokio::time::timeout(self.execution_timeout(), fut).await {
+        self.bounded_call(&cancel_token, fut).await
+    }
+
+    #[allow(clippy::result_large_err)] // preserves the Core error from the call
+    async fn bounded_call<T>(
+        &self,
+        cancel_token: &CancelToken,
+        call: impl Future<Output = Result<T, ModuleError>>,
+    ) -> Result<T, ModuleError> {
+        match tokio::time::timeout(self.execution_timeout(), call).await {
             Ok(result) => result,
             Err(_) => {
                 cancel_token.cancel();
@@ -212,6 +302,62 @@ impl ApCoreAgentExecutor {
                 ))
             }
         }
+    }
+
+    #[allow(clippy::result_large_err)]
+    pub(crate) async fn call_artifact(
+        &self,
+        module_id: &str,
+        inputs: Value,
+        identity: Option<Identity>,
+        cancel_token: CancelToken,
+        task_id: &str,
+    ) -> Result<Artifact, ModuleError> {
+        let declaration = match (&self.artifact_links, identity.as_ref()) {
+            (Some(policy), Some(identity))
+                if !identity.id().is_empty()
+                    && trusted_output_strategy(self.executor.strategy()) =>
+            {
+                self.executor
+                    .registry()
+                    .capture_output_declaration(module_id)
+                    .and_then(|declaration| {
+                        let fields = link_fields(declaration.schema());
+                        (!fields.is_empty()).then_some((policy, identity, declaration, fields))
+                    })
+            }
+            _ => None,
+        };
+        let Some((policy, caller, declaration, fields)) = declaration else {
+            let output = self.call(module_id, inputs, identity, cancel_token).await?;
+            return Ok(self.part_converter.output_to_parts(&output, task_id));
+        };
+
+        let deadline = tokio::time::Instant::now() + self.execution_timeout();
+        let ctx = self.build_context(Some(caller.clone()), cancel_token.clone());
+        let call = self
+            .executor
+            .call_with_trace(module_id, inputs, Some(&ctx), None, None);
+        let (output, trace) = self.bounded_call(&cancel_token, call).await?;
+        let mut artifact = self.part_converter.output_to_parts(&output, task_id);
+        if let Some(data) = output.as_object() {
+            if validated_output(&trace)
+                && !declaration.is_streaming()
+                && validate_against_schema(&output, declaration.schema(), "Output").is_ok()
+                && declaration.is_current()
+            {
+                let resolve = policy.resolve_parts(data, &fields, caller);
+                let parts = tokio::select! {
+                    biased;
+                    () = cancel_token.cancelled() => Vec::new(),
+                    result = tokio::time::timeout_at(deadline, resolve) => result.unwrap_or_default(),
+                };
+                if !parts.is_empty() && declaration.is_current() && !cancel_token.is_cancelled() {
+                    artifact.parts.extend(parts);
+                }
+            }
+        }
+        Ok(artifact)
     }
 
     /// Streaming execution (`message/stream`). Spawns a task that drives the
@@ -353,5 +499,35 @@ mod tests {
             ctx.identity.is_none(),
             "identity must stay null, not be synthesized"
         );
+    }
+
+    #[test]
+    fn artifact_trace_checks_the_final_attempts_governance_steps() {
+        let steps: Vec<_> = governed_unary_steps()
+            .into_iter()
+            .map(|(_, name)| apcore::StepTrace {
+                name: name.to_owned(),
+                duration_ms: 0.0,
+                result: apcore::StepResult::default(),
+                skipped: false,
+                decision_point: false,
+                skip_reason: None,
+            })
+            .collect();
+        let mut trace = PipelineTrace::new("example.download".to_owned(), "standard".to_owned());
+        trace.success = true;
+        trace.steps.clone_from(&steps);
+        assert!(validated_output(&trace));
+
+        trace.steps.extend(steps);
+        let final_acl = trace
+            .steps
+            .iter_mut()
+            .rev()
+            .find(|step| step.name == "acl_check")
+            .unwrap();
+        final_acl.skipped = true;
+        final_acl.skip_reason = Some("no_match".to_owned());
+        assert!(!validated_output(&trace));
     }
 }

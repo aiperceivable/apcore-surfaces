@@ -39,6 +39,12 @@ from apcore_mcp.server.router import (
 )
 from apcore_mcp.server.transport import _protocol_source_var, _scoped_sse_request, transport_session_var
 
+try:
+    from apcore._artifact_projection import is_direct_artifact_reference, parse_artifact_reference
+except ImportError:
+    is_direct_artifact_reference = None  # type: ignore[assignment]
+    parse_artifact_reference = None  # type: ignore[assignment]
+
 logger = logging.getLogger(__name__)
 
 
@@ -46,6 +52,7 @@ _NO_APPROVAL_CREDENTIAL = object()
 
 
 _AI_INTENT_KEYS = ("x-when-to-use", "x-when-not-to-use", "x-common-mistakes", "x-workflow-hints")
+_ARTIFACT_REFERENCE_ASSERTIONS = frozenset({"x-artifact-ref", "x-media-types", "x-max-bytes"})
 
 # aiperceivable/apcore-mcp#15: the three read-only `system.*` namespaces.
 # `system.control.*` is deliberately excluded -- it performs writes and stays
@@ -1023,12 +1030,30 @@ class MCPServerFactory:
                 continue
             if definition.get("x-sensitive") is True:
                 continue
-            key = result.structuredContent.get(name)
+            value = result.structuredContent.get(name)
+            reference = None
+            if not _ARTIFACT_REFERENCE_ASSERTIONS.isdisjoint(definition):
+                if (
+                    is_direct_artifact_reference is None
+                    or parse_artifact_reference is None
+                    or not isinstance(value, dict)
+                    or not is_direct_artifact_reference(schema, definition)
+                ):
+                    continue
+                reference = parse_artifact_reference(value, definition)
+                if reference is None:
+                    continue
+            elif definition.get("type") != "string":
+                continue
+            key = reference.id if reference is not None else value
             if not isinstance(key, str) or len(key) != 32 or key in emitted:
                 continue
             uri = ARTIFACT_URI_PREFIX + key
             artifact = store.read_uri(uri, identity)
-            if artifact is not None:
+            if artifact is not None and (
+                reference is None
+                or (artifact.mime_type, len(artifact.content)) == (reference.media_type, reference.size_bytes)
+            ):
                 emitted.add(key)
                 result.content.append(mcp_types.ResourceLink(
                     type="resource_link",

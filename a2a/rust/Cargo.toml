@@ -67,5 +67,5 @@ name = "apcore-a2a"
 path = "src/bin/apcore-a2a.rs"
 
 [[example]]
-name = "run"
-path = "examples/run/main.rs"
+name = "a2a-server"
+path = "examples/a2a-server/main.rs"

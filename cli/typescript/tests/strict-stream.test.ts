@@ -150,6 +150,7 @@ it.skipIf(!hasCompletion)("closes a strict stream and records one failed audit w
       outDir: directory,
       outExtension: () => ({ js: ".mjs" }),
       format: ["esm"],
+      external: ["keytar"],
       dts: false,
       silent: true,
     });

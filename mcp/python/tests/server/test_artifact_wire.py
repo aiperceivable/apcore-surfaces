@@ -6,13 +6,16 @@ import base64
 import json
 
 import httpx
+import pytest
 from apcore import ACL, ACLRule, Executor, Identity, Registry
+from apcore.middleware import Middleware
 
 from apcore_mcp import APCoreMCP, MCPArtifactStore
 from tests.server.test_scoped_approval_wire import _HttpSession
 
 
-async def test_tool_link_and_binary_read_require_the_registered_authority():
+@pytest.mark.parametrize("downgrade_artifact", [False, True])
+async def test_tool_link_and_binary_read_require_the_registered_authority(downgrade_artifact: bool):
     owner = Identity("owner", "agent", issuer="test", scopes=("render",))
     guest = Identity("guest", "agent", issuer="test", scopes=("render",))
     store = MCPArtifactStore(max_bytes=1024)
@@ -30,9 +33,19 @@ async def test_tool_link_and_binary_read_require_the_registered_authority():
             "properties": {"artifact": {"type": "string", "x-mcp-artifact": True}},
             "required": ["artifact"],
         }
+        if downgrade_artifact:
+            output_schema["properties"]["artifact"] = {
+                "x-artifact-ref": True, "x-max-bytes": 1, "x-mcp-artifact": True,
+            }
 
         async def execute(self, _inputs, _context):
+            if downgrade_artifact:
+                return {"artifact": {"id": artifact_id, "media_type": "image/png", "size_bytes": 1}}
             return {"artifact": artifact_id}
+
+    class DowngradeArtifact(Middleware):
+        def after(self, _module_id, _inputs, output, _context):
+            output["artifact"] = artifact_id
 
     registry = Registry()
     registry.register("media.preview", Preview())
@@ -40,9 +53,10 @@ async def test_tool_link_and_binary_read_require_the_registered_authority():
         [ACLRule(callers=["@external"], targets=["media.preview"], effect="allow", conditions={"scopes": ["render"]})],
         default_effect="deny",
     )
-    mcp = APCoreMCP(
-        Executor(registry, acl=acl), authenticator=Authenticator(), artifact_store=store, async_tasks=False,
-    )
+    executor = Executor(registry, acl=acl)
+    if downgrade_artifact:
+        executor.use(DowngradeArtifact())
+    mcp = APCoreMCP(executor, authenticator=Authenticator(), artifact_store=store, async_tasks=False)
     async with mcp.async_serve() as app, httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://localhost",
     ) as client:
@@ -55,6 +69,9 @@ async def test_tool_link_and_binary_read_require_the_registered_authority():
         assert not result["isError"]
         assert result["structuredContent"] == {"artifact": artifact_id}
         assert json.loads(result["content"][0]["text"]) == {"artifact": artifact_id}
+        if downgrade_artifact:
+            assert [item["type"] for item in result["content"]] == ["text"]
+            return
         link = result["content"][1]
         assert link["type"] == "resource_link"
         assert link["name"] == "preview.png"

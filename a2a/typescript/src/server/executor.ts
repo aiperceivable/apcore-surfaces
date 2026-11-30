@@ -18,6 +18,7 @@ import {
 } from "../adapters/errors.js";
 import type { PartConverter } from "../adapters/parts.js";
 import type { Registry } from "../adapters/agent-card.js";
+import { captureArtifactDeclaration, hostedArtifactParts, type ArtifactLinkPolicy } from "../artifact-links.js";
 import { identityOf, scopedOwner, TASK_OWNER_KEY, TASK_SKILL_KEY } from "./context.js";
 
 /**
@@ -104,6 +105,7 @@ export interface ApCoreAgentExecutorOptions {
   };
   partConverter: PartConverter;
   registry?: Registry;
+  artifactLinks?: ArtifactLinkPolicy;
   executionTimeout?: number;
   onStateChange?: (oldState: string, newState: string) => void;
   /**
@@ -136,6 +138,7 @@ export class ApCoreAgentExecutor implements AgentExecutor {
   private executor: ApCoreAgentExecutorOptions["executor"];
   private partConverter: PartConverter;
   private registry?: Registry;
+  private readonly artifactLinks?: ArtifactLinkPolicy;
   // Public executionTimeout is in seconds (matches the Python binding); stored
   // here in milliseconds for setTimeout / global_deadline arithmetic.
   private executionTimeoutMs: number;
@@ -148,6 +151,7 @@ export class ApCoreAgentExecutor implements AgentExecutor {
     this.executor = opts.executor;
     this.partConverter = opts.partConverter;
     this.registry = opts.registry;
+    this.artifactLinks = opts.artifactLinks;
     this.executionTimeoutMs = (opts.executionTimeout ?? 300) * 1000;
     this.onStateChange = opts.onStateChange;
     this.errorMapper = opts.discloseRefusalReason
@@ -249,18 +253,39 @@ export class ApCoreAgentExecutor implements AgentExecutor {
     if (task.terminal !== undefined) return;
     const inputObj = typeof inputs === "string" ? { text: inputs } : inputs;
     const globalDeadline = (Date.now() + this.executionTimeoutMs) / 1000;
+    const deadline = performance.now() + this.executionTimeoutMs;
     // Only a client cancellation can preempt the host wait. Core may
     // signal its own token before reporting a typed timeout or cancellation.
     const clientSignal = task.clientCancellation.signal;
 
     try {
-      const apcoreCtx = Context.create(getAuthIdentity() ?? null, null, task.token, undefined, undefined, globalDeadline);
-      if (canStream) {
+      const identity = getAuthIdentity();
+      const policy = this.artifactLinks;
+      const declaration = policy && identity === identityOf(context.context)
+        ? captureArtifactDeclaration(this.registry, this.executor, skillId, identity)
+        : null;
+      const apcoreCtx = Context.create<null>(identity, null, task.token, undefined, undefined, globalDeadline);
+      if (canStream && declaration === null) {
         await this.executeStreaming(eventBus, task, skillId, inputObj, apcoreCtx);
       } else {
-        const output = await withTimeout(
-          this.executor.callAsync(skillId, inputObj, apcoreCtx), this.executionTimeoutMs, clientSignal,
-        );
+        const [output, trace] = declaration
+          ? await withTimeout(declaration.executor.callWithTrace(skillId, inputObj, apcoreCtx, {
+            strategy: declaration.strategy,
+          }), Math.max(0, deadline - performance.now()), clientSignal)
+          : await withTimeout(this.executor.callAsync(skillId, inputObj, apcoreCtx), this.executionTimeoutMs, clientSignal)
+            .then((result) => [result, undefined] as const);
+
+        const isActive = () => !clientSignal.aborted && !task.token.signal.aborted && performance.now() < deadline;
+        let links: Part[] = [];
+        if (policy && declaration && trace && isActive()) {
+          try {
+            const parts = await withTimeout(hostedArtifactParts(policy, declaration, output, trace, isActive),
+              Math.max(0, deadline - performance.now()), clientSignal);
+            if (isActive()) links = parts;
+          } catch {
+            // The optional resolver shares the turn's budget and may not fail a completed Core result.
+          }
+        }
         if (clientSignal.aborted) return;
         if (task.token.signal.aborted) {
           this.publishOutcome(task, eventBus, "working", "canceled", "Execution cancelled");
@@ -268,6 +293,7 @@ export class ApCoreAgentExecutor implements AgentExecutor {
         }
 
         const artifact = this.partConverter.outputToParts(output, taskId);
+        if (links.length) artifact.parts.push(...links);
         eventBus.publish(AgentEvent.artifactUpdate({
           taskId,
           contextId,

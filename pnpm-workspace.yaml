@@ -1,0 +1,12 @@
+packages:
+  - toolkit/typescript
+  - mcp/typescript
+  - a2a/typescript
+  - cli/typescript
+linkWorkspacePackages: true
+allowBuilds:
+  esbuild: true
+  keytar: true
+onlyBuiltDependencies:
+  - esbuild
+  - keytar
