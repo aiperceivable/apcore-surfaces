@@ -26,9 +26,9 @@ permissions:
 env:
   # Bootstrap the registry-shaped lockfiles from the reviewed Core commit
   # while the matching prerelease is unpublished.
-  CORE_REF: 403482c27d5f88d3f070a01ecd1cb103ebfc97f9
+  CORE_REF: 3f6c785fab4a4a7140637fbb21039f1d65d0274b
   CORE_CRATE_VERSION: 1.0.0-beta.1
-  CORE_CRATE_SHA256: 19dc73726e9aac784e05bb9e99ee3de032b720cde10e2fefa0b5b4a93017d96c
+  CORE_CRATE_SHA256: 49109b2f64808f66f3663d5ac713ae4c3ed7008a812f302244042ab13125b494
 
 jobs:
   source:

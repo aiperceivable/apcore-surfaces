@@ -28,6 +28,20 @@ function createModuleError(
 }
 
 describe("ErrorMapper", () => {
+  it.each([
+    ["POLICY_DENIED", "Access denied", false],
+    ["POLICY_EVALUATION_ERROR", "Policy evaluation failed", true],
+  ] as const)("uses public diagnostics for %s", (code, message, retryable) => {
+    const error = createModuleError(code, "private message", { rule: "private rule" }, {
+      aiGuidance: "private guidance",
+      suggestion: "private suggestion",
+    });
+    expect(mapper.toMcpError(error)).toEqual({
+      isError: true, errorType: code, message, details: null, retryable, userFixable: !retryable,
+      ...(retryable ? {} : { aiGuidance: "Review the request against the host's policy before trying again." }),
+    });
+  });
+
   // TC-ERROR-001 [D10-001 / D10-002]: Unknown exception -> GENERAL_INTERNAL_ERROR (EM-6)
   it("maps unknown exceptions to canonical GENERAL_INTERNAL_ERROR envelope", () => {
     const result = mapper.toMcpError(new TypeError("something unexpected"));

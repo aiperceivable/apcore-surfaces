@@ -3,9 +3,42 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { ACL, createIdentity, Executor, Middleware, Registry } from "apcore-js";
+import { ACL, createIdentity, Executor, Middleware, readArtifact, Registry } from "apcore-js";
 import { expect, it } from "vitest";
 import { MCPArtifactStore, asyncServe } from "../../src/index.js";
+import { projectArtifactLinks } from "../../src/artifacts.js";
+
+it("supports Core reads while preserving resource URI reads", async () => {
+  const owner = createIdentity("owner", "agent");
+  const guest = createIdentity("guest", "agent");
+  const store = new MCPArtifactStore();
+  const content = new Uint8Array([1, 2, 3]);
+  const id = store.put(content, { name: "preview.png", mimeType: "image/png", owner });
+  const ref = { id, media_type: "image/png", size_bytes: content.length };
+
+  expect(await readArtifact(store, ref, owner)).toEqual({ ref, content });
+  expect(await store.read(id, owner, 2)).toBeNull();
+  expect(await readArtifact(store, ref, guest)).toBeNull();
+  expect(store.read("apcore-artifact://" + id, owner)).toEqual({ blob: "AQID", mimeType: "image/png" });
+});
+
+it("keeps valid links when validation of another declaration throws", () => {
+  const owner = createIdentity("owner", "agent");
+  const store = new MCPArtifactStore();
+  const id = store.put(new Uint8Array([1]), { name: "preview.png", mimeType: "image/png", owner });
+  const schema = {
+    type: "object",
+    properties: {
+      broken: {
+        type: "object", "x-mcp-artifact": true, "x-artifact-ref": true,
+        get "x-max-bytes"(): never { throw new Error("unreadable fixture declaration"); },
+      },
+      preview: { type: "string", "x-mcp-artifact": true },
+    },
+  };
+  expect(projectArtifactLinks(store, { broken: {}, preview: id }, schema, owner, { schema, isCurrent: () => true }))
+    .toEqual([{ type: "resource_link", uri: "apcore-artifact://" + id, name: "preview.png", mimeType: "image/png", size: 1 }]);
+});
 
 it.each(["legacy", "canonical", "size-mismatch", "media-mismatch", "over-limit", "downgrade", "ambiguous", "stale", "duplicate"])(
   "only projects a valid guarded link over MCP (%s)", async (scenario) => {

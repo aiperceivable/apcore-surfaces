@@ -620,7 +620,7 @@ packages:
     engines: {node: '>=8'}
 
   apcore-js@1.0.0-beta.1:
-    resolution: {integrity: sha512-uRfWfWg/RvaGuj0QMb6LSSGEQiVJiD/tPPv+RTWuKZgBQwdta5UFLIlV/hdLe7Gfhlg+0KeywMIdtvvFtGNT0Q==}
+    resolution: {integrity: sha512-korVWIY+YubukyJKCpCE7/8lan0AqNjIz1v6GR0qkXqr2oydMdxvrforn05uP6zLyd3yTtc5jS9YPOMplshfAg==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       typescript: ^5.5.0
@@ -629,7 +629,7 @@ packages:
         optional: true
 
   apcore-toolkit@0.16.0-beta.1:
-    resolution: {integrity: sha512-aejP75mEwPcittHawzyJOhWupyFCy7wAxNwVA9teZ41XTPH0irUTiOLrIRxWoRPSCEgZEChOlbzHxkQyqnjhVA==}
+    resolution: {integrity: sha512-Zd1fnHCbX9fIBdUx/zAJl2WglG8o7/eUpg+ueDq7kNYwSse5VAuv5EUL/AcEDIdrfPw7ymDfZfG2CCCv2a2zwg==}
     engines: {node: '>=20.10.0'}
     peerDependencies:
       '@sinclair/typebox': '>=0.31.0'
