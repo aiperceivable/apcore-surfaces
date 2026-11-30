@@ -6,6 +6,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.24.0] - 2026-11-30
+
+Coordinated release targeting Core `0.34.0` and `apcore-toolkit 0.16.0` across Python, TypeScript, and Rust.
+
+### Added
+
+- Forward Core progress and form elicitation through negotiated MCP sessions (stdio, Streamable HTTP, and SSE).
+- Add opt-in bounded media resource links (`resource_link`) with authenticated reads, sensitive-field filtering, and direct Core `ArtifactRef` (`x-artifact-ref`, `x-media-types`, `x-max-bytes`) projection.
+- Map Core durable input wire errors (`INPUT_REQUIRED` and `INPUT_RESUME_UNAVAILABLE`) in `ErrorMapper` across Python, TypeScript, and Rust.
+- Add the MCP management extension SDK reference example under `mcp/examples/management-reference/`.
+
+### Changed
+
+- Require Core `0.34.0` and `apcore-toolkit 0.16.0`, and verify wire cancellation in the shared stdio and Streamable HTTP suite. [PR #133](https://github.com/aiperceivable/apcore-surfaces/pull/133)
+
+### Fixed
+
+- Route inbound cancellation to the active request, derive terminal stream results from Core when available, and fail startup when OpenAPI tools fail to register.
+- Resume foreground Phase B calls through scoped Core approval, keeping the record ID public, returning the private credential only in pending result metadata, and consuming approved grants once.
+
+### Known limitations
+
+- MCP `tools/list` reports the module's static approval annotation. An ACL or execution policy can still require approval for a specific call; use the advertised `com.aiperceivable/approval-preflight` `previewTool` with the intended arguments to check `requires_approval` before invoking. [Issue #114](https://github.com/aiperceivable/apcore-surfaces/issues/114)
+
+## [0.23.2 – 0.23.8] - 2026-10-25 – 2026-11-20
+
+Summary of coordinated patch releases across Python (`0.23.2`–`0.23.4`), TypeScript (`0.23.5`–`0.23.8`), and Rust (`0.23.2`–`0.23.4`):
+
+### Changed
+
+- Standalone OpenAPI backend resolves inherited and referenced parameters through `apcore-toolkit 0.15.0` and refuses selected operations with forwarding hazards before mutating the registry.
+
 ## [0.23.1] - 2026-10-19
 
 ### Fixed — MCP object root validation

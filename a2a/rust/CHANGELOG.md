@@ -5,10 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.0] - Unreleased
+## [0.9.0] - 2026-11-30
 
 ### Added
 
+- Add opt-in hosted artifact links (`ArtifactResolver`, `ArtifactLinkPolicy`) and direct Core `ArtifactRef` projection derived from the final validated A2A output.
 - Implement versioned A2A 1.0 JSON-RPC task send, get, cancel, and scoped listing. Advertise the implemented capabilities in the Agent Card. A2A 1.0 streaming, push notifications, and task continuation remain unsupported. Legacy streaming remains available. [PR #132](https://github.com/aiperceivable/apcore-surfaces/pull/132)
 - Provide an opt-in A2A event subscriber for migration from Core. Preserve a single terminal task state under cancellation or backpressure and reject incomplete OpenAPI registration.
 
@@ -16,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Require Core `0.34.0`. Published-package validation through APEXE remains pending. [Issue #119](https://github.com/aiperceivable/apcore-surfaces/issues/119)
 - Use `apcore-toolkit 0.16.0` for the coordinated release.
+
+### Fixed
+
+- Harden hosted artifact link validation and URL host/scheme checks.
 
 ## [0.8.6] - 2026-11-20
 

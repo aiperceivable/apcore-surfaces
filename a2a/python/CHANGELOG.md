@@ -5,11 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.0] - Unreleased
+## [0.9.0] - 2026-11-30
 
 ### Added
 
-- Pilot opt-in hosted media links derived from the final validated A2A output.
+- Pilot opt-in hosted media links and direct Core `ArtifactRef` (`x-artifact-ref`, `x-media-types`, `x-max-bytes`) projection derived from the final validated A2A output.
 - Provide an opt-in A2A event subscriber for migration from Core. Preserve a single terminal task state under cancellation or backpressure and reject incomplete OpenAPI registration.
 
 ### Changed
@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve legacy JSON-RPC requests with omitted or empty version headers. Reject unsupported explicit versions with `-32009` before dispatch and preserve the request identifier. [PR #132](https://github.com/aiperceivable/apcore-surfaces/pull/132)
 - Retire an unacknowledged terminal status when its writer exits after a save failure. A later request can complete the same task after the store recovers.
+- Harden hosted artifact link resolution, part conversion, and streaming task shutdown.
 
 ## [0.8.7] - 2026-11-20
 

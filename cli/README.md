@@ -6,7 +6,7 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/cli/python)
-[![TypeScript](https://img.shields.io/badge/typescript-node%2018%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/cli/typescript)
+[![TypeScript](https://img.shields.io/badge/typescript-node%2020%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/cli/typescript)
 [![Rust](https://img.shields.io/badge/rust-2021%20edition-orange)](https://github.com/aiperceivable/apcore-surfaces/tree/main/cli/rust)
 
 **The CLI Adapter for apcore — Expose modules as high-performance, AI-perceivable command-line tools.**
@@ -69,22 +69,22 @@ It serves as the terminal-native counterpart to `apcore-mcp` (Model Context Prot
     ```toml
     # Cargo.toml
     [dependencies]
-    apcore-cli = "0.7"
+    apcore-cli = "0.15"
     ```
 
     ```bash
     cargo add apcore-cli
     ```
 
-    **Requirements:** Rust 2021 edition, cargo
+    **Requirements:** Rust 1.88+ (2021 edition), cargo
 
 ### Step 2: Try it with example modules
 
 === "Python"
 
     ```bash
-    git clone https://github.com/aiperceivable/apcore-cli-python.git
-    cd apcore-cli-python
+    git clone https://github.com/aiperceivable/apcore-surfaces.git
+    cd apcore-surfaces/cli/python
     pip install -e ".[dev]"
 
     export APCORE_EXTENSIONS_ROOT=examples/extensions
@@ -96,8 +96,8 @@ It serves as the terminal-native counterpart to `apcore-mcp` (Model Context Prot
 === "TypeScript"
 
     ```bash
-    git clone https://github.com/aiperceivable/apcore-cli-typescript.git
-    cd apcore-cli-typescript
+    git clone https://github.com/aiperceivable/apcore-surfaces.git
+    cd apcore-surfaces/cli/typescript
     pnpm install
 
     export APCORE_EXTENSIONS_ROOT=examples/extensions
@@ -109,8 +109,8 @@ It serves as the terminal-native counterpart to `apcore-mcp` (Model Context Prot
 === "Rust"
 
     ```bash
-    git clone https://github.com/aiperceivable/apcore-cli-rust.git
-    cd apcore-cli-rust
+    git clone https://github.com/aiperceivable/apcore-surfaces.git
+    cd apcore-surfaces/cli/rust
     cargo build --release
 
     export APCORE_EXTENSIONS_ROOT=examples/extensions

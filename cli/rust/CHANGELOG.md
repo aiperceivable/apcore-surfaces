@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.15.0] - Unreleased
+## [0.15.0] - 2026-11-30
 
 ### Added
 
@@ -22,7 +22,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Preserve a script's JSON result or exit diagnostic when it closes stdin before consuming all input.
 - Accept structured arguments and enforce strict stream completion on supported in-process execution paths.
 
-## [0.14.1] - Unreleased
+## [0.14.1] - 2026-11-20
 
 ### Added
 

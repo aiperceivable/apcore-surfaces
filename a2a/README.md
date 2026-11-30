@@ -7,8 +7,8 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![A2A Protocol](https://img.shields.io/badge/A2A-1.0-blue.svg)](https://google.github.io/A2A/)
 [![Python Version](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Node_18%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/a2a/typescript)
-[![Rust](https://img.shields.io/badge/Rust-1.75%2B-orange.svg)](https://github.com/aiperceivable/apcore-surfaces/tree/main/a2a/rust)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Node_20%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/a2a/typescript)
+[![Rust](https://img.shields.io/badge/Rust-1.86%2B-orange.svg)](https://github.com/aiperceivable/apcore-surfaces/tree/main/a2a/rust)
 
 > **Build once, invoke by Code or AI.**
 > Every call validated, authorized, and evidenced.
@@ -41,7 +41,7 @@ By reading the existing apcore metadata—including `input_schema`, `output_sche
 - **🛡️ Enterprise Ready**: JWT/Bearer authentication bridged directly to apcore's ACL (Identity) system; configurable CORS.
 - **🔔 Push Notifications**: Webhook-based task state updates with retry.
 - **🔍 Explorer UI**: Built-in browser UI for discovering and testing skills.
-- **📊 Observability**: `/health` and `/metrics` endpoints with structured logging; optional apcore `sys.*` modules.
+- **📊 Observability**: `/health` and `/metrics` endpoints with structured logging; optional apcore `system.*` modules.
 - **🧩 Pluggable Storage**: Swap in Redis/PostgreSQL via the `TaskStore` protocol.
 
 ---
@@ -52,19 +52,19 @@ By reading the existing apcore metadata—including `input_schema`, `output_sche
     ```bash
     pip install apcore-a2a
     ```
-    *Requires Python 3.11+ and apcore 0.31.0+.*
+    *Requires Python 3.11+, `apcore == 0.34.0`, and `apcore-toolkit == 0.16.0`.*
 
 === "TypeScript"
     ```bash
     npm install apcore-a2a
     ```
-    *Requires Node.js 18+ and apcore-js 0.31.0+.*
+    *Requires Node.js 20+, `apcore-js@0.34.0`, and `apcore-toolkit@0.16.0`.*
 
 === "Rust"
     ```bash
     cargo add apcore-a2a
     ```
-    *Requires Rust 1.75+ and apcore 0.31+.*
+    *Requires Rust 1.86+, `apcore = "=0.34.0"`, and `apcore-toolkit = "=0.16.0"`.*
 
 ---
 

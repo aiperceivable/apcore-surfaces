@@ -4,6 +4,36 @@ All notable changes to the apcore-cli specification will be documented in this f
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.15.0] - 2026-11-30
+
+Coordinated release targeting Core `0.34.0` and `apcore-toolkit 0.16.0` across Python, TypeScript, and Rust.
+
+### Added
+
+- Configure positional arguments with `x-cli-positional`, repeat scalar array flags, and load object arguments with `@file`. [Issue #121](https://github.com/aiperceivable/apcore-surfaces/issues/121)
+- Add `--max-input-bytes` and consistent large-input overrides on generated commands and `apcli exec`. [Issue #121](https://github.com/aiperceivable/apcore-surfaces/issues/121)
+- Add `apcli login` for device authorization and refresh credentials on authenticated application requests. [Issue #89](https://github.com/aiperceivable/apcore-surfaces/issues/89)
+
+### Changed
+
+- Require Core `0.34.0` and `apcore-toolkit 0.16.0` across Python, TypeScript, and Rust.
+
+### Fixed
+
+- Fail standalone startup when Toolkit reports registration errors for commands or binding files instead of starting with a partial command set. [PR #131](https://github.com/aiperceivable/apcore-surfaces/pull/131)
+- Preserve a script's JSON result or exit diagnostic when Rust closes stdin early, and warn when an explicitly configured extensions directory contains no executable modules.
+- Accept structured arguments and enforce strict stream completion on supported in-process execution paths; harden Rust and TypeScript schema parsing and streaming completion handling.
+
+## [0.14.1] - 2026-11-20
+
+### Added
+
+- Re-export `detect_effective_proxy_hazards` (`detectEffectiveProxyHazards` in TypeScript) from `apcore-toolkit 0.15.0`.
+
+### Changed
+
+- `apcli openapi scan` and `generate` use effective OpenAPI parameter resolution and emit `effective_hazards` alongside the legacy `hazards` field.
+
 ## [0.14.0] - 2026-11-19
 
 The Python, TypeScript, and Rust SDKs ship as 0.14.0. [Python release tag](https://github.com/aiperceivable/apcore-cli-python/tree/python/v0.14.0), [TypeScript release tag](https://github.com/aiperceivable/apcore-cli-typescript/tree/typescript/v0.14.0), [Rust release tag](https://github.com/aiperceivable/apcore-cli-rust/tree/rust/v0.14.0).

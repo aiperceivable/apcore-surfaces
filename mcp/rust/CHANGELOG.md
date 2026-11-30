@@ -6,12 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [0.24.0] - Unreleased
+## [0.24.0] - 2026-11-30
 
 ### Added
 
 - Forward Core progress and form elicitation through addressed stdio and SSE sessions.
-- Add opt-in bounded media resource links with authenticated reads and sensitive-field filtering.
+- Add opt-in bounded media resource links (`resource_link`) with authenticated reads, sensitive-field filtering, and direct Core `ArtifactRef` projection.
+- Map Core durable input wire errors (`INPUT_REQUIRED` and `INPUT_RESUME_UNAVAILABLE`) in `ErrorMapper`.
 
 ### Changed
 

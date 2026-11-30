@@ -5,10 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.0] - Unreleased
+## [0.9.0] - 2026-11-30
 
 ### Added
 
+- Add opt-in hosted artifact links and direct Core `ArtifactRef` projection derived from the final validated A2A output.
 - Provide an opt-in A2A event subscriber for migration from Core. Preserve a single terminal task state under cancellation or backpressure and reject incomplete OpenAPI registration.
 
 ### Changed
@@ -20,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve request ID `0` in unsupported-version errors. Keep omitted status filters unfiltered and include mandatory paging fields for empty and final pages. [PR #132](https://github.com/aiperceivable/apcore-surfaces/pull/132)
 - Apply the inclusive `statusTimestampAfter` cutoff before counting and paging results in the SDK in-memory store. Compare sub-millisecond timestamps at nanosecond precision. [PR #133](https://github.com/aiperceivable/apcore-surfaces/pull/133)
+- Harden hosted artifact link validation and URL allowlist checks.
 
 ## [0.8.8] - 2026-11-20
 

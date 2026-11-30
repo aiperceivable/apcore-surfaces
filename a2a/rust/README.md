@@ -40,12 +40,9 @@ Built on [axum](https://github.com/tokio-rs/axum) and [tokio](https://tokio.rs/)
 
 ## Requirements
 
-Toolkit 0.14.1 is published, but the crates.io index did not return that version during local verification. Source builds currently use the sibling checkout `../apcore-toolkit-rust` with the `>=0.14.1` version requirement; clone that repository alongside this SDK. The local release commit matches the published 0.14.1 crate. Remove the temporary `path` dependency once Cargo can resolve the indexed release.
-
-
 - Rust >= 1.86 (edition 2021)
-- `apcore` >= 0.32.3
-- `apcore-toolkit` >= 0.14.1
+- `apcore` = `0.34.0` (with `discovery` and `sys-modules` features)
+- `apcore-toolkit` = `0.16.0`
 
 ---
 
@@ -55,12 +52,12 @@ Toolkit 0.14.1 is published, but the crates.io index did not return that version
 
 ```toml
 [dependencies]
-apcore-a2a = "0.8"
+apcore-a2a = "0.9"
 
 # Or, to serve an OpenAPI document instead of (or alongside) an extensions
 # directory. The feature pulls in apcore-toolkit's `http-proxy` support, which
 # is what fetches the spec and registers each operation as an HTTP proxy.
-apcore-a2a = { version = "0.8", features = ["openapi"] }
+apcore-a2a = { version = "0.9", features = ["openapi"] }
 ```
 
 ### Expose your modules as an A2A Agent

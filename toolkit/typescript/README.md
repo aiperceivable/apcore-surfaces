@@ -55,7 +55,7 @@ process.once('SIGTERM', () => { server.close(); });
 Use the same collector instances that your APCore middleware writes to.
 The returned Node server lets the application choose the bind address, handle
 listen errors and wait for active responses to finish on shutdown. The
-`apcore-js/observability` entry point is available starting with Core alpha.2.
+`apcore-js/observability` entry point is available starting with Core `0.34.0`.
 
 ### ScannedModule
 

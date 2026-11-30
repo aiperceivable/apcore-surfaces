@@ -23,7 +23,7 @@ exports and standalone SchemaConverter APIs retain their existing behavior.
 ## Documentation
 
 For full documentation, including Quick Start guides, visit:
-**[https://aiperceivable.github.io/apcore-mcp/](https://aiperceivable.github.io/apcore-mcp/)**
+**[https://aiperceivable.github.io/apcore-surfaces/mcp/](https://aiperceivable.github.io/apcore-surfaces/mcp/)**
 
 ## Installation
 

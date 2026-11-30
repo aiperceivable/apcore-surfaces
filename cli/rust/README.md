@@ -59,8 +59,8 @@ Build with a stable Rust toolchain that supports the lockfile's dependencies (Ru
 The repo includes 8 example modules you can run immediately:
 
 ```bash
-git clone https://github.com/aiperceivable/apcore-cli-rust.git
-cd apcore-cli-rust
+git clone https://github.com/aiperceivable/apcore-surfaces.git
+cd apcore-surfaces/cli/rust
 make build                       # compile release binary to .bin/
 
 # Add .bin to PATH for this session
@@ -70,11 +70,11 @@ export PATH=.bin:$PATH
 apcore-cli --extensions-dir examples/extensions math.add --a 5 --b 10
 # {"sum": 15}
 
-# Or use the exec subcommand
-apcore-cli --extensions-dir examples/extensions exec math.add --a 5 --b 10
+# Or use the apcli exec subcommand
+apcore-cli --extensions-dir examples/extensions apcli exec math.add --a 5 --b 10
 
 # List all modules
-apcore-cli --extensions-dir examples/extensions list --format json
+apcore-cli --extensions-dir examples/extensions apcli list --format json
 
 # Run all examples
 bash examples/run_examples.sh

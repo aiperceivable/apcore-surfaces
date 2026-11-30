@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.16.0] - Unreleased
+## [0.16.0] - 2026-11-30
 
 ### Added
 
@@ -18,7 +18,7 @@ All notable changes to this project will be documented in this file.
 
 - Await Core registry validation with `HTTPProxyRegistryWriter.writeAsync()`, which records per-module registration failures. The synchronous `write()` still returns a result array and reports promise-like registrations as unverified.
 
-## [0.15.0] - Unreleased
+## [0.15.0] - 2026-11-20
 
 ### Added
 
@@ -186,7 +186,7 @@ The first release since 0.11.1. Adds the **RFC 8628 Device Authorization Flow cl
 ### Fixed — security
 
 - **`$ref` sibling keys were discarded during schema resolution, dropping `x-sensitive`.** `deep_resolve_refs` resolved a node like `{"$ref": "…", "x-sensitive": true}` to the referenced schema **alone**, silently losing every key written beside the reference. This is a credential-disclosure path, not a fidelity nicety: apcore reads `x-sensitive` off the **resolved** schema to decide what to redact, and this toolkit's `OpenAPIScanner` produces the `input_schema` / `output_schema` that the output writers register into an apcore `Registry`. A field whose OpenAPI document marked it sensitive beside a `$ref` therefore reached apcore with nothing to redact on, and was logged in plaintext. apcore closed the same hole in its own resolver in 0.31.0 (decision D-98); fixing it there and not here would have left the leak intact for every schema this toolkit produces, because the marking is already gone by the time apcore sees it. All three SDKs were affected identically — so this was not a cross-SDK divergence, and the existing corpus could not have caught it.
-- The resolved target is now shallow-merged with its siblings, **sibling winning** on conflict, at every depth. The merge is deliberately **not** restricted to `x-` extension keys: limiting it to the one symptom that was noticed would leave `description`, `title` and `deprecated` silently dropped. A `$ref` that fails to resolve still contributes its siblings. New shared corpus `conformance/fixtures/ref_resolution.json` (9 cases); normative text in [`docs/features/openapi.md`](docs/features/openapi.md#ref-sibling-keys-are-preserved).
+- The resolved target is now shallow-merged with its siblings, **sibling winning** on conflict, at every depth. The merge is deliberately **not** restricted to `x-` extension keys: limiting it to the one symptom that was noticed would leave `description`, `title` and `deprecated` silently dropped. A `$ref` that fails to resolve still contributes its siblings. New shared corpus `conformance/fixtures/ref_resolution.json` (9 cases); normative text in [`docs/features/openapi.md`](../docs/features/openapi.md#ref-sibling-keys-are-preserved).
 
 ### Notes
 

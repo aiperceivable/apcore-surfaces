@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python Version](https://img.shields.io/badge/python-3.11%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/mcp/python)
 [![TypeScript Version](https://img.shields.io/badge/TypeScript-Node_20%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/mcp/typescript)
-[![Rust Version](https://img.shields.io/badge/Rust-1.75%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/mcp/rust)
+[![Rust Version](https://img.shields.io/badge/Rust-1.86%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/mcp/rust)
 
 > **Build once, invoke by Code or AI.**
 > Same modules, same pipeline — an AI caller gets no shortcut.
@@ -41,21 +41,21 @@
     ```bash
     pip install apcore-mcp
     ```
-    *Requires Python 3.11+. The optional `[markdown]` extra adds Markdown tool descriptions.*
+    *Requires Python 3.11+, `apcore == 0.34.0`, and `apcore-toolkit == 0.16.0`. The optional `[markdown]` extra adds Markdown tool descriptions.*
 
 === "📘 TypeScript"
 
     ```bash
     npm install apcore-mcp
     ```
-    *Requires Node.js 20+, apcore-js >= 0.32.0 and apcore-toolkit >= 0.14.0.*
+    *Requires Node.js 20+, `apcore-js@0.34.0`, and `apcore-toolkit@0.16.0`.*
 
 === "🦀 Rust"
 
     ```bash
     cargo add apcore-mcp
     ```
-    *Requires Rust 1.75+.*
+    *Requires Rust 1.86+, `apcore = "=0.34.0"`, and `apcore-toolkit = "=0.16.0"`.*
 
 ---
 

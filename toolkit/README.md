@@ -6,12 +6,12 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python Version](https://img.shields.io/badge/python-3.11%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/python)
-[![Python SDK](https://img.shields.io/badge/python_sdk-0.14.0-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/python)
+[![Python SDK](https://img.shields.io/badge/python_sdk-0.16.0-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/python)
 [![TypeScript Version](https://img.shields.io/badge/typescript-5.0%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/typescript)
-[![TypeScript SDK](https://img.shields.io/badge/typescript_sdk-0.14.0-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/typescript)
-[![Rust Version](https://img.shields.io/badge/rust-1.70%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/rust)
-[![Rust SDK](https://img.shields.io/badge/rust_sdk-0.14.0-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/rust)
-[![apcore](https://img.shields.io/badge/apcore-0.32.0%2B-orange)](https://github.com/aiperceivable/apcore)
+[![TypeScript SDK](https://img.shields.io/badge/typescript_sdk-0.16.0-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/typescript)
+[![Rust Version](https://img.shields.io/badge/rust-1.86%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/rust)
+[![Rust SDK](https://img.shields.io/badge/rust_sdk-0.16.0-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/rust)
+[![apcore](https://img.shields.io/badge/apcore-0.33.0--0.34.0-orange)](https://github.com/aiperceivable/apcore)
 
 **apcore-toolkit** is a cross-language metadata pipeline for the [apcore](https://github.com/aiperceivable/apcore) ecosystem. It turns framework routes, convention-based functions, or complete OpenAPI 3.0/3.1 documents into portable `ScannedModule` values, then refines, presents, exports, or registers them for downstream surfaces.
 
@@ -31,6 +31,7 @@ Available in:
 - **🛠️ Schema & Metadata Utilities**: Extract and resolve schemas, apply display overlays, and optionally enrich metadata with AI.
 - **🤖 AI Enhancement**: Built-in `AIEnhancer` with local SLM support, pluggable `Enhancer` protocol, and [apcore-refinery](https://github.com/aiperceivable/apcore-refinery) for production use.
 - **📝 Portable Presentation Contracts**: Convert modules to LLM-ready Markdown, SKILL.md, CLI table rows, canonical CSV/JSONL, or a byte-equivalent TUI view model.
+- **📈 Standalone Prometheus HTTP Listener**: Serve Core's `render_prometheus_metrics` output on `/metrics`, `/healthz`, and `/readyz` via `create_prometheus_server` / `createPrometheusServer` / `PrometheusServer`.
 - **✅ Cross-SDK Conformance**: Shared fixtures keep Python, TypeScript, and Rust behaviour aligned where downstream consumers depend on identical output.
 - **📊 Byte-Equivalent Tabular Formatters** _(v0.7.0)_: `format_csv` / `format_jsonl` produce identical bytes across Python / TypeScript / Rust, asserted via a shared conformance corpus. Replaces per-SDK reimplementations that had diverged on header derivation, line endings, and nested-value serialization.
 
@@ -43,22 +44,22 @@ Available in:
     ```bash
     pip install apcore-toolkit
     ```
-    Requires Python 3.11+ and apcore 0.32.0+.
+    Requires Python 3.11+ and apcore 0.33.0–0.34.0.
 
 === "📘 TypeScript"
 
     ```bash
     npm install apcore-toolkit
     ```
-    Requires Node.js 20+ and apcore-js 0.32.0+.
+    Requires Node.js 20+ and apcore-js 0.33.0–0.34.0.
 
 === "🦀 Rust"
 
     ```toml
     [dependencies]
-    apcore-toolkit = "0.15"
+    apcore-toolkit = "0.16"
     ```
-    Requires Rust 1.70+ and apcore 0.32.0+.
+    Requires Rust 1.86+ and apcore 0.33.0–0.34.0.
 
 ---
 

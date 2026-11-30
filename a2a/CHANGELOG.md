@@ -5,7 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.0] - 2026-11-30
+
+Coordinated release targeting Core `0.34.0` and `apcore-toolkit 0.16.0` across Python, TypeScript, and Rust.
+
+### Added
+
+- Opt-in hosted artifact links and direct Core `ArtifactRef` (`x-artifact-ref`, `x-media-types`, `x-max-bytes`) projection derived from final validated A2A output across Python, TypeScript, and Rust.
+- Opt-in A2A event subscriber for migration from Core (`A2AEventSubscriber` / `createA2AEventSubscriber`).
+- Versioned A2A 1.0 JSON-RPC task operations (`send`, `get`, `cancel`, scoped `list`) in Rust, with Agent Card capability advertisement. [PR #132](https://github.com/aiperceivable/apcore-surfaces/pull/132)
+
+### Changed
+
+- Require Core `0.34.0` and `apcore-toolkit 0.16.0` across Python, TypeScript, and Rust.
+- Python requires `a2a-sdk[http-server] >= 1.1.2` so streaming clients receive task store write errors.
+
+### Fixed
+
+- Preserve a single terminal task state under cancellation or backpressure, retire unacknowledged terminal statuses after task store save failures, and reject incomplete OpenAPI registration.
+- Preserve legacy JSON-RPC requests with omitted or empty version headers, reject unsupported explicit versions with `-32009`, preserve request ID `0` (TypeScript), and enforce inclusive nanosecond timestamp boundaries in `ListTasks`. [PR #132](https://github.com/aiperceivable/apcore-surfaces/pull/132), [PR #133](https://github.com/aiperceivable/apcore-surfaces/pull/133)
+- Harden hosted artifact link validation, streaming termination, and server shutdown across Python, TypeScript, and Rust.
+
+## [0.8.1 – 0.8.8] - 2026-10-08 – 2026-11-20
+
+Summary of coordinated `0.8.x` releases across Python (`0.8.2`–`0.8.7`), TypeScript (`0.8.2`–`0.8.8`), and Rust (`0.8.2`–`0.8.6`), including the `apcore-toolkit 0.15.0` effective OpenAPI parameter resolution and proxy hazard preflight checks, Python bare-Registry `Executor` wrapping, TypeScript `VERSION` constant fix, Rust `jsonwebtoken` v10 upgrade, and the earlier `apcore-toolkit 0.13.0` OpenAPI ID migration documented below.
 
 Follows apcore-toolkit 0.13.0, whose `OpenAPIScanner` now emits every `module_id` in apcore's
 Canonical ID alphabet itself. The OpenAPI Backend's own module-ID projection (FR-OAS-002) is

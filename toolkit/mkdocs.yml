@@ -45,6 +45,7 @@ nav:
       - Artifacts & Runtime:
           - Output Writers: features/output-writers.md
           - Binding Loader: features/binding-loader.md
+          - Prometheus HTTP Listener: features/prometheus-server.md
       - Presentation & Interchange:
           - Surface Formatting: features/formatting.md
           - TUI View Model: features/tui-view-model.md

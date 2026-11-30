@@ -42,6 +42,7 @@ by each adapter.
 |---------|-------------|
 | **[Output Writers](output-writers.md)** | Generate YAML bindings or language-native stubs, register modules directly, or expose remote operations through HTTP proxies; includes output verification contracts. |
 | **[Binding Loader](binding-loader.md)** | Read `.binding.yaml` back into `ScannedModule` values, supporting strict/loose modes and writer round trips. |
+| **[Prometheus HTTP Listener](prometheus-server.md)** | Standalone HTTP listener serving Core Prometheus metrics text on `/metrics` alongside `/healthz` and `/readyz` probes. |
 
 ### Presentation & Interchange
 

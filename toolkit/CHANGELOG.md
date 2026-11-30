@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.16.0] - 2026-11-30
+
+Coordinated release across Python, TypeScript, and Rust supporting Core `0.33.0` through `0.34.0`.
+
+### Added
+
+- Add a standalone Prometheus HTTP listener (`create_prometheus_server` in Python, `createPrometheusServer` in TypeScript, `PrometheusServer` behind the `prometheus-server` Cargo feature in Rust) serving `/metrics`, `/healthz`, and `/readyz`, isolated from Core text rendering.
+- Export `normalize_module_id` / `legality_warning` (`normalizeModuleId` / `legalityWarning` in TypeScript) for adapters that share the OpenAPI scanner's dotted-ID policy. [Issue #117](https://github.com/aiperceivable/apcore-surfaces/issues/117)
+- Export delegated JWT verification in TypeScript for host adapters binding caller delegation to a verified transport identity.
+
+### Changed
+
+- Extend the supported Core dependency range through `0.34.0` while preserving the `0.33.0` minimum.
+
+### Fixed
+
+- Await Core registry validation with TypeScript `HTTPProxyRegistryWriter.writeAsync()`, and harden Python Prometheus HTTP server shutdown.
+
 ## [0.15.0] - 2026-11-19
 
 ### Added

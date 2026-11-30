@@ -258,7 +258,7 @@ apcore-cli apcli exec math.add --a 5 --b 10
 > Only the `apcli` group is supported; legacy root-level shims have been retired.
 > Embedded integrations (host CLIs that inject a `registry`) never had root-level
 > built-ins in the first place. See the full migration timeline in the spec repo:
-> [`docs/features/builtin-group.md §11 Migration`](../apcore-cli/docs/features/builtin-group.md#11-migration).
+> [`docs/features/builtin-group.md §11 Migration`](../docs/features/builtin-group.md#11-migration).
 
 The canonical 13 `apcli` subcommands:
 
