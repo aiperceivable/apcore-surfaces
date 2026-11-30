@@ -1,15 +1,15 @@
 # APCore Surfaces
 
-Toolkit and the MCP, A2A, and CLI integrations for the [APCore runtime](https://github.com/aiperceivable/apcore). Each component maintains Python, Rust, and TypeScript implementations and publishes them separately.
+Toolkit and the MCP, A2A, and CLI integrations for the [APCore runtime](https://github.com/apstack/apcore). Each component maintains Python, Rust, and TypeScript implementations and publishes them separately.
 
-[Browse the APCore Surfaces documentation](https://aiperceivable.github.io/apcore-surfaces/).
+[Browse the APCore Surfaces documentation](https://surfaces.apstack.org/).
 
 | Component | Published package | Documentation | Shared conformance |
 | --- | --- | --- | --- |
-| Toolkit | `apcore-toolkit` | [Toolkit](https://aiperceivable.github.io/apcore-surfaces/toolkit/) | [Fixtures](toolkit/conformance/) |
-| MCP | `apcore-mcp` | [MCP](https://aiperceivable.github.io/apcore-surfaces/mcp/) | [Fixtures](mcp/conformance/) |
-| A2A | `apcore-a2a` | [A2A](https://aiperceivable.github.io/apcore-surfaces/a2a/) | [Fixtures](a2a/conformance/) |
-| CLI | `apcore-cli` | [CLI](https://aiperceivable.github.io/apcore-surfaces/cli/) | [Fixtures](cli/conformance/) |
+| Toolkit | `apcore-toolkit` | [Toolkit](https://surfaces.apstack.org/toolkit/) | [Fixtures](toolkit/conformance/) |
+| MCP | `apcore-mcp` | [MCP](https://surfaces.apstack.org/mcp/) | [Fixtures](mcp/conformance/) |
+| A2A | `apcore-a2a` | [A2A](https://surfaces.apstack.org/a2a/) | [Fixtures](a2a/conformance/) |
+| CLI | `apcore-cli` | [CLI](https://surfaces.apstack.org/cli/) | [Fixtures](cli/conformance/) |
 
 ## Develop from one checkout
 

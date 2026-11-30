@@ -51,7 +51,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          repository: aiperceivable/apcore
+          repository: apstack/apcore
           ref: ${{ env.CORE_REF }}
           path: .ci-apcore-core
           persist-credentials: false
@@ -94,7 +94,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          repository: aiperceivable/apcore
+          repository: apstack/apcore
           ref: ${{ env.CORE_REF }}
           path: .ci-apcore-core
           persist-credentials: false

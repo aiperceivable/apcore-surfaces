@@ -1,8 +1,8 @@
 site_name: apcore-a2a
 site_description: Automatic A2A protocol adapter for the apcore ecosystem
-site_url: https://aiperceivable.github.io/apcore-surfaces/a2a/
-repo_url: https://github.com/aiperceivable/apcore-surfaces
-repo_name: aiperceivable/apcore-surfaces
+site_url: https://surfaces.apstack.org/a2a/
+repo_url: https://github.com/apstack/apcore-surfaces
+repo_name: apstack/apcore-surfaces
 edit_uri: edit/main/a2a/docs/
 
 theme:

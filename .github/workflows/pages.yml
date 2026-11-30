@@ -1,6 +1,18 @@
 name: Deploy surface documentation
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '*/docs/**'
+      - '*/mkdocs.yml'
+      - '.github/workflows/pages.yml'
+      - 'scripts/build-docs.sh'
+      - 'scripts/build-site.sh'
+      - '*/scripts/gen_llms_full.py'
+      - '*/README.md'
+      - '*/CHANGELOG.md'
+      - '*/llms.txt'
   workflow_dispatch:
 
 concurrency:

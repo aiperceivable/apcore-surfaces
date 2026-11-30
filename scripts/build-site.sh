@@ -27,7 +27,7 @@ cat > "$output/index.html" <<'HTML'
       <li><a href="a2a/">A2A</a></li>
       <li><a href="cli/">CLI</a></li>
     </ul>
-    <p><a href="https://apcore.aiperceivable.com/">APCore runtime and specification</a></p>
+    <p><a href="https://apcore.apstack.org/">APCore runtime and specification</a></p>
   </main>
 </body>
 </html>

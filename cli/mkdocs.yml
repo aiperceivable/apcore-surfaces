@@ -1,8 +1,8 @@
 site_name: apcore-cli
 site_description: The CLI Adapter for apcore — Expose modules as high-performance, AI-perceivable command-line tools.
-site_url: https://aiperceivable.github.io/apcore-surfaces/cli/
-repo_url: https://github.com/aiperceivable/apcore-surfaces
-repo_name: aiperceivable/apcore-surfaces
+site_url: https://surfaces.apstack.org/cli/
+repo_url: https://github.com/apstack/apcore-surfaces
+repo_name: apstack/apcore-surfaces
 edit_uri: edit/main/cli/docs/
 theme:
   name: material
@@ -80,4 +80,4 @@ nav:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/aiperceivable/apcore-surfaces
+      link: https://github.com/apstack/apcore-surfaces
