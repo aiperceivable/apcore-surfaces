@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.0-beta.1] - Unreleased
+## [0.9.0] - Unreleased
 
 ### Added
 
@@ -14,8 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Require Core `1.0.0-beta.1`. Published-package validation through APEXE remains pending. [Issue #119](https://github.com/aiperceivable/apcore-surfaces/issues/119)
-- Use `apcore-toolkit 0.16.0-beta.1` for the coordinated Beta.1 candidate.
+- Require Core `0.34.0`. Published-package validation through APEXE remains pending. [Issue #119](https://github.com/aiperceivable/apcore-surfaces/issues/119)
+- Use `apcore-toolkit 0.16.0` for the coordinated release.
 
 ## [0.8.6] - 2026-11-20
 

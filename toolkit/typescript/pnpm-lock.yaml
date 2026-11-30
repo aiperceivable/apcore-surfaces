@@ -15,8 +15,8 @@ importers:
         specifier: ^8.17.0
         version: 8.20.0
       apcore-js:
-        specifier: '>=0.33.0 <1.0.0 || 1.0.0-alpha.2 || 1.0.0-alpha.3 || 1.0.0-alpha.4 || 1.0.0-alpha.5 || 1.0.0-beta.1'
-        version: 1.0.0-beta.1(typescript@5.9.3)
+        specifier: '>=0.33.0 <=0.34.0'
+        version: 0.34.0(typescript@5.9.3)
       js-yaml:
         specifier: ^4.3.2
         version: 4.3.2
@@ -565,8 +565,8 @@ packages:
     resolution: {integrity: sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==}
     engines: {node: '>=8'}
 
-  apcore-js@1.0.0-beta.1:
-    resolution: {integrity: sha512-wb3i0dMK3a136KPt22RVJIeOEVaInGfWFsi0FJmoJsUpa3Cu3zS10f0dhXRA0J6nThi4jT0yyLywx67F6Qon8w==}
+  apcore-js@0.34.0:
+    resolution: {integrity: sha512-7SBR/O/BU2y65IjMKaREn4lvXlPGkYFrLCzWvSkyE/IKqAoRntE01ptyWoZHej90bVF0du7tU31J2NhjdJzZRg==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       typescript: ^5.5.0
@@ -1497,7 +1497,7 @@ snapshots:
     dependencies:
       color-convert: 2.0.1
 
-  apcore-js@1.0.0-beta.1(typescript@5.9.3):
+  apcore-js@0.34.0(typescript@5.9.3):
     dependencies:
       '@sinclair/typebox': 0.34.48
       js-yaml: 4.3.2

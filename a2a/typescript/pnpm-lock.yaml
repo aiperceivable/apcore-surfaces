@@ -12,11 +12,11 @@ importers:
         specifier: '>=1.0.1'
         version: 1.0.1(express@5.2.1)
       apcore-js:
-        specifier: 1.0.0-beta.1
-        version: 1.0.0-beta.1(typescript@5.9.3)
+        specifier: 0.34.0
+        version: 0.34.0(typescript@5.9.3)
       apcore-toolkit:
-        specifier: 0.16.0-beta.1
-        version: 0.16.0-beta.1(@sinclair/typebox@0.34.48)(typescript@5.9.3)
+        specifier: 0.16.0
+        version: 0.16.0(@sinclair/typebox@0.34.48)(typescript@5.9.3)
       express:
         specifier: ^5.1.0
         version: 5.2.1
@@ -656,8 +656,8 @@ packages:
   ajv@8.20.0:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
 
-  apcore-js@1.0.0-beta.1:
-    resolution: {integrity: sha512-wb3i0dMK3a136KPt22RVJIeOEVaInGfWFsi0FJmoJsUpa3Cu3zS10f0dhXRA0J6nThi4jT0yyLywx67F6Qon8w==}
+  apcore-js@0.34.0:
+    resolution: {integrity: sha512-7SBR/O/BU2y65IjMKaREn4lvXlPGkYFrLCzWvSkyE/IKqAoRntE01ptyWoZHej90bVF0du7tU31J2NhjdJzZRg==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       typescript: ^5.5.0
@@ -665,8 +665,8 @@ packages:
       typescript:
         optional: true
 
-  apcore-toolkit@0.16.0-beta.1:
-    resolution: {integrity: sha512-Zd1fnHCbX9fIBdUx/zAJl2WglG8o7/eUpg+ueDq7kNYwSse5VAuv5EUL/AcEDIdrfPw7ymDfZfG2CCCv2a2zwg==}
+  apcore-toolkit@0.16.0:
+    resolution: {integrity: sha512-Fpp041Q8NJf8F8os0WI1Db+Dll0DeUNsWly68ZCyP/rR4/E0Y0OG6AMZtUfNmOqlrRfIem+zbZFZxf5JVxP6Sw==}
     engines: {node: '>=20.10.0'}
     peerDependencies:
       '@sinclair/typebox': '>=0.31.0'
@@ -1951,7 +1951,7 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
-  apcore-js@1.0.0-beta.1(typescript@5.9.3):
+  apcore-js@0.34.0(typescript@5.9.3):
     dependencies:
       '@sinclair/typebox': 0.34.48
       js-yaml: 4.3.2
@@ -1959,11 +1959,11 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
 
-  apcore-toolkit@0.16.0-beta.1(@sinclair/typebox@0.34.48)(typescript@5.9.3):
+  apcore-toolkit@0.16.0(@sinclair/typebox@0.34.48)(typescript@5.9.3):
     dependencies:
       '@sinclair/typebox': 0.34.48
       ajv: 8.20.0
-      apcore-js: 1.0.0-beta.1(typescript@5.9.3)
+      apcore-js: 0.34.0(typescript@5.9.3)
       js-yaml: 4.3.2
     transitivePeerDependencies:
       - typescript

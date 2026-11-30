@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  CORE_REF: e7ee44055b7bc5cf72730236437fd959fdd99de8
+  CORE_REF: c89df2fcbe9224104151222006eeaa1b91f08d5e
 
 jobs:
   test:

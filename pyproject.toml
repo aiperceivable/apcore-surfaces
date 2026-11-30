@@ -13,5 +13,5 @@ package = false
 members = ["toolkit/python", "mcp/python", "a2a/python", "cli/python"]
 
 [tool.uv.sources]
-apcore = { git = "https://github.com/aiperceivable/apcore.git", rev = "e7ee44055b7bc5cf72730236437fd959fdd99de8", subdirectory = "python" }
+apcore = { git = "https://github.com/aiperceivable/apcore.git", rev = "c89df2fcbe9224104151222006eeaa1b91f08d5e", subdirectory = "python" }
 apcore-toolkit = { workspace = true }

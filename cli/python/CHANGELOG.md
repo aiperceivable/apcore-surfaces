@@ -5,7 +5,7 @@ All notable changes to apcore-cli (Python SDK) will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.15.0b1] - Unreleased
+## [0.15.0] - Unreleased
 
 ### Added
 
@@ -15,8 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Require Core `1.0.0b1`.
-- Use `apcore-toolkit 0.16.0b1` for the coordinated Beta.1 candidate.
+- Require Core `0.34.0`.
+- Use `apcore-toolkit 0.16.0` for the coordinated release.
 
 ### Fixed
 

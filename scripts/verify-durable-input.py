@@ -224,7 +224,14 @@ async def resume(path: Path, request_id: str, answer: str, mode: str) -> dict:
                 assert "validation" in pending.content[0].text.lower()
                 return {"mode": mode}
             if mode == "wrong-version":
-                assert "policy denied" in pending.content[0].text.lower()
+                assert not (pending.meta or {}).get("apcore", {}).get("approval")
+                message, separator, guidance = pending.content[0].text.partition("\n\n")
+                assert message == "Access denied" and separator
+                assert json.loads(guidance) == {
+                    "retryable": False,
+                    "userFixable": True,
+                    "aiGuidance": "Review the request against the host's policy before trying again.",
+                }
                 return {"mode": mode}
             if mode == "revoked":
                 assert pending.meta is None or "approval" not in pending.meta.get(
