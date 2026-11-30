@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.16.0-beta.1] - Unreleased
+## [0.16.0] - Unreleased
 
 ### Added
 
@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- Resolve Core `1.0.0-beta.1` in the release lockfile. The manifest continues to support Core `0.33.0` through `1.0.0-beta.1`.
+- Resolve Core `0.34.0` in the release lockfile. The manifest continues to support Core `0.33.0` through `0.34.0`.
 
 ## [0.15.0] - 2026-11-20
 

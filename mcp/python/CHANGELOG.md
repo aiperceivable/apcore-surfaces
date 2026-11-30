@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [0.24.0b1] - Unreleased
+## [0.24.0] - Unreleased
 
 ### Added
 
@@ -15,8 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Require Core `1.0.0b1` and verify wire cancellation in the shared stdio and Streamable HTTP suite. [PR #133](https://github.com/aiperceivable/apcore-surfaces/pull/133)
-- Use `apcore-toolkit 0.16.0b1` for the coordinated Beta.1 candidate.
+- Require Core `0.34.0` and verify wire cancellation in the shared stdio and Streamable HTTP suite. [PR #133](https://github.com/aiperceivable/apcore-surfaces/pull/133)
+- Use `apcore-toolkit 0.16.0` for the coordinated release.
 
 ### Fixed
 

@@ -1,6 +1,6 @@
 {
   "name": "apcore-mcp",
-  "version": "0.24.0-beta.1",
+  "version": "0.24.0",
   "packageManager": "pnpm@10.30.1",
   "description": "Automatic MCP Server & OpenAI Tools Bridge for apcore",
   "type": "module",
@@ -51,8 +51,8 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.0",
     "ajv": "^8.17.1",
-    "apcore-js": "1.0.0-beta.1",
-    "apcore-toolkit": "0.16.0-beta.1",
+    "apcore-js": "0.34.0",
+    "apcore-toolkit": "0.16.0",
     "jsonwebtoken": ">=9.0.3",
     "mcp-embedded-ui": ">=0.5.1"
   },

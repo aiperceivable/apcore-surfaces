@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.16.0-beta.1] - Unreleased
+## [0.16.0] - Unreleased
 
 ### Added
 
@@ -12,7 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- Admit `apcore-js@1.0.0-beta.1` in the dependency range while preserving the `0.33.0` minimum.
+- Admit `apcore-js@0.34.0` in the dependency range while preserving the `0.33.0` minimum.
 
 ### Fixed
 

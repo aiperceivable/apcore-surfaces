@@ -92,9 +92,9 @@ dependencies = [
 
 [[package]]
 name = "apcore"
-version = "1.0.0-beta.1"
+version = "0.34.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "49109b2f64808f66f3663d5ac713ae4c3ed7008a812f302244042ab13125b494"
+checksum = "058a6b8bdece7890ecebbf9d988efc5186f806de838b230cb7c77549d1965228"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -120,7 +120,7 @@ dependencies = [
 
 [[package]]
 name = "apcore-a2a"
-version = "0.9.0-beta.1"
+version = "0.9.0"
 dependencies = [
  "apcore",
  "apcore-toolkit",
@@ -153,9 +153,9 @@ dependencies = [
 
 [[package]]
 name = "apcore-toolkit"
-version = "0.16.0-beta.1"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c0b2b1f0ff80d81f70a7a21ea8c5a40631030677b70e5e0fedde0ec39384265"
+checksum = "c0204d1b040b6ef3c7f5726cf258957fca5b168cb5758b25247787df7bce399b"
 dependencies = [
  "apcore",
  "async-trait",

@@ -201,7 +201,7 @@ jobs:
           assert core_path == installed.locate_file("apcore/__init__.py").resolve()
           assert toolkit_path == toolkit_expected.resolve()
           if os.environ["CORE_MODE"] == "candidate":
-              assert installed.version == "1.0.0b1"
+              assert installed.version == "0.34.0"
               origin = json.loads(installed.read_text("direct_url.json") or "{}")
               assert origin.get("url") == Path(os.environ["CORE_INSTALL"]).resolve().as_uri()
               assert callable(getattr(Executor, "stream_with_completion", None))
@@ -356,7 +356,7 @@ jobs:
           assert.ok(coreEntry.startsWith(core + sep));
           assert.equal(toolkitEntry, realpathSync(resolve(process.env.TOOLKIT_ROOT, 'dist/index.js')));
           if (process.env.CORE_MODE === 'candidate') {
-            assert.equal(coreVersion, '1.0.0-beta.1');
+            assert.equal(coreVersion, '0.34.0');
             assert.equal(typeof Executor.prototype.streamWithCompletion, 'function');
             assert.equal(typeof APCore.prototype.streamWithCompletion, 'function');
             assert.equal(typeof Context.prototype.reportProgress, 'function');
@@ -368,7 +368,7 @@ jobs:
             )
           done
           core_version=0.33.0
-          if [[ "$CORE_MODE" == candidate ]]; then core_version=1.0.0-beta.1; fi
+          if [[ "$CORE_MODE" == candidate ]]; then core_version=0.34.0; fi
           bash "$GITHUB_WORKSPACE/scripts/verify-typescript-surface-package.sh" \
             "$COMPONENT" "$core_package" "$core_version"
       - run: pnpm lint
@@ -453,8 +453,8 @@ jobs:
           crate="${crates[0]}"
           version="${crate##*/apcore-}"
           version="${version%.crate}"
-          if [[ "$version" != 1.0.0-beta.1 ]]; then
-            echo "Expected the beta.1 Core crate." >&2
+          if [[ "$version" != 0.34.0 ]]; then
+            echo "Expected the Core 0.34.0 crate." >&2
             exit 1
           fi
           if [[ "$CORE_MODE" == candidate && -n "$EXPECTED_SHA256" ]]; then

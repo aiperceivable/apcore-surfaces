@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.15.0-beta.1] - Unreleased
+## [0.15.0] - Unreleased
 
 ### Added
 
@@ -13,8 +13,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- Require Core `1.0.0-beta.1`.
-- Use `apcore-toolkit 0.16.0-beta.1` for the coordinated Beta.1 candidate.
+- Require Core `0.34.0`.
+- Use `apcore-toolkit 0.16.0` for the coordinated release.
 
 ### Fixed
 

@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.16.0b1] - Unreleased
+## [0.16.0] - Unreleased
 
 ### Added
 
@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- Extend the supported Core dependency range through `1.0.0b1`. The minimum remains `0.33.0`.
+- Extend the supported Core dependency range through `0.34.0`. The minimum remains `0.33.0`.
 
 ## [0.15.0] - Unreleased
 
