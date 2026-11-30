@@ -182,7 +182,14 @@ export function captureArtifactDeclaration(registry: unknown, executor: unknown,
       for (const { name, canonical } of fields) {
         if (!Object.hasOwn(output, name)) continue;
         const value = output[name];
-        const reference = canonical ? apcore.parseArtifactRef(value) : null;
+        let reference: ArtifactRef | null = null;
+        if (canonical) {
+          try {
+            reference = apcore.parseArtifactRef(value);
+          } catch {
+            continue;
+          }
+        }
         const id = reference?.id ?? value;
         if (typeof id !== "string" || !ARTIFACT_ID.test(id)) continue;
         const declarations = found.get(id);

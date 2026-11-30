@@ -132,6 +132,8 @@ Only errors derived from `ModuleError` (which are designed to be user-facing) ar
 - On success: dict with keys `isError: True`, `errorType: str` (from error.code), `message: str`, `details: dict|None`
 - CALL_DEPTH_EXCEEDED, CIRCULAR_CALL, CALL_FREQUENCY_EXCEEDED → sanitized "Internal error occurred" message
 - ACL_DENIED → sanitized "Access denied", details: null
+- POLICY_DENIED → "Access denied" with a fixed recovery hint, `retryable: false`, `userFixable: true`, and `details: null`
+- POLICY_EVALUATION_ERROR → "Policy evaluation failed" with `retryable: true`, `userFixable: false`, and `details: null`
 - SCHEMA_VALIDATION_ERROR → multi-line bulleted message with field-level errors; details preserved
 - APPROVAL_PENDING → safe status text. The initiating holder receives any private resume token through the [Phase B result metadata](approval-phase-b.md#complete-flow).
 - APPROVAL_TIMEOUT → `retryable: true`

@@ -3,6 +3,7 @@ import { Type } from "@sinclair/typebox";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { ArtifactLinkPolicy, asyncServe, type HostedArtifact } from "../../src/index.js";
+import { captureArtifactDeclaration } from "../../src/artifact-links.js";
 import type { AsyncServeOptions } from "../../src/serve.js";
 
 const skill = "test.download";
@@ -45,6 +46,27 @@ async function send(executor: Executor, options: AsyncServeOptions) {
 }
 
 describe("hosted artifact links", () => {
+  it("keeps other valid candidates when an individual reference cannot be parsed", async () => {
+    const registry = new Registry();
+    const field = { type: "object", "x-artifact-ref": true, "x-a2a-artifact": true };
+    class Reference {
+      id = "initial";
+      media_type = "text/plain";
+      size_bytes = 4;
+    }
+    const data = {
+      primary: new Reference(),
+      secondary: { id: "secondary", media_type: "text/plain", size_bytes: 4 },
+    };
+    await registry.register(skill, {
+      ...downloadModule(),
+      outputSchema: { type: "object", properties: { primary: field, secondary: field } },
+      execute: () => data,
+    });
+    const capture = captureArtifactDeclaration(registry, new Executor({ registry }), skill, new Identity("alice", "user"));
+    expect(capture?.candidates(data)).toEqual(new Map([["secondary", [data.secondary]]]));
+  });
+
   it("uses authenticated identity and final validated output, deduplicates and preserves structured data", async () => {
     const registry = new Registry();
     await registry.register(skill, downloadModule());

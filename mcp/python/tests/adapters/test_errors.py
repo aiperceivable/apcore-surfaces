@@ -9,6 +9,34 @@ import pytest
 
 from apcore_mcp.adapters.errors import CIRCUIT_BREAKER_RECOVERY_GUIDANCE, ErrorMapper
 
+
+@pytest.mark.parametrize(
+    ("code", "message", "retryable"),
+    [("POLICY_DENIED", "Access denied", False), ("POLICY_EVALUATION_ERROR", "Policy evaluation failed", True)],
+)
+def test_policy_errors_use_public_diagnostics(code, message, retryable):
+    from apcore.errors import ModuleError
+
+    error = ModuleError(
+        code=code,
+        message="private message",
+        details={"rule": "private rule"},
+        ai_guidance="private guidance",
+        suggestion="private suggestion",
+    )
+    expected = {
+        "isError": True,
+        "errorType": code,
+        "message": message,
+        "details": None,
+        "retryable": retryable,
+        "userFixable": not retryable,
+    }
+    if code == "POLICY_DENIED":
+        expected["aiGuidance"] = "Review the request against the host's policy before trying again."
+    assert ErrorMapper().to_mcp_error(error) == expected
+
+
 # Declarative user_fixable policy, mirroring apcore 0.24.0 _USER_FIXABLE_BY_CODE.
 _USER_FIXABLE_BY_CODE: dict[str, bool] = {
     "SCHEMA_VALIDATION_ERROR": True,

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { ResourceLink } from "@modelcontextprotocol/sdk/types.js";
 import * as apcore from "apcore-js";
-import { jsonSchemaToTypeBox, SchemaValidator, type ArtifactRef, type Identity } from "apcore-js";
+import { jsonSchemaToTypeBox, SchemaValidator, type ArtifactContent, type ArtifactRef, type ArtifactStore, type Identity } from "apcore-js";
 
 export const ARTIFACT_URI_PREFIX = "apcore-artifact://";
 const artifactIdPattern = /^[a-f0-9]{32}$/;
@@ -20,6 +20,7 @@ export interface ArtifactOutputDeclaration {
 }
 
 type ArtifactMetadata = { readonly name: string; readonly mimeType: string; readonly size: number };
+type ResourceContent = { blob: string; mimeType: string };
 type StoredArtifact = ArtifactMetadata & {
   readonly content: Buffer;
   readonly authority: string;
@@ -32,7 +33,7 @@ function authority(identity: Identity): string {
 }
 
 /** Bounded in-process media storage owned by the embedding MCP host. */
-export class MCPArtifactStore {
+export class MCPArtifactStore implements ArtifactStore {
   private readonly maxBytes: number;
   private readonly maxEntries: number;
   private readonly ttlMilliseconds: number;
@@ -90,8 +91,20 @@ export class MCPArtifactStore {
     };
   }
 
-  read(uri: string, identity: Identity | null): { blob: string; mimeType: string } | null {
-    const artifact = this.find(uri, identity);
+  read(uri: string, identity: Identity | null): ResourceContent | null;
+  read(id: string, identity: Identity, maxBytes: number): Promise<ArtifactContent | null>;
+  read(idOrUri: string, identity: Identity | null, maxBytes?: number): ResourceContent | null | Promise<ArtifactContent | null> {
+    if (maxBytes !== undefined) {
+      const artifact = this.find(ARTIFACT_URI_PREFIX + idOrUri, identity);
+      if (artifact === null || !Number.isSafeInteger(maxBytes) || maxBytes < artifact.size) {
+        return Promise.resolve(null);
+      }
+      return Promise.resolve({
+        ref: { id: idOrUri, media_type: artifact.mimeType, size_bytes: artifact.size },
+        content: new Uint8Array(artifact.content),
+      });
+    }
+    const artifact = this.find(idOrUri, identity);
     return artifact === null ? null : {
       blob: artifact.content.toString("base64"), mimeType: artifact.mimeType,
     };
@@ -143,9 +156,13 @@ export function projectArtifactLinks(
             !Object.keys(field).every((key) => key === "type" || key === "title" || key === "description" || key.startsWith("x-"))) {
           continue;
         }
-        const validationSchema = jsonSchemaToTypeBox({ type: "object", properties: { artifact: field }, required: ["artifact"] });
-        if (!schemaValidator.validate({ artifact: value }, validationSchema).valid) continue;
-        reference = apcore.parseArtifactRef(value);
+        try {
+          const validationSchema = jsonSchemaToTypeBox({ type: "object", properties: { artifact: field }, required: ["artifact"] });
+          if (!schemaValidator.validate({ artifact: value }, validationSchema).valid) continue;
+          reference = apcore.parseArtifactRef(value);
+        } catch {
+          continue;
+        }
       } else if (field.type !== "string") {
         continue;
       }
