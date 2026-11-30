@@ -343,7 +343,8 @@ fields neither source supplied.
 | `65` | `EXIT_CONFIG_BIND_ERROR` -- Configuration bind to struct failed (Config Bus) |
 | `66` | `EXIT_CONFIG_MOUNT_ERROR` -- Configuration namespace mount failed (Config Bus) |
 | `70` | `EXIT_ERROR_FORMATTER_DUPLICATE` -- Duplicate error formatter registration |
-| `77` | ACL denied |
+| `75` | `EXIT_POLICY_EVALUATION_ERROR` — Policy evaluation failed (retryable) |
+| `77` | `EXIT_ACL_DENIED` — ACL or policy denied |
 | `78` | `EXIT_CONFIG_NAMESPACE_*` -- Namespace reserved / duplicate / env-prefix conflict / env-map conflict (Config Bus) |
 | `130` | Execution cancelled (Ctrl+C) |
 
@@ -376,8 +377,6 @@ apcore-cli uses a 4-tier configuration precedence:
 ```yaml
 extensions:
   root: ./extensions
-logging:
-  level: DEBUG
 sandbox:
   enabled: false
 cli:

@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from a2a.types import Part
-from apcore import Executor, Identity
+from apcore import Executor, Identity, SchemaParseError
 from apcore.builtin_steps import (
     BuiltinACLCheck,
     BuiltinApprovalGate,
@@ -27,12 +27,12 @@ from apcore.builtin_steps import (
     _BuiltinPostValidationPolicy,
 )
 from apcore.schema.hardening import validate_schema_dict
+from pydantic import ValidationError
 
 try:
-    from apcore._artifact_projection import is_direct_artifact_reference, parse_artifact_reference
+    from apcore.artifacts import ArtifactRef
 except ImportError:
-    is_direct_artifact_reference = None  # type: ignore[assignment]
-    parse_artifact_reference = None  # type: ignore[assignment]
+    ArtifactRef = None  # type: ignore[assignment]
 
 _OPAQUE_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 _HOST = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:[.][a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*")
@@ -42,6 +42,8 @@ _MEDIA_TYPE = re.compile(r"[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-
 _SCHEMA_APPLICATORS = frozenset(
     {"$ref", "$dynamicRef", "allOf", "anyOf", "oneOf", "if", "then", "else", "dependentSchemas", "patternProperties"}
 )
+_REFERENCE_ASSERTIONS = frozenset({"x-artifact-ref", "x-media-types", "x-max-bytes"})
+_REFERENCE_FIELDS = frozenset({"type", "title", "description"})
 _GOVERNED_OUTPUT_STEPS = (
     (BuiltinContextCreation, "context_creation"),
     (BuiltinModuleLookup, "module_lookup"),
@@ -135,33 +137,40 @@ class ArtifactLinkPolicy:
         self, output: dict[str, Any], fields: tuple[tuple[str, dict[str, Any] | None], ...], identity: Identity
     ) -> list[Part]:
         artifacts: list[HostedArtifact] = []
-        unique_ids: set[str] = set()
+        resolved: dict[str, HostedArtifact | None] = {}
         for field, reference_schema in fields:
             value = output.get(field)
-            reference = (
-                parse_artifact_reference(value, reference_schema)
-                if reference_schema is not None and parse_artifact_reference is not None
-                else None
-            )
-            if reference_schema is not None and reference is None:
-                continue
+            reference = None
+            if reference_schema is not None:
+                if ArtifactRef is None or not isinstance(value, dict):
+                    continue
+                try:
+                    if not validate_schema_dict(value, reference_schema).valid:
+                        continue
+                    reference = ArtifactRef.model_validate(value)
+                except (SchemaParseError, ValidationError):
+                    continue
             artifact_id = reference.id if reference is not None else value
-            if not isinstance(artifact_id, str) or not _OPAQUE_ID.fullmatch(artifact_id) or artifact_id in unique_ids:
+            if not isinstance(artifact_id, str) or not _OPAQUE_ID.fullmatch(artifact_id):
                 continue
-            try:
-                metadata = await self._resolve(artifact_id, identity)
-            except Exception:
-                continue  # Do not expose resolver errors or signed URLs in task diagnostics.
-            if not isinstance(metadata, HostedArtifact):
+            if artifact_id not in resolved:
+                try:
+                    metadata = await self._resolve(artifact_id, identity)
+                except Exception:
+                    metadata = None  # Keep resolver errors and URLs out of diagnostics.
+                resolved[artifact_id] = (
+                    metadata if isinstance(metadata, HostedArtifact) and self._is_allowed(metadata) else None
+                )
+            metadata = resolved[artifact_id]
+            if metadata is None:
                 continue
             if reference is not None and (metadata.media_type, metadata.size_bytes) != (
                 reference.media_type,
                 reference.size_bytes,
             ):
                 continue
-            if self._is_allowed(metadata):
-                unique_ids.add(artifact_id)
-                artifacts.append(metadata)
+            resolved[artifact_id] = None
+            artifacts.append(metadata)
 
         return [
             Part(url=artifact.url, media_type=artifact.media_type, filename=artifact.filename)
@@ -181,13 +190,20 @@ def _link_fields(schema: Any) -> tuple[tuple[str, dict[str, Any] | None], ...]:
     for name, declaration in properties.items():
         if not isinstance(declaration, dict) or declaration.get("x-a2a-artifact") is not True:
             continue
-        if is_direct_artifact_reference is not None and is_direct_artifact_reference(schema, declaration):
-            fields.append((name, declaration))
-        elif (
-            declaration.get("type") == "string"
-            and not declaration.get("x-sensitive")
-            and _SCHEMA_APPLICATORS.isdisjoint(declaration)
-        ):
+        if declaration.get("x-sensitive"):
+            continue
+        if not _REFERENCE_ASSERTIONS.isdisjoint(declaration):
+            if (
+                ArtifactRef is not None
+                and "$recursiveRef" not in schema
+                and "dependencies" not in schema
+                and declaration.get("type") in (None, "object")
+                and all(
+                    key in _REFERENCE_FIELDS or (isinstance(key, str) and key.startswith("x-")) for key in declaration
+                )
+            ):
+                fields.append((name, declaration))
+        elif declaration.get("type") == "string" and _SCHEMA_APPLICATORS.isdisjoint(declaration):
             fields.append((name, None))
     return tuple(fields)
 

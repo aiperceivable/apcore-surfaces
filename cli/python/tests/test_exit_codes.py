@@ -118,6 +118,12 @@ class TestApcoreWireCodeFallback:
 
         assert exit_code_for_error(ACLRuleError("bad rule")) == 47
 
+    def test_policy_refusal_is_distinct_from_temporary_evaluation_failure(self) -> None:
+        from apcore.errors import PolicyDeniedError, PolicyEvaluationError
+
+        assert exit_code_for_error(PolicyDeniedError()) == 77
+        assert exit_code_for_error(PolicyEvaluationError()) == 75
+
     def test_cli_error_code_map_is_the_shared_map(self) -> None:
         """Two copies of a value set are two things that drift — cli.py's
         ``_ERROR_CODE_MAP`` and the fallback must be the same object."""
@@ -136,3 +142,33 @@ def _wire(code: str) -> Exception:
     err = _ApcoreLikeError(code)
     err.code = code
     return err
+
+
+def test_policy_diagnostics_mask_protected_message_and_guidance() -> None:
+    import json
+    from io import StringIO
+
+    from apcore_cli.module_errors import emit_error_json, emit_error_tty
+
+    for code, exit_code, message, retryable in (
+        ("POLICY_DENIED", 77, "Policy denied the validated invocation", False),
+        ("POLICY_EVALUATION_ERROR", 75, "Policy evaluation failed", True),
+    ):
+        error = RuntimeError("private-policy")
+        error.code = code
+        error.details = {"rule": "private-policy"}
+        error.suggestion = "private-policy"
+        error.ai_guidance = "private-policy"
+        buffer = StringIO()
+        emit_error_json(error, exit_code, buffer)
+        assert json.loads(buffer.getvalue()) == {
+            "error": True,
+            "code": code,
+            "message": message,
+            "exit_code": exit_code,
+            "retryable": retryable,
+        }
+        buffer = StringIO()
+        emit_error_tty(error, exit_code, buffer)
+        assert message in buffer.getvalue()
+        assert "private-policy" not in buffer.getvalue()

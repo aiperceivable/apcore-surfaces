@@ -534,6 +534,16 @@ describe("failed-task error classification", () => {
     expect(text).toContain("approvalId=7f3c1e");
   });
 
+  it.each([
+    [ErrorCodes.POLICY_DENIED, TaskState.TASK_STATE_REJECTED, "Access denied"],
+    [ErrorCodes.POLICY_EVALUATION_ERROR, TaskState.TASK_STATE_FAILED, "Policy evaluation failed"],
+  ])("maps %s to its task state without disclosing policy details", async (code, state, message) => {
+    const error = Object.assign(new ModuleError(code, "internal rule detail"), {
+      aiGuidance: "private guidance",
+    });
+    expect(await terminalText(error, state, { discloseRefusalReason: true })).toBe(message);
+  });
+
   it("carries the reason onto the task status when disclosure is enabled", async () => {
     // srs FR-ERR-011: the flag must move both surfaces together, or the
     // JSON-RPC error and the task status would disagree about the same refusal.

@@ -88,6 +88,87 @@ describe("hosted artifact links", () => {
     expect(resolve).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    { sizeBytes: 4, mediaType: "text/plain", linked: true },
+    { sizeBytes: 5, mediaType: "text/plain", linked: false },
+    { sizeBytes: 4, mediaType: "image/png", linked: false },
+  ])("projects a canonical reference only when resolver metadata matches (%j)", async ({ sizeBytes, mediaType, linked }) => {
+    const registry = new Registry();
+    const data = { primary: { id: "initial", media_type: "text/plain", size_bytes: 4 } };
+    await registry.register(skill, {
+      ...downloadModule(),
+      outputSchema: {
+        type: "object",
+        properties: { primary: {
+          type: "object", "x-artifact-ref": true, "x-a2a-artifact": true,
+          "x-media-types": ["text/plain"], "x-max-bytes": 8,
+        } },
+        required: ["primary"],
+      },
+      execute: () => data,
+    });
+    const resolve = vi.fn(async () => ({ ...artifact(), sizeBytes, mediaType }));
+    const executor = new Executor({ registry });
+    const artifactLinks = new ArtifactLinkPolicy(resolve, [host]);
+    // Verify the captured declaration also survives Core's first-use schema compilation.
+    const task = await send(executor, { auth, artifactLinks });
+    const second = await send(executor, { auth, artifactLinks });
+    const parts = [{ data }, ...(linked ? [{ url, filename: "report.txt", mediaType }] : [])];
+    expect(task.artifacts[0].parts).toEqual(parts);
+    expect(second.artifacts[0].parts).toEqual(parts);
+    expect(resolve).toHaveBeenCalledTimes(2);
+    expect(resolve).toHaveBeenCalledWith("initial", expect.objectContaining({ id: "alice" }));
+  });
+
+  it.each(["legacy", "over-limit", "ambiguous", "stale"])("withholds a canonical link after %s", async (scenario) => {
+    const registry = new Registry();
+    const data = { primary: { id: "initial", media_type: "text/plain", size_bytes: 4 } };
+    const module = {
+      ...downloadModule(),
+      outputSchema: {
+        type: "object",
+        properties: { primary: { "x-artifact-ref": true, "x-a2a-artifact": true, "x-max-bytes": 8 } },
+        ...(scenario === "ambiguous" ? { allOf: [{}] } : {}),
+      },
+      execute: () => data,
+    };
+    await registry.register(skill, module);
+    const finalData = scenario === "legacy" ? { primary: "initial" } : scenario === "over-limit"
+      ? { primary: { ...data.primary, size_bytes: 9 } } : data;
+    class FinalOutput extends Middleware {
+      override after() { return finalData; }
+    }
+    const resolve = vi.fn(async () => {
+      if (scenario === "stale") {
+        await registry.unregister(skill);
+        await registry.register(skill, module);
+      }
+      return { ...artifact(), sizeBytes: scenario === "over-limit" ? 9 : 4 };
+    });
+    const task = await send(new Executor({ registry }).use(new FinalOutput()), {
+      auth, artifactLinks: new ArtifactLinkPolicy(resolve, [host]),
+    });
+    expect(task.artifacts[0].parts).toEqual([{ data: finalData }]);
+    expect(resolve).toHaveBeenCalledTimes(scenario === "stale" ? 1 : 0);
+  });
+
+  it.each([false, true])("resolves duplicate canonical IDs once and uses the matching declaration (denied %s)", async (denied) => {
+    const registry = new Registry();
+    const field = { type: "object", "x-artifact-ref": true, "x-a2a-artifact": true };
+    const primary = { id: "initial", media_type: "text/plain", size_bytes: 5 };
+    const data = { primary, duplicate: { ...primary, size_bytes: 4 } };
+    await registry.register(skill, {
+      ...downloadModule(),
+      outputSchema: { type: "object", properties: { primary: field, duplicate: { ...field } } },
+      execute: () => data,
+    });
+    const resolve = vi.fn(async () => denied ? null : artifact());
+    const task = await send(new Executor({ registry }), { auth, artifactLinks: new ArtifactLinkPolicy(resolve, [host]) });
+    const links = denied ? [] : [{ url, filename: "report.txt", mediaType: "text/plain" }];
+    expect(task.artifacts[0].parts).toEqual([{ data }, ...links]);
+    expect(resolve).toHaveBeenCalledTimes(1);
+  });
+
   it("withholds links for invalid replacements and recovered execution failures", async () => {
     const registry = new Registry();
     const resolve = vi.fn(async () => artifact());

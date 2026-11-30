@@ -274,7 +274,14 @@ enum SystemDispatchError {
 impl std::fmt::Display for SystemDispatchError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            SystemDispatchError::ModuleError(e) => write!(f, "{e}"),
+            SystemDispatchError::ModuleError(e) => {
+                let code = crate::cli::module_error_wire_code(e);
+                if let Some((message, _)) = crate::cli::policy_error_diagnostic(&code) {
+                    f.write_str(message)
+                } else {
+                    write!(f, "{e}")
+                }
+            }
             SystemDispatchError::NoAsyncRuntime => write!(f, "no async runtime available"),
         }
     }

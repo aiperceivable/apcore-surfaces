@@ -747,6 +747,18 @@ async def test_execute_approval_pending_stays_a_resumable_pause(apcore_executor,
     assert "approval_id=7f3c1e" in text, "the message must reach the caller verbatim"
 
 
+@pytest.mark.parametrize(
+    ("code", "state", "message"),
+    [
+        (ErrorCodes.POLICY_DENIED, TaskState.TASK_STATE_REJECTED, "Access denied"),
+        (ErrorCodes.POLICY_EVALUATION_ERROR, TaskState.TASK_STATE_FAILED, "Policy evaluation failed"),
+    ],
+)
+async def test_policy_outcomes_have_distinct_task_states(apcore_executor, mock_executor, code, state, message):
+    error = ModuleError(code=code, message="internal rule detail", ai_guidance="private guidance")
+    assert await _terminal_status(apcore_executor, mock_executor, error, state) == message
+
+
 async def test_execute_internal_error_yields_fixed_message(apcore_executor, mock_executor):
     """srs FR-ERR-004 / FR-ERR-008: internal and unrecognized errors stay fixed."""
     err = ModuleError(

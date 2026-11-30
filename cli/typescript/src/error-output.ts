@@ -60,21 +60,38 @@ export async function reportModuleError(
   (options.exit ?? exitWith)(failure.exitCode);
 }
 
+export function policyErrorDiagnostic(error: unknown): { message: string; retryable: boolean } | undefined {
+  const code = (error as { code?: unknown } | null)?.code;
+  switch (code) {
+    case "POLICY_DENIED":
+      return { message: "Policy denied the validated invocation", retryable: false };
+    case "POLICY_EVALUATION_ERROR":
+      return { message: "Policy evaluation failed", retryable: true };
+    default:
+      return undefined;
+  }
+}
+
 /** Emit the single-line JSON error document (F3). */
 export function emitErrorJson(e: unknown, exitCode: number, out: ErrorWriter = process.stderr): void {
   const err = e instanceof Error ? e : new Error(String(e));
   const errRecord = err as unknown as Record<string, unknown>;
   const code = errRecord.code ?? "UNKNOWN";
+  const policy = policyErrorDiagnostic(err);
   const payload: Record<string, unknown> = {
     error: true,
     code,
-    message: err.message,
+    message: policy?.message ?? err.message,
     exit_code: exitCode,
   };
-  for (const field of ["details", "suggestion", "ai_guidance", "retryable", "user_fixable"]) {
-    const val = errRecord[field];
-    if (val !== undefined && val !== null) {
-      payload[field] = val;
+  if (policy) {
+    payload.retryable = policy.retryable;
+  } else {
+    for (const field of ["details", "suggestion", "ai_guidance", "retryable", "user_fixable"]) {
+      const val = errRecord[field];
+      if (val !== undefined && val !== null) {
+        payload[field] = val;
+      }
     }
   }
   out.write(JSON.stringify(payload) + "\n");
@@ -85,10 +102,12 @@ export function emitErrorTty(e: unknown, exitCode: number, out: ErrorWriter = pr
   const err = e instanceof Error ? e : new Error(String(e));
   const errRecord = err as unknown as Record<string, unknown>;
   const code = errRecord.code;
-  const header = code ? `Error [${code}]: ${err.message}` : `Error: ${err.message}`;
+  const policy = policyErrorDiagnostic(err);
+  const message = policy?.message ?? err.message;
+  const header = code ? `Error [${code}]: ${message}` : `Error: ${message}`;
   out.write(header + "\n");
 
-  const details = errRecord.details;
+  const details = policy ? undefined : errRecord.details;
   if (details && typeof details === "object" && !Array.isArray(details)) {
     out.write("\n  Details:\n");
     for (const [k, v] of Object.entries(details as Record<string, unknown>)) {
@@ -102,12 +121,12 @@ export function emitErrorTty(e: unknown, exitCode: number, out: ErrorWriter = pr
     }
   }
 
-  const suggestion = errRecord.suggestion;
+  const suggestion = policy ? undefined : errRecord.suggestion;
   if (suggestion) {
     out.write(`\n  Suggestion: ${suggestion}\n`);
   }
 
-  const retryable = errRecord.retryable;
+  const retryable = policy?.retryable ?? errRecord.retryable;
   if (retryable !== undefined && retryable !== null) {
     const label = retryable ? "Yes" : "No (same input will fail again)";
     out.write(`  Retryable: ${label}\n`);

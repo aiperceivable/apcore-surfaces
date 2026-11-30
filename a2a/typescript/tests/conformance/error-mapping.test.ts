@@ -10,6 +10,8 @@ const codeByName: Record<string, string> = {
   ModuleNotFoundError: ErrorCodes.MODULE_NOT_FOUND,
   SchemaValidationError: ErrorCodes.SCHEMA_VALIDATION_ERROR,
   ACLDeniedError: ErrorCodes.ACL_DENIED,
+  PolicyDeniedError: ErrorCodes.POLICY_DENIED,
+  PolicyEvaluationError: ErrorCodes.POLICY_EVALUATION_ERROR,
   ApprovalDeniedError: ErrorCodes.APPROVAL_DENIED,
   ApprovalTimeoutError: ErrorCodes.APPROVAL_TIMEOUT,
   ApprovalPendingError: ErrorCodes.APPROVAL_PENDING,
@@ -45,7 +47,7 @@ function buildError(spec: any): unknown {
     (e: { surface?: string }) => e.surface !== "server",
   )) {
     it(c.id, () => {
-      const rpc = new ErrorMapper().toJsonRpcError(buildError(c.input));
+      const rpc = new ErrorMapper(c.disclose_refusal_reason ?? false).toJsonRpcError(buildError(c.input));
       expect(rpc.code).toBe(c.expected_error_code);
       for (const needle of c.expected_error_message ?? []) expect(rpc.message).toContain(needle);
       for (const forbidden of c.expected_message_excludes ?? []) expect(rpc.message).not.toContain(forbidden);

@@ -187,8 +187,6 @@ The module ID (`greet.hello`) is derived from the directory structure — no reg
 # apcore.yaml
 extensions:
   root: ./extensions
-logging:
-  level: DEBUG
 sandbox:
   enabled: false
 ```
@@ -199,6 +197,7 @@ sandbox:
 |----------|-------------|---------|
 | `APCORE_EXTENSIONS_ROOT` | Path to extensions directory | `./extensions` |
 | `APCORE_CLI_AUTO_APPROVE` | Set `1` to bypass approval prompts | *(unset)* |
+| `APCORE_CLI_LOGGING_LEVEL` | CLI-specific log level. Overrides `APCORE_LOGGING_LEVEL`. | *(unset)* |
 | `APCORE_LOGGING_LEVEL` | Log level (`DEBUG`, `INFO`, `WARNING`, `ERROR`) | `WARNING` |
 
 For the full configuration reference, see the [Config Resolver spec](features/config-resolver.md).

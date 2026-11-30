@@ -43,6 +43,36 @@
       ]
     },
     {
+      "id": "policy_denied_is_a_masked_access_decision",
+      "input": {
+        "exception": "PolicyDeniedError",
+        "message": "Denied by private-policy-rule"
+      },
+      "disclose_refusal_reason": true,
+      "expected_error_code": -32040,
+      "expected_error_message": [
+        "Access denied"
+      ],
+      "expected_message_excludes": [
+        "private-policy-rule"
+      ]
+    },
+    {
+      "id": "policy_evaluation_error_stays_a_masked_server_failure",
+      "input": {
+        "exception": "PolicyEvaluationError",
+        "message": "Unexpected private-policy-rule exception"
+      },
+      "disclose_refusal_reason": true,
+      "expected_error_code": -32603,
+      "expected_error_message": [
+        "Policy evaluation failed"
+      ],
+      "expected_message_excludes": [
+        "private-policy-rule"
+      ]
+    },
+    {
       "id": "approval_denied_sanitized",
       "description": "ApprovalDeniedError -> -32041 with the fixed message \"Approval denied\". Must NOT fall into the -32603 catch-all: \"Internal server error\" is the canonical retryable failure, and a human explicitly refused this call.",
       "input": {

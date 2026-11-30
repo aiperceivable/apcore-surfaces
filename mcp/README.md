@@ -96,28 +96,19 @@
 === "🦀 Rust"
 
     ```rust
+    use apcore::{APCore, ModulePack};
     use apcore_mcp::APCoreMCP;
-    use apcore::{Config, Executor};
-    use std::sync::Arc;
 
-    // Rust cannot discover modules from a directory — see the note below.
-    // Register your modules, then hand the builder an Executor.
-    let registry = build_my_registry();
-    let executor = Arc::new(Executor::new(registry, Config::default()));
-
-    let mcp = APCoreMCP::builder()
-        .backend(executor)
-        .build()?;
-    mcp.serve()?;
+    fn serve_pack(core: &APCore, pack: &ModulePack) -> Result<(), Box<dyn std::error::Error>> {
+        pack.register(core)?;
+        APCoreMCP::builder().backend(core.executor_arc()).build()?.serve()?;
+        Ok(())
+    }
     ```
 
-    !!! warning "Rust does not support directory auto-discovery yet"
-        `.backend("./extensions")` and the CLI's `--extensions-dir` compile and run, but they build
-        an **empty registry** with a warning — apcore's public Rust API has no runtime directory
-        discovery. The server starts and serves zero user modules (only the `__apcore_*` meta-tools).
-        Use `BackendSource::Registry` — a `Registry`/`Executor` you construct in code — which is
-        fully supported. Tracked in the CHANGELOG under *Known limitations (Rust)*; the Python and
-        TypeScript paths above are unaffected.
+    The [`ModulePack`](docs/getting-started.md#3-programmatic-usage) API requires
+    the Core `macros` feature. The Rust CLI
+    serves OpenAPI backends through `--from-openapi` and rejects `--extensions-dir`.
 
 === "💻 CLI"
 
@@ -129,8 +120,8 @@
     apcore-mcp --extensions-dir ./extensions --transport streamable-http --port 8000 --explorer
     ```
 
-    *The Python and TypeScript CLIs discover modules from the directory. The **Rust** CLI does not —
-    `--extensions-dir` builds an empty registry there; see the Rust tab above.*
+    The commands above use the Python or TypeScript CLI. With the Rust CLI, use
+    `apcore-mcp --from-openapi ./openapi.yaml`.
 
 ### 2. Export as OpenAI Tools
 
@@ -164,14 +155,9 @@
     let tools = mcp.to_openai_tools(false,             true)?;
     ```
 
-!!! note "`strict` does not default the same way in all three"
-    Written exactly as above, the three tabs produce **different** OpenAI schemas from the same
-    registry: Python's `to_openai_tools()` defaults `strict=False` and emits permissive schemas,
-    while TypeScript's `toOpenaiTools()` defaults to `true` and the Rust call passes `true`
-    positionally — both emit strict ones (`additionalProperties: false`, every property forced into
-    `required`, nullable types wrapped, `"strict": true` on the function). OpenAI's function-calling
-    treats the two shapes differently. **Pass `strict` explicitly** in anything portable:
-    `mcp.to_openai_tools(strict=True)` / `mcp.toOpenaiTools({ strict: true })`.
+Python and TypeScript default to strict OpenAI schemas. Rust's positional API
+requires an explicit `strict` argument. Use `strict=False` in Python or
+`{ strict: false }` in TypeScript to request permissive schemas.
 
 ---
 

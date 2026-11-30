@@ -316,7 +316,10 @@ fn native_elicitation_handler(
             match reply.action {
                 ElicitAction::Accept => match reply.content {
                     Some(Value::Object(content)) => Ok(ElicitationResult::Accept { content }),
-                    _ => Err(ModuleError::invalid_input(
+                    None => Ok(ElicitationResult::Accept {
+                        content: Default::default(),
+                    }),
+                    Some(_) => Err(ModuleError::invalid_input(
                         "MCP elicitation accepted without object content",
                     )),
                 },
@@ -3337,6 +3340,29 @@ mod tests {
         let result = cb("confirm?".into(), None).await.unwrap();
         assert_eq!(result.action, ElicitAction::Accept);
         assert_eq!(result.content.unwrap()["name"], "Alice");
+    }
+
+    #[tokio::test]
+    async fn test_native_elicitation_accepts_an_omitted_content_field() {
+        let session = Arc::new(MockSession {
+            result: ElicitResult {
+                action: crate::helpers::ElicitAction::Accept,
+                content: None,
+            },
+        });
+        let handler = native_elicitation_handler(session, CancelToken::new());
+        let result = handler(apcore::ElicitationRequest {
+            message: "confirm?".to_string(),
+            requested_schema: None,
+        })
+        .await
+        .unwrap();
+        assert_eq!(
+            result,
+            apcore::ElicitationResult::Accept {
+                content: Default::default()
+            }
+        );
     }
 
     // ==================================================================

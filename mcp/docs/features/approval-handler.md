@@ -98,7 +98,11 @@ The system supports global approval modes via the `--approval` CLI flag:
 - request: ApprovalRequest, required, validates[has `context`, `module_id`, `description`, `arguments` fields], reject_with=ApprovalResult(status="rejected")
 - request.context.data[MCP_ELICIT_KEY]: async callable, required per-call (Python / TypeScript) — extracted from context at call time (not constructor), reject_with=ApprovalResult(status="rejected", reason="No elicitation callback available")
 
-> **Rust contract variation**: `ElicitationApprovalHandler::new(elicit)` accepts an `Option<Arc<dyn ElicitCallback>>` at construction. Because Rust's `Context<Value>` (with `serde_json::Value`) cannot store async closures, the handler cannot extract a callback from `request.context.data` per-call (which is always the case for Rust's `serde_json::Value`-typed context). Instead, Rust uses the constructor-injected callback for every `request_approval` call. The rejection semantics ("No context available for elicitation", "No elicitation callback available") are preserved: if construction omitted the callback, the handler returns `ApprovalResult(status="rejected", reason="No elicitation callback available")`.
+Rust calls `request.context.elicit` first. If the context has no native handler,
+the adapter uses the session callback identified by `MCP_ELICIT_CALL_ID_KEY`,
+then the optional callback passed to `ElicitationApprovalHandler::new`. Native
+errors do not trigger another prompt. Cancellation and deadlines propagate to
+Core. A request with no context or callback is rejected.
 
 ### Errors
 - Returns `ApprovalResult(status="rejected", reason="No context available for elicitation")` — when request.context is None or has no `data`
@@ -126,7 +130,7 @@ The elicit-callback source differs between Python/TypeScript and Rust:
 |--------------|------------------------------------------------------------------------------|
 | Python       | `request.context.data[MCP_ELICIT_KEY]` (per-call lookup in execution context)|
 | TypeScript   | `request.context.data[MCP_ELICIT_KEY]` (per-call lookup in execution context)|
-| Rust         | Constructor-injected `Option<Arc<dyn ElicitCallback>>` (set on handler ctor) |
+| Rust         | `Context::elicit`, then a request-local session callback or `Option<ElicitCallback>` from the constructor |
 
 The wire-level rejection semantics ("No context available for elicitation", "No elicitation callback available", "Elicitation request failed", "Elicitation returned no response") are preserved across all three SDKs. The structural difference exists because Rust's `Context<Value>` is parameterized over `serde_json::Value`, which cannot hold async closures.
 

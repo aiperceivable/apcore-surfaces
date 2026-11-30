@@ -542,8 +542,8 @@ ID. The trusted asynchronous resolver receives that ID and the authenticated
 `Identity`. It returns `HostedArtifact` metadata for an authorized download or
 reports that no link is available.
 
-The Python adapter also projects a direct `ArtifactRef` field declared with the
-Core artifact assertions and `x-a2a-artifact: true`. It checks that the host's
+All three adapters also project a direct `ArtifactRef` field declared with the
+Core artifact assertions and `x-a2a-artifact: true`. Each checks that the host's
 issued media type and byte count match the final structured result before
 adding the link. The existing opaque-ID fields are still supported.
 

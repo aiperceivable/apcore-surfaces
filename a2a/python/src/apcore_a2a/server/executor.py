@@ -359,7 +359,8 @@ class ApCoreAgentExecutor(AgentExecutor):
                 self._notify("working", "rejected")
                 await self._reject(context, event_queue, self._failure_text(exc))
             else:
-                logger.exception("Execution failed for task %s skill %s", context.task_id, skill_id)
+                if code != "POLICY_EVALUATION_ERROR":
+                    logger.exception("Execution failed for task %s skill %s", context.task_id, skill_id)
                 self._notify("working", "failed")
                 await self._fail(context, event_queue, self._failure_text(exc))
 

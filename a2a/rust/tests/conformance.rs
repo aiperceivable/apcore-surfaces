@@ -367,6 +367,14 @@ fn conformance_error_mapping() {
                 ErrorCode::ACLDenied,
                 format!("caller {} module {}", spec["caller"], spec["module"]),
             ),
+            "PolicyDeniedError" | "PolicyEvaluationError" => (
+                if name == "PolicyDeniedError" {
+                    ErrorCode::PolicyDenied
+                } else {
+                    ErrorCode::PolicyEvaluationError
+                },
+                spec["message"].as_str().unwrap_or_default().to_string(),
+            ),
             "ApprovalDeniedError" => (
                 ErrorCode::ApprovalDenied,
                 spec["message"].as_str().unwrap_or("denied").to_string(),
@@ -394,7 +402,10 @@ fn conformance_error_mapping() {
                     .collect(),
             );
         }
-        let rpc = ErrorMapper::to_jsonrpc_error(&err);
+        let rpc = ErrorMapper::to_jsonrpc_error_with(
+            &err,
+            case["disclose_refusal_reason"].as_bool().unwrap_or(false),
+        );
         assert_eq!(
             rpc.code,
             case["expected_error_code"].as_i64().unwrap() as i32,

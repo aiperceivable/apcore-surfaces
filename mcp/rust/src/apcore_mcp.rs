@@ -35,19 +35,16 @@ use crate::server::types::{InitializationOptions, Tool};
 /// # Examples
 ///
 /// ```
+/// use apcore::registry::registry::Registry;
 /// use apcore_mcp::apcore_mcp::BackendSource;
-/// use std::path::PathBuf;
+/// use std::sync::Arc;
 ///
-/// // From a string path
-/// let source: BackendSource = "./extensions".into();
-///
-/// // From a PathBuf
-/// let source: BackendSource = PathBuf::from("./extensions").into();
+/// let source: BackendSource = Arc::new(Registry::new()).into();
 /// ```
 #[derive(Debug)]
 pub enum BackendSource {
-    /// Path to an extensions directory. A [`Registry`] will be created
-    /// and [`discover()`](Registry::discover) called automatically.
+    /// Legacy directory input. Builders reject it because Rust modules must
+    /// be registered in a compiled host.
     ExtensionsDir(PathBuf),
     /// A pre-built [`Registry`] instance.
     Registry(Arc<Registry>),
@@ -1829,18 +1826,12 @@ impl APCoreMCPBuilder {
 
         let (standalone_registry, mut executor) = match backend {
             BackendSource::ExtensionsDir(path) => {
-                tracing::warn!(
-                    "--extensions-dir loads no Rust modules from '{}'. \
-                     Pass a compiled registry or executor to serve native modules, \
+                return Err(APCoreMCPError::BackendResolution(format!(
+                    "Rust directory discovery is unsupported for '{}'. \
+                     Pass a compiled registry or executor with a ModulePack, \
                      or use --from-openapi for the standalone server.",
                     path.display()
-                );
-                let registry = Arc::new(Registry::new());
-                let executor = Arc::new(Executor::new(
-                    Arc::clone(&registry),
-                    apcore::config::Config::default(),
-                ));
-                (Some(registry), executor)
+                )));
             }
             BackendSource::Registry(reg) => {
                 // [L-1] `Executor::new` accepts `impl Into<Arc<Registry>>`, and
@@ -4088,11 +4079,11 @@ mod tests {
         // Escape form keeps this source file ASCII-only (apdev check-chars).
         let name: String = "\u{670D}".repeat(100);
         assert_eq!(name.len(), 300, "fixture must be multi-byte");
-        let result = APCoreMCP::builder().backend("./ext").name(&name).build();
-        assert!(
-            !matches!(result, Err(APCoreMCPError::NameTooLong(_))),
-            "a 100-character name is within the 255-character limit"
-        );
+        APCoreMCP::builder()
+            .backend(Arc::new(Registry::new()))
+            .name(&name)
+            .build()
+            .expect("a 100-character name is within the 255-character limit");
     }
 
     #[test]
@@ -4170,14 +4161,15 @@ mod tests {
     }
 
     #[test]
-    fn builder_with_extensions_dir_builds_empty_backend() {
-        // [L-1] ExtensionsDir cannot load compiled-in Rust modules at runtime;
-        // it builds an empty backend with a warning rather than erroring.
-        let mcp = APCoreMCP::builder()
-            .backend("./nonexistent-extensions")
-            .build()
-            .expect("ExtensionsDir must build an empty backend");
-        assert!(mcp.tools().is_empty());
+    fn builder_rejects_unsupported_extensions_dir_backend() {
+        let dir = tempfile::tempdir().unwrap();
+        let result = APCoreMCP::builder().backend(dir.path().to_owned()).build();
+        match result {
+            Err(APCoreMCPError::BackendResolution(message)) => {
+                assert!(message.contains("compiled registry"));
+            }
+            _ => panic!("an extensions path cannot supply native Rust modules"),
+        }
     }
 
     #[test]

@@ -43,7 +43,7 @@ _GOVERNANCE_REFUSALS: dict[str, str] = {
 
 # Public alias for the server layer, which needs the same partition to decide
 # TASK_STATE_REJECTED (srs FR-ERR-012) without re-deriving it.
-GOVERNANCE_REFUSAL_CODES: frozenset[str] = frozenset(_GOVERNANCE_REFUSALS)
+GOVERNANCE_REFUSAL_CODES: frozenset[str] = frozenset(_GOVERNANCE_REFUSALS) | {ErrorCodes.POLICY_DENIED}
 
 _GOVERNANCE_CODES: dict[str, int] = {
     ErrorCodes.ACL_DENIED: _CODE_ACCESS_DENIED,
@@ -96,12 +96,16 @@ class ErrorMapper:
         Returns:
             Dict with "code" (int) and "message" (str) keys.
         """
-        # Log full detail for server-side diagnosis
-        logger.error("A2A error: %s", error, exc_info=True)
-
-        # Check for apcore-style errors with a .code attribute
         error_code = getattr(error, "code", None)
+        # Policy errors always use fixed messages, including when disclosure
+        # is enabled for ACL and approval refusals.
+        if error_code == ErrorCodes.POLICY_DENIED:
+            return {"code": _CODE_ACCESS_DENIED, "message": "Access denied"}
+        if error_code == ErrorCodes.POLICY_EVALUATION_ERROR:
+            return {"code": _CODE_INTERNAL_ERROR, "message": "Policy evaluation failed"}
 
+        # Log full detail for server-side diagnosis for other error classes.
+        logger.error("A2A error: %s", error, exc_info=True)
         if error_code is not None:
             return self._handle_apcore_error(error, error_code)
 

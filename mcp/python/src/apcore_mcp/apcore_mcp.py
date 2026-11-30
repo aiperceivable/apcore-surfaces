@@ -1161,13 +1161,13 @@ class APCoreMCP:
         self,
         *,
         embed_annotations: bool = False,
-        strict: bool = False,
+        strict: bool = True,
     ) -> list[dict]:
         """Export modules as OpenAI-compatible tool definitions.
 
         Args:
             embed_annotations: Embed annotation metadata in tool descriptions.
-            strict: Add strict: true for OpenAI Structured Outputs.
+            strict: Enable OpenAI Structured Outputs. Pass False for permissive schemas.
 
         Returns:
             List of OpenAI tool definition dicts, directly usable with

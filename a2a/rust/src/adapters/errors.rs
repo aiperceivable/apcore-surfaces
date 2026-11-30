@@ -58,6 +58,23 @@ impl ErrorMapper {
         error: &ModuleError,
         disclose_refusal_reason: bool,
     ) -> JsonRpcError {
+        // Policy outcomes always use fixed text, including when ACL and
+        // approval refusal reasons are configured for disclosure.
+        match error.code {
+            ApcoreErrorCode::PolicyDenied => {
+                return JsonRpcError {
+                    code: CODE_ACCESS_DENIED,
+                    message: "Access denied".to_string(),
+                };
+            }
+            ApcoreErrorCode::PolicyEvaluationError => {
+                return JsonRpcError {
+                    code: CODE_INTERNAL_ERROR,
+                    message: "Policy evaluation failed".to_string(),
+                };
+            }
+            _ => (),
+        }
         // Log the full, unsanitized error server-side for diagnostics before any
         // sanitization (matches Python's `logger.error(..., exc_info=True)`).
         tracing::error!(error = ?error, "apcore error mapped to A2A JSON-RPC error");
@@ -147,6 +164,17 @@ impl ErrorMapper {
             },
         }
     }
+}
+
+/// Whether a task ended because governance refused the invocation.
+pub(crate) fn is_governance_refusal(code: ApcoreErrorCode) -> bool {
+    matches!(
+        code,
+        ApcoreErrorCode::ACLDenied
+            | ApcoreErrorCode::ApprovalDenied
+            | ApcoreErrorCode::ApprovalTimeout
+            | ApcoreErrorCode::PolicyDenied
+    )
 }
 
 /// Whether [`ErrorMapper::to_jsonrpc_error`] lets this code's own message reach

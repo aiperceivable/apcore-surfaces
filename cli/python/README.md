@@ -420,7 +420,8 @@ The `list` command gained several discovery filters in v0.6.0: `--search`, `--st
 | `46` | Approval denied or timed out |
 | `47` | Configuration error |
 | `48` | Schema circular reference |
-| `77` | ACL denied |
+| `75` | Policy evaluation failed (retryable) |
+| `77` | ACL or policy denied |
 | `130` | Execution cancelled (Ctrl+C) |
 
 ## Configuration

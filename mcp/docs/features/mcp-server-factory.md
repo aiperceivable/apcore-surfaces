@@ -177,10 +177,10 @@ Use the `put` method to store the bytes, a display filename, a MIME type, and
 the authenticated owner. Return the opaque ID from a top-level string property
 whose output schema includes `"x-mcp-artifact": true`.
 
-The Python adapter also supports a direct `ArtifactRef` field that uses the
-Core artifact assertions and `x-mcp-artifact: true`. It checks the final field
-against the store's actual media type and byte count. Python hosts can use the
-same `MCPArtifactStore` with Core's `read_artifact` helper.
+All three adapters also support a direct `ArtifactRef` object declared with
+the Core artifact assertions and `x-mcp-artifact: true`. The final reference
+must match the authorized store entry's media type and byte count. Python and
+Rust hosts can also pass their `MCPArtifactStore` to Core's `read_artifact` helper.
 
 The adapter appends a native `resource_link` for a successful, validated
 structured tool result on supported MCP versions. The same result still

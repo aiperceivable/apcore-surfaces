@@ -1095,7 +1095,7 @@ Code -32040 is a JSON-RPC implementation-defined server error (the §13.2 "JSON-
 **Rationale:** Unknown exceptions must never leak internal details. A generic error message ensures security while still indicating a server-side failure.
 
 **Acceptance Criteria:**
-1. Any exception not matched by FR-ERR-001 through FR-ERR-007 or FR-ERR-009 through FR-ERR-010 SHALL produce JSON-RPC error -32603.
+1. Any exception without an explicit mapping SHALL produce JSON-RPC error -32603.
 2. The error message SHALL be "Internal server error" (the same fixed generic message used for `ModuleExecuteError` per FR-ERR-004, so unrecognized and execution errors are indistinguishable to the caller).
 3. The error SHALL NOT include stack traces, file paths, or internal variable values.
 4. The JSON-RPC error object is `{code, message}` only; no `data` field is emitted in v0.4.
@@ -1154,7 +1154,7 @@ Code -32040 is a JSON-RPC implementation-defined server error (the §13.2 "JSON-
 | **Priority** | P1 |
 | **PRD Trace** | FR-007 |
 
-**Description:** The system SHALL provide a configuration flag `disclose_refusal_reason` (default `false`) that, when enabled, forwards apcore's own sanitized message for the three governance refusal codes (`ACL_DENIED`, `APPROVAL_DENIED`, `APPROVAL_TIMEOUT`) in place of the fixed per-class string.
+**Description:** The system SHALL provide a configuration flag `disclose_refusal_reason` (default `false`) that, when enabled, forwards apcore's own sanitized message for `ACL_DENIED`, `APPROVAL_DENIED`, and `APPROVAL_TIMEOUT` in place of the fixed per-class string.
 
 **Rationale:** The *class* of a refusal is always conveyed (FR-ERR-003, FR-ERR-009, FR-ERR-010); the *detail* is a deployment choice. A server whose callers are its own agents wants apcore's reason — `Access denied: caller '…' cannot access module '…'` — which is what the apcore MCP binding reports today, so an operator comparing the two transports otherwise sees the reason on one and a fixed string on the other. A server facing untrusted callers keeps the default and discloses nothing.
 
@@ -1175,15 +1175,33 @@ Code -32040 is a JSON-RPC implementation-defined server error (the §13.2 "JSON-
 | **Priority** | P0 |
 | **PRD Trace** | FR-007 |
 
-**Description:** On the task-status surface, the system SHALL place a task refused by governance (`ACL_DENIED`, `APPROVAL_DENIED`, `APPROVAL_TIMEOUT`) into `TASK_STATE_REJECTED` rather than `TASK_STATE_FAILED`.
+**Description:** On the task-status surface, the system SHALL place a task refused by governance (`ACL_DENIED`, `APPROVAL_DENIED`, `APPROVAL_TIMEOUT`, `POLICY_DENIED`) into `TASK_STATE_REJECTED` rather than `TASK_STATE_FAILED`.
 
 **Rationale:** A2A 1.0 defines `TASK_STATE_REJECTED` as a terminal state, and a policy refusal is exactly what it describes. This matters more than the JSON-RPC code on the `message/send` path, where the response is a JSON-RPC `result` and the error code never reaches the caller at all — the status state and its message are the entire payload the caller receives.
 
 **Acceptance Criteria:**
-1. A task refused by `ACL_DENIED`, `APPROVAL_DENIED` or `APPROVAL_TIMEOUT` SHALL reach `TASK_STATE_REJECTED`.
+1. A task refused by `ACL_DENIED`, `APPROVAL_DENIED`, `APPROVAL_TIMEOUT`, or `POLICY_DENIED` SHALL reach `TASK_STATE_REJECTED`.
 2. The status message SHALL be the same text the `ErrorMapper` produces for that code, so the two surfaces cannot diverge.
 3. Every other failure SHALL continue to reach `TASK_STATE_FAILED`; `EXECUTION_CANCELLED` SHALL continue to reach `TASK_STATE_CANCELED` and `APPROVAL_PENDING` `TASK_STATE_INPUT_REQUIRED`.
 4. `TASK_STATE_REJECTED` is terminal: a rejected task SHALL NOT be resumable, and `tasks/cancel` on it SHALL return -32002 like any other terminal state.
+
+---
+
+#### FR-ERR-013: Distinguish policy refusal from policy evaluation failure
+
+| Field | Value |
+|-------|-------|
+| **ID** | FR-ERR-013 |
+| **Priority** | P0 |
+| **PRD Trace** | FR-007 |
+
+1. `POLICY_DENIED` SHALL produce JSON-RPC code -32040 with the fixed message
+   `"Access denied"` and task state `TASK_STATE_REJECTED`.
+2. `POLICY_EVALUATION_ERROR` SHALL produce JSON-RPC code -32603 with the fixed
+   message `"Policy evaluation failed"` and task state `TASK_STATE_FAILED`.
+3. Both outcomes SHALL omit `data` and policy details, including when
+   `disclose_refusal_reason` is enabled. The adapter SHALL suppress the
+   original policy message, exception, and guidance in its diagnostics.
 
 ---
 
@@ -3163,7 +3181,7 @@ The system consumes A2A types, JSON-RPC handling, and SSE utilities from the `a2
 | FR-004 | message/send | P0 | FR-MSG-001, FR-MSG-003, FR-MSG-004 |
 | FR-005 | Task Lifecycle (State Machine) | P0 | FR-TSK-001, FR-TSK-002, FR-TSK-003 |
 | FR-006 | Execution Routing | P0 | FR-EXE-001, FR-EXE-002, FR-EXE-003 |
-| FR-007 | Error Mapping | P0 | FR-ERR-001, FR-ERR-002, FR-ERR-003, FR-ERR-004, FR-ERR-005, FR-ERR-006, FR-ERR-007, FR-ERR-008, FR-ERR-009, FR-ERR-010, FR-ERR-011, FR-ERR-012 |
+| FR-007 | Error Mapping | P0 | FR-ERR-001, FR-ERR-002, FR-ERR-003, FR-ERR-004, FR-ERR-005, FR-ERR-006, FR-ERR-007, FR-ERR-008, FR-ERR-009, FR-ERR-010, FR-ERR-011, FR-ERR-012, FR-ERR-013 |
 | FR-008 | tasks/get, ListTasks, tasks/cancel | P0 | FR-TSK-004, FR-TSK-005, FR-TSK-006 |
 | FR-009 | SSE Streaming (message/stream) | P0 | FR-MSG-002, FR-MSG-005, FR-MSG-006 |
 | FR-010 | A2A Client | P0 | FR-CLI-001, FR-CLI-002, FR-CLI-003, FR-CLI-004, FR-CLI-005 |
@@ -3225,6 +3243,7 @@ The system consumes A2A types, JSON-RPC handling, and SSE utilities from the `a2
 | FR-ERR-010 | FR-007 | P0 |
 | FR-ERR-011 | FR-007 | P1 |
 | FR-ERR-012 | FR-007 | P0 |
+| FR-ERR-013 | FR-007 | P0 |
 | FR-CLI-001 | FR-010 | P0 |
 | FR-CLI-002 | FR-010 | P0 |
 | FR-CLI-003 | FR-010 | P0 |

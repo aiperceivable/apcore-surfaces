@@ -39,6 +39,7 @@ EXIT_SCHEMA_CIRCULAR_REF = 48
 EXIT_CONFIG_BIND_ERROR = 65
 EXIT_CONFIG_MOUNT_ERROR = 66
 EXIT_ERROR_FORMATTER_DUPLICATE = 70
+EXIT_POLICY_EVALUATION_ERROR = 75
 EXIT_ACL_DENIED = 77
 # Both namespace errors share exit code 78 per protocol spec.
 EXIT_CONFIG_NAMESPACE_RESERVED = 78
@@ -87,6 +88,8 @@ APCORE_ERROR_CODE_MAP: dict[str, int] = {
     "MODULE_EXECUTE_ERROR": EXIT_MODULE_EXECUTE_ERROR,
     "MODULE_TIMEOUT": EXIT_MODULE_TIMEOUT,
     "ACL_DENIED": EXIT_ACL_DENIED,
+    "POLICY_DENIED": EXIT_ACL_DENIED,
+    "POLICY_EVALUATION_ERROR": EXIT_POLICY_EVALUATION_ERROR,
     # FE-14 §6.1: a malformed ACL file is a *configuration* fault, not a
     # denial. 47 (CONFIG_INVALID) rather than 77 — 77 must stay reserved for
     # an actual access decision or scripts branching on it would misreport a

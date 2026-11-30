@@ -158,8 +158,8 @@ extensions:
   root: /custom/path
 auth:
   api_key: "keyring:auth.api_key"
-logging:
-  level: DEBUG
+apcore-cli:
+  logging_level: DEBUG
 ```
 
 Flattened to:
@@ -167,7 +167,7 @@ Flattened to:
 {
     "extensions.root": "/custom/path",
     "auth.api_key": "keyring:auth.api_key",
-    "logging.level": "DEBUG",
+    "apcore-cli.logging_level": "DEBUG",
 }
 ```
 

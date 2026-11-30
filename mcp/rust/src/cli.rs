@@ -116,8 +116,7 @@ pub fn init_tracing(level: &LogLevel) {
     about = "Launch an MCP server that exposes apcore modules as tools."
 )]
 pub struct CliArgs {
-    /// Directory backend placeholder. Native Rust modules require a compiled host.
-    /// Use --from-openapi or mcp.openapi.spec for a standalone backend.
+    /// Unsupported on Rust. Native Rust modules require a compiled host.
     #[arg(long)]
     pub extensions_dir: Option<PathBuf>,
 
@@ -129,8 +128,7 @@ pub struct CliArgs {
     #[arg(long)]
     pub openapi_base_url: Option<String>,
 
-    /// Prepended to every derived module ID. Required when combined with
-    /// --extensions-dir.
+    /// Prepended to every derived module ID.
     #[arg(long)]
     pub openapi_prefix: Option<String>,
 
@@ -329,45 +327,20 @@ fn parse_jwt_algorithm(alg: &str) -> jsonwebtoken::Algorithm {
 
 /// Validate CLI arguments beyond what clap enforces.
 ///
-/// Backend-source rule: at least one of `--extensions-dir` / `--from-openapi`
-/// is required, both are allowed, and combining them requires
-/// `--openapi-prefix` so the two module-ID spaces cannot collide. A third
-/// route — `mcp.openapi.spec` configured on the Config Bus alone, with
-/// neither CLI flag — also counts (PRD F-054 Acceptance Criterion 1);
-/// `APCoreMCPBuilder::build` resolves that case, so this function's own job
-/// is only to not reject it before the builder ever sees it.
+/// The standalone Rust CLI requires an OpenAPI spec from a flag or the Config Bus.
 fn validate_args(args: &CliArgs) -> Result<(), CliError> {
-    if args.extensions_dir.is_none() && args.from_openapi.is_none() {
-        let has_config_bus_openapi = crate::config::get_openapi_config().is_some();
-        if !has_config_bus_openapi {
-            return Err(CliError::InvalidArgs(
-                "a backend source is required — pass --extensions-dir, --from-openapi, set \
-                 mcp.openapi.spec on the Config Bus, or combine them"
-                    .to_string(),
-            ));
-        }
-    }
-    if args.extensions_dir.is_some() && args.from_openapi.is_some() && args.openapi_prefix.is_none()
-    {
+    if args.extensions_dir.is_some() {
         return Err(CliError::InvalidArgs(
-            "--openapi-prefix is required when --extensions-dir and --from-openapi are \
-             combined, so the two module-ID spaces cannot collide"
+            "--extensions-dir is unsupported in Rust. Pass a compiled registry or executor \
+             with a ModulePack in your host, or use --from-openapi or mcp.openapi.spec here."
                 .to_string(),
         ));
     }
-    if let Some(ref dir) = args.extensions_dir {
-        if !dir.exists() {
-            return Err(CliError::InvalidArgs(format!(
-                "--extensions-dir '{}' does not exist",
-                dir.display()
-            )));
-        }
-        if !dir.is_dir() {
-            return Err(CliError::InvalidArgs(format!(
-                "--extensions-dir '{}' is not a directory",
-                dir.display()
-            )));
-        }
+    if args.from_openapi.is_none() && crate::config::get_openapi_config().is_none() {
+        return Err(CliError::InvalidArgs(
+            "a backend source is required. Pass --from-openapi or set mcp.openapi.spec."
+                .to_string(),
+        ));
     }
     for header in &args.openapi_header {
         if !header.contains(':') {
@@ -465,24 +438,9 @@ async fn run_with_args(args: CliArgs) -> Result<(), CliError> {
     // Resolve server version.
     let version = args.version.unwrap_or_else(|| crate::VERSION.to_string());
 
-    // Resolve the backend source. The union is assembled in a fixed order —
-    // extensions directory first, then OpenAPI operations — so a collision
-    // report names the OpenAPI side, which is the one the operator can
-    // rename with a prefix. Neither flag given: leave the builder's backend
-    // unset entirely and call `build_async` below, which resolves
-    // `mcp.openapi.spec` from the Config Bus alone (PRD F-054 Acceptance
-    // Criterion 1) — never a stand-in empty Registry, which would be
-    // mistaken for a second, explicit backend source and wrongly require
-    // `--openapi-prefix`.
+    // An explicit --from-openapi takes precedence over Config Bus resolution.
     let mut builder = crate::APCoreMCPBuilder::default();
     if let Some(ref spec) = args.from_openapi {
-        if let Some(ref dir) = args.extensions_dir {
-            tracing::warn!(
-                "--extensions-dir loads no Rust modules from '{}'; \
-                 only the OpenAPI backend supplies modules.",
-                dir.display()
-            );
-        }
         let base_registry = Arc::new(apcore::registry::registry::Registry::new());
         let mut headers = std::collections::HashMap::new();
         for raw in &args.openapi_header {
@@ -508,7 +466,7 @@ async fn run_with_args(args: CliArgs) -> Result<(), CliError> {
             // takes the documented spec-fetch default, exactly as Python's and
             // TypeScript's CLIs do by omitting the argument.
             timeout_secs: 30.0,
-            has_other_backend_source: args.extensions_dir.is_some(),
+            has_other_backend_source: false,
             project_root: None,
             acknowledge_unapproved_writes: false,
         };
@@ -517,8 +475,6 @@ async fn run_with_args(args: CliArgs) -> Result<(), CliError> {
                 .await
                 .map_err(|e| CliError::StartupFailure(format!("{e}")))?;
         builder = builder.backend(registry);
-    } else if let Some(ref dir) = args.extensions_dir {
-        builder = builder.backend(dir.clone());
     }
 
     let mut builder = builder
@@ -565,10 +521,7 @@ async fn run_with_args(args: CliArgs) -> Result<(), CliError> {
         builder = builder.observability(true);
     }
 
-    // `build_async` (not `build`) so that "neither --extensions-dir nor
-    // --from-openapi" can still resolve mcp.openapi.spec from the Config Bus
-    // (PRD F-054 Acceptance Criterion 1) — validate_args only checked that
-    // the section EXISTS; build_async is what actually fetches and applies it.
+    // build_async fetches mcp.openapi.spec when no explicit backend was configured.
     let mcp = builder
         .build_async()
         .await
@@ -955,22 +908,7 @@ mod tests {
     }
 
     #[test]
-    fn validate_args_extensions_dir_and_from_openapi_without_prefix_errors() {
-        let dir = tempfile::tempdir().unwrap();
-        let args = parse_args(&[
-            "apcore-mcp",
-            "--extensions-dir",
-            dir.path().to_str().unwrap(),
-            "--from-openapi",
-            "https://api.example.com/openapi.json",
-        ])
-        .unwrap();
-        let err = validate_args(&args).unwrap_err();
-        assert!(err.to_string().contains("openapi-prefix is required"));
-    }
-
-    #[test]
-    fn validate_args_extensions_dir_and_from_openapi_with_prefix_ok() {
+    fn validate_args_rejects_unsupported_extensions_dir_even_with_openapi() {
         let dir = tempfile::tempdir().unwrap();
         let args = parse_args(&[
             "apcore-mcp",
@@ -982,7 +920,9 @@ mod tests {
             "petstore",
         ])
         .unwrap();
-        assert!(validate_args(&args).is_ok());
+        let err = validate_args(&args).unwrap_err();
+        assert_eq!(err.exit_code(), 1);
+        assert!(err.to_string().contains("compiled registry"));
     }
 
     #[test]
@@ -1011,36 +951,26 @@ mod tests {
     }
 
     #[test]
-    fn validate_args_nonexistent_extensions_dir() {
-        let args = parse_args(&[
-            "apcore-mcp",
-            "--extensions-dir",
-            "/nonexistent/path/does/not/exist",
-        ])
-        .unwrap();
-        let err = validate_args(&args).unwrap_err();
-        assert_eq!(err.exit_code(), 1);
-        assert!(err.to_string().contains("does not exist"));
-    }
-
-    #[test]
-    fn validate_args_file_as_extensions_dir() {
-        let f = NamedTempFile::new().unwrap();
-        let args =
-            parse_args(&["apcore-mcp", "--extensions-dir", f.path().to_str().unwrap()]).unwrap();
-        let err = validate_args(&args).unwrap_err();
-        assert_eq!(err.exit_code(), 1);
-        assert!(err.to_string().contains("not a directory"));
-    }
-
-    #[test]
-    fn validate_args_name_too_long() {
-        let long_name = "x".repeat(256);
+    fn validate_args_rejects_unsupported_extensions_dir() {
         let dir = tempfile::tempdir().unwrap();
         let args = parse_args(&[
             "apcore-mcp",
             "--extensions-dir",
             dir.path().to_str().unwrap(),
+        ])
+        .unwrap();
+        let err = validate_args(&args).unwrap_err();
+        assert_eq!(err.exit_code(), 1);
+        assert!(err.to_string().contains("compiled registry"));
+    }
+
+    #[test]
+    fn validate_args_name_too_long() {
+        let long_name = "x".repeat(256);
+        let args = parse_args(&[
+            "apcore-mcp",
+            "--from-openapi",
+            "https://api.example.com/openapi.json",
             "--name",
             &long_name,
         ])
@@ -1060,28 +990,15 @@ mod tests {
         // Escape form keeps this source file ASCII-only (apdev check-chars).
         let name: String = "\u{670D}".repeat(100);
         assert_eq!(name.len(), 300, "fixture must be multi-byte");
-        let dir = tempfile::tempdir().unwrap();
         let args = parse_args(&[
             "apcore-mcp",
-            "--extensions-dir",
-            dir.path().to_str().unwrap(),
+            "--from-openapi",
+            "https://api.example.com/openapi.json",
             "--name",
             &name,
         ])
         .unwrap();
         validate_args(&args).expect("a 100-character name is within the limit");
-    }
-
-    #[test]
-    fn validate_args_valid() {
-        let dir = tempfile::tempdir().unwrap();
-        let args = parse_args(&[
-            "apcore-mcp",
-            "--extensions-dir",
-            dir.path().to_str().unwrap(),
-        ])
-        .unwrap();
-        assert!(validate_args(&args).is_ok());
     }
 
     // ── resolve_jwt_key tests ─────────────────────────────────────────

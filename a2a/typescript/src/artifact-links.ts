@@ -1,4 +1,5 @@
 import { Part } from "@a2a-js/sdk";
+import * as apcore from "apcore-js";
 import {
   BuiltinACLCheck,
   BuiltinApprovalGate,
@@ -12,14 +13,17 @@ import {
   jsonSchemaToTypeBox,
   Registry,
   SchemaValidator,
+  type ArtifactRef,
   type PipelineTrace,
 } from "apcore-js";
 
 const HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
 const ARTIFACT_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const MEDIA_TYPE = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*$/;
+const ARTIFACT_ASSERTIONS = ["x-artifact-ref", "x-media-types", "x-max-bytes"];
 const SCHEMA_APPLICATORS = [
-  "$ref", "$dynamicRef", "allOf", "anyOf", "oneOf", "if", "then", "else", "dependentSchemas", "patternProperties",
+  "$ref", "$dynamicRef", "$recursiveRef", "allOf", "anyOf", "oneOf", "if", "then", "else",
+  "dependentSchemas", "dependencies", "patternProperties",
 ];
 const REQUIRED_STEPS = [
   BuiltinContextCreation, BuiltinModuleLookup, BuiltinACLCheck, BuiltinApprovalGate,
@@ -37,6 +41,9 @@ export interface HostedArtifact {
 }
 
 export type ArtifactResolver = (opaqueId: string, identity: Identity) => Promise<HostedArtifact | null>;
+
+// A null reference denotes a separately declared legacy opaque ID.
+type ArtifactCandidates = Map<string, (ArtifactRef | null)[]>;
 
 /** Opt in to hosted links without downloading their contents. */
 export class ArtifactLinkPolicy {
@@ -65,14 +72,22 @@ export class ArtifactLinkPolicy {
   }
 
   /** @internal */
-  async resolveDownloads(ids: readonly string[], identity: Identity, isActive: () => boolean): Promise<HostedArtifact[]> {
+  async resolveDownloads(
+    ids: readonly string[],
+    identity: Identity,
+    isActive: () => boolean,
+    references?: ReadonlyMap<string, readonly (ArtifactRef | null)[]>,
+  ): Promise<HostedArtifact[]> {
     const downloads: HostedArtifact[] = [];
     for (const id of ids) {
       if (!isActive()) return [];
+      const declarations = references?.get(id);
       try {
         const metadata = await this.resolve(id, identity);
         if (metadata === null || typeof metadata !== "object") continue;
         const { url, filename, mediaType, sizeBytes, expiresAt } = metadata;
+        if (declarations && !declarations.some((reference) => reference === null ||
+            (reference.media_type === mediaType && reference.size_bytes === sizeBytes))) continue;
         const download = { url, filename, mediaType, sizeBytes, expiresAt };
         if (this.allows(download)) downloads.push(download);
       } catch {
@@ -112,11 +127,21 @@ function unambiguous(schema: Record<string, unknown>): boolean {
   return !schema["x-sensitive"] && !SCHEMA_APPLICATORS.some((key) => Object.hasOwn(schema, key));
 }
 
-function linkFields(schema: Record<string, unknown>): string[] {
+function linkFields(schema: Record<string, unknown>): Array<{ name: string; canonical: boolean }> {
   if (schema.type !== "object" || !unambiguous(schema) || !isRecord(schema.properties)) return [];
-  return Object.entries(schema.properties).filter(([, field]) =>
-    isRecord(field) && field.type === "string" && field["x-a2a-artifact"] === true && unambiguous(field)
-  ).map(([name]) => name);
+  const fields = [];
+  for (const [name, field] of Object.entries(schema.properties)) {
+    if (!isRecord(field) || field["x-a2a-artifact"] !== true || !unambiguous(field)) continue;
+    if (ARTIFACT_ASSERTIONS.some((key) => Object.hasOwn(field, key))) {
+      if (typeof apcore.parseArtifactRef === "function" && (field.type === undefined || field.type === "object") &&
+          Object.keys(field).every((key) => key === "type" || key === "title" || key === "description" || key.startsWith("x-"))) {
+        fields.push({ name, canonical: true });
+      }
+    } else if (field.type === "string") {
+      fields.push({ name, canonical: false });
+    }
+  }
+  return fields;
 }
 
 function snapshotIdentity(identity: Identity): Identity {
@@ -151,18 +176,23 @@ export function captureArtifactDeclaration(registry: unknown, executor: unknown,
     const schema = jsonSchemaToTypeBox(declaration.schema);
     const principal = snapshotIdentity(identity);
 
-    function ids(output: Record<string, unknown>): string[] {
-      if (!schemaValidator.validate(output, schema).valid) return [];
-      const unique = new Set<string>();
-      for (const field of fields) {
-        if (!Object.hasOwn(output, field)) continue;
-        const value = output[field];
-        if (typeof value === "string" && ARTIFACT_ID.test(value)) unique.add(value);
+    function candidates(output: Record<string, unknown>): ArtifactCandidates {
+      const found: ArtifactCandidates = new Map();
+      if (!schemaValidator.validate(output, schema).valid) return found;
+      for (const { name, canonical } of fields) {
+        if (!Object.hasOwn(output, name)) continue;
+        const value = output[name];
+        const reference = canonical ? apcore.parseArtifactRef(value) : null;
+        const id = reference?.id ?? value;
+        if (typeof id !== "string" || !ARTIFACT_ID.test(id)) continue;
+        const declarations = found.get(id);
+        if (declarations) declarations.push(reference);
+        else found.set(id, [reference]);
       }
-      return [...unique];
+      return found;
     }
 
-    return { executor, strategy, principal, declaration, stepNames, ids };
+    return { executor, strategy, principal, declaration, stepNames, candidates };
   } catch {
     return null;
   }
@@ -186,12 +216,11 @@ export async function hostedArtifactParts(
   }
   if (!trace.success || next !== capture.stepNames.length || !capture.declaration.isCurrent()) return [];
   try {
-    const ids = capture.ids(output);
-    if (!ids.length) return [];
-    const downloads = await policy.resolveDownloads(ids, capture.principal, isActive);
+    const candidates = capture.candidates(output);
+    if (!candidates.size) return [];
+    const downloads = await policy.resolveDownloads([...candidates.keys()], capture.principal, isActive, candidates);
     if (!downloads.length || !isActive() || !capture.declaration.isCurrent()) return [];
-    const finalIds = capture.ids(output);
-    if (finalIds.length !== ids.length || ids.some((id, index) => finalIds[index] !== id)) return [];
+    if (JSON.stringify([...capture.candidates(output)]) !== JSON.stringify([...candidates])) return [];
     const now = Date.now() / 1000;
     return downloads.filter(({ expiresAt }) => expiresAt > now).map(({ url, filename, mediaType }) =>
       Part.fromJSON({ url, filename, mediaType }));

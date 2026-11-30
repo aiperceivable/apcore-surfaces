@@ -15,6 +15,7 @@ import { CancelToken, InvalidInputError, isStreamingModule } from "apcore-js";
 import { isApprovalResumeToken, supportsScopedCore } from "../adapters/approval.js";
 import { confirmPendingApproval, runApprovalInvocation, type ApprovalReplyCapture } from "../approval-reply.js";
 import type { Module } from "apcore-js";
+import type { ArtifactOutputDeclaration } from "../artifacts.js";
 import { ErrorMapper } from "../adapters/errors.js";
 import { ErrorCodes } from "../types.js";
 import type { Executor, ModuleDescriptor, TextContentDict, McpErrorResponse, StreamCompletion, StreamExecution, StreamStepOutcome } from "../types.js";
@@ -131,6 +132,8 @@ export interface HandleCallExtra {
   approvalReply?: ApprovalReplyCapture;
   /** @internal Hand off the live Core schema only after a successful invocation. */
   onOutputDescriptor?: (descriptor: ModuleDescriptor) => void;
+  /** @internal Opt in to the registration-bound artifact declaration. */
+  onArtifactDeclaration?: (declaration: ArtifactOutputDeclaration) => void;
   /** MCP request cancellation, including transport disconnect. */
   signal?: AbortSignal;
   sendNotification?: (notification: Record<string, unknown>) => Promise<void>;
@@ -743,6 +746,17 @@ export class ExecutionRouter {
       }
 
       const generation = coreExecutor ? registry.publicGeneration?.(toolName) : undefined;
+      if (coreExecutor && identity !== null && extra?.onArtifactDeclaration && selectedModule != null) {
+        const supportedRegistry = registry as typeof registry & {
+          captureOutputDeclaration?(id: string): ArtifactOutputDeclaration | null;
+        };
+        try {
+          const declaration = supportedRegistry.captureOutputDeclaration?.(toolName);
+          if (declaration) extra.onArtifactDeclaration(declaration);
+        } catch {
+          // Unsupported artifact declarations do not affect the tool invocation.
+        }
+      }
       const outputSchema = coreExecutor ? descriptor?.outputSchema ?? {} : undefined;
       const protectOutput = (output: unknown): Promise<unknown> => {
         if (coreExecutor && (descriptor === null || selectedModule == null ||

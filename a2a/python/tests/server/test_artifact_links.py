@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from starlette.testclient import TestClient
 
 from apcore_a2a import A2AServerFactory, ArtifactLinkPolicy, HostedArtifact
+from apcore_a2a.artifacts import _link_fields
 
 _SKILL = "artifact.download"
 _ALLOWED_URL = "https://downloads.example.test/signed?id=token"
@@ -21,6 +22,40 @@ _ALLOWED_URL = "https://downloads.example.test/signed?id=token"
 class _Result(BaseModel):
     artifact: Annotated[str, Field(min_length=4, json_schema_extra={"x-a2a-artifact": True})]
     sensitive: Annotated[str, Field(json_schema_extra={"x-a2a-artifact": True, "x-sensitive": True})]
+
+
+def test_reference_assertion_never_falls_back_to_a_legacy_link() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "artifact": {"type": "string", "x-artifact-ref": True, "x-a2a-artifact": True},
+        },
+    }
+
+    assert _link_fields(schema) == ()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("allowed", [True, False])
+async def test_duplicate_references_use_one_authorized_lookup(allowed: bool) -> None:
+    observed: list[str] = []
+
+    async def resolve(artifact_id: str, identity: Identity) -> HostedArtifact | None:
+        assert identity.id == "alice"
+        observed.append(artifact_id)
+        if allowed:
+            return HostedArtifact(_ALLOWED_URL, "report.txt", "text/plain", 4, time.time() + 30)
+        return None
+
+    field = {"x-artifact-ref": True, "x-a2a-artifact": True}
+    fields = _link_fields({"type": "object", "properties": {"first": field, "second": field}})
+    output = {
+        "first": {"id": "report", "media_type": "text/csv", "size_bytes": 4},
+        "second": {"id": "report", "media_type": "text/plain", "size_bytes": 4},
+    }
+    policy = ArtifactLinkPolicy(resolve, {"downloads.example.test"})
+    assert len(await policy._resolve_parts(output, fields, Identity(id="alice"))) == int(allowed)
+    assert observed == ["report"]
 
 
 class _Authenticator:

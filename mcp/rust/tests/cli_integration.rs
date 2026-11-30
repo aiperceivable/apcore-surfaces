@@ -7,14 +7,39 @@ use std::process::Command;
 
 const CLI_BINARY: &str = env!("CARGO_BIN_EXE_apcore-mcp");
 
+fn write_openapi_spec(dir: &tempfile::TempDir) -> std::path::PathBuf {
+    let spec = dir.path().join("openapi.json");
+    std::fs::write(
+        &spec,
+        serde_json::json!({
+            "openapi": "3.0.3",
+            "info": {"title": "Test server", "version": "1.0.0"},
+            "servers": [{"url": "https://api.example.com"}],
+            "paths": {
+                "/pets": {
+                    "get": {
+                        "operationId": "listPets",
+                        "responses": {"200": {"description": "OK"}}
+                    }
+                }
+            }
+        })
+        .to_string(),
+    )
+    .unwrap();
+    spec
+}
+
 #[test]
 fn stdio_lifecycle_diagnostics_never_use_stdout() {
     use std::io::Write;
     use std::process::Stdio;
 
     let directory = tempfile::tempdir().unwrap();
+    let spec = write_openapi_spec(&directory);
     let mut child = Command::new(CLI_BINARY)
-        .args(["--extensions-dir", directory.path().to_str().unwrap()])
+        .arg("--from-openapi")
+        .arg(&spec)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -46,11 +71,6 @@ fn stdio_lifecycle_diagnostics_never_use_stdout() {
     response_ids.sort_unstable();
     assert_eq!(response_ids, [1, 2, 3], "{stdout}");
     let stderr = String::from_utf8(output.stderr).unwrap();
-    assert!(
-        stderr.contains("--extensions-dir loads no Rust modules"),
-        "{stderr}"
-    );
-    assert!(stderr.contains("compiled registry"), "{stderr}");
     assert!(stderr.contains("Starting stdio transport"), "{stderr}");
     assert!(stderr.contains("invalid JSON"), "{stderr}");
     assert!(stderr.contains("EOF"), "{stderr}");
@@ -70,8 +90,8 @@ fn help_exits_zero() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(output.stderr.is_empty());
     assert!(
-        stdout.contains("extensions-dir"),
-        "help should mention --extensions-dir"
+        stdout.contains("from-openapi"),
+        "help should mention --from-openapi"
     );
     assert!(
         stdout.contains("apcore-mcp"),
@@ -81,11 +101,6 @@ fn help_exits_zero() {
 
 #[test]
 fn missing_backend_source_exits_nonzero() {
-    // Reversal: --extensions-dir is no longer clap-required (--from-openapi
-    // and mcp.openapi on the Config Bus both count now — PRD F-054
-    // Acceptance Criterion 1), so clap itself accepts zero args. The
-    // backend-source rule moved into validate_args, which reports it as an
-    // InvalidArgs error (exit 1), not a clap parse error (exit 2).
     let output = Command::new(CLI_BINARY)
         .output()
         .expect("failed to run binary");
@@ -103,27 +118,30 @@ fn missing_backend_source_exits_nonzero() {
 }
 
 #[test]
-fn nonexistent_extensions_dir_exits_one() {
+fn unsupported_extensions_directory_exits_one() {
+    let dir = tempfile::tempdir().unwrap();
     let output = Command::new(CLI_BINARY)
-        .args(["--extensions-dir", "/nonexistent/path/does/not/exist"])
+        .arg("--extensions-dir")
+        .arg(dir.path())
         .output()
         .expect("failed to run binary");
     assert_eq!(
         output.status.code(),
         Some(1),
-        "expected exit 1 for nonexistent extensions dir"
+        "expected exit 1 for unsupported directory backend"
     );
+    assert!(output.stdout.is_empty());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        stderr.contains("does not exist"),
-        "stderr should mention missing dir: {stderr}"
+        stderr.contains("--extensions-dir is unsupported in Rust"),
+        "stderr should explain the unsupported backend: {stderr}"
     );
 }
 
 #[test]
 fn port_zero_exits_nonzero() {
     let output = Command::new(CLI_BINARY)
-        .args(["--extensions-dir", "/tmp", "--port", "0"])
+        .args(["--from-openapi", "openapi.json", "--port", "0"])
         .output()
         .expect("failed to run binary");
     assert!(
@@ -137,14 +155,8 @@ fn port_zero_exits_nonzero() {
 #[test]
 fn name_too_long_exits_one() {
     let long_name = "x".repeat(256);
-    let dir = tempfile::tempdir().unwrap();
     let output = Command::new(CLI_BINARY)
-        .args([
-            "--extensions-dir",
-            dir.path().to_str().unwrap(),
-            "--name",
-            &long_name,
-        ])
+        .args(["--from-openapi", "openapi.json", "--name", &long_name])
         .output()
         .expect("failed to run binary");
     assert_eq!(
@@ -152,15 +164,15 @@ fn name_too_long_exits_one() {
         Some(1),
         "expected exit 1 for name too long"
     );
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--name must be at most 255"));
 }
 
 #[test]
 fn jwt_key_file_nonexistent_exits_one() {
-    let dir = tempfile::tempdir().unwrap();
     let output = Command::new(CLI_BINARY)
         .args([
-            "--extensions-dir",
-            dir.path().to_str().unwrap(),
+            "--from-openapi",
+            "openapi.json",
             "--jwt-key-file",
             "/nonexistent/key.pem",
         ])
@@ -190,13 +202,11 @@ fn stdio_transport_answers_tools_list() {
     use std::process::Stdio;
 
     let dir = tempfile::tempdir().unwrap();
+    let spec = write_openapi_spec(&dir);
     let mut child = Command::new(CLI_BINARY)
-        .args([
-            "--extensions-dir",
-            dir.path().to_str().unwrap(),
-            "--transport",
-            "stdio",
-        ])
+        .arg("--from-openapi")
+        .arg(&spec)
+        .args(["--transport", "stdio"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -239,11 +249,12 @@ fn stdio_transport_answers_tools_list() {
         reply.get("error").is_none(),
         "tools/list returned an error: {reply}"
     );
+    let tools = reply
+        .pointer("/result/tools")
+        .and_then(serde_json::Value::as_array)
+        .expect("tools/list response includes result.tools");
     assert!(
-        reply
-            .pointer("/result/tools")
-            .and_then(|t| t.as_array())
-            .is_some(),
-        "tools/list response has no result.tools array: {reply}"
+        tools.iter().any(|tool| tool["name"] == "list_pets"),
+        "{reply}"
     );
 }

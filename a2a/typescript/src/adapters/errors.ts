@@ -41,9 +41,9 @@ const GOVERNANCE_REFUSALS: ReadonlyMap<string, { code: number; message: string }
   [ErrorCodes.APPROVAL_TIMEOUT, { code: CODE_APPROVAL_TIMEOUT, message: "Approval timed out" }],
 ]);
 
-/** Whether an apcore error code is one of the three governance refusals. */
+/** Whether a task ended because governance refused the invocation. */
 export function isGovernanceRefusal(code: string | undefined): boolean {
-  return code !== undefined && GOVERNANCE_REFUSALS.has(code);
+  return code !== undefined && (code === ErrorCodes.POLICY_DENIED || GOVERNANCE_REFUSALS.has(code));
 }
 
 export interface JsonRpcError {
@@ -68,14 +68,21 @@ export class ErrorMapper {
   }
 
   toJsonRpcError(error: unknown): JsonRpcError {
+    const code = error instanceof Error ? (error as { code?: string }).code : undefined;
+    // Policy results are fixed even when ACL/approval detail disclosure is
+    // enabled. Do not include the original policy error in diagnostics.
+    if (code === ErrorCodes.POLICY_DENIED) {
+      return { code: CODE_ACCESS_DENIED, message: "Access denied" };
+    }
+    if (code === ErrorCodes.POLICY_EVALUATION_ERROR) {
+      return { code: CODE_INTERNAL_ERROR, message: "Policy evaluation failed" };
+    }
     // Sanitization rule 4: log the full, unsanitized error at ERROR level for
     // server-side diagnostics before any sanitization is applied (matches the
     // Python binding).
     console.error("Mapping error to JSON-RPC error:", error);
 
     if (error instanceof Error) {
-      const code = (error as { code?: string }).code;
-
       if (code) {
         return this.handleApcoreError(error, code);
       }
@@ -263,7 +270,7 @@ export function carriesCallerDetail(error: unknown, discloseRefusalReason = fals
   // The three governance codes move into and out of this partition with the
   // flag, so the task-status surface forwards exactly what the JSON-RPC surface
   // does under either setting (srs FR-ERR-011 criterion 4).
-  if (isGovernanceRefusal(code)) {
+  if (code !== undefined && GOVERNANCE_REFUSALS.has(code)) {
     return discloseRefusalReason;
   }
   return false;

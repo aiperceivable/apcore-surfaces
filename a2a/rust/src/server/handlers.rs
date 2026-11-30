@@ -460,12 +460,10 @@ fn error_to_status(err: &ModuleError, disclose_refusal_reason: bool) -> TaskStat
         // A2A 1.0 defines `rejected` as a terminal state, and a policy refusal
         // is what it describes (srs FR-ERR-012). `failed` said only "something
         // broke", which for a refusal is both wrong and an invitation to retry.
-        ErrorCode::ACLDenied | ErrorCode::ApprovalDenied | ErrorCode::ApprovalTimeout => {
-            TaskStatus::with_message(
-                TaskState::Rejected,
-                Message::agent_text(failure_text(err, disclose_refusal_reason)),
-            )
-        }
+        code if crate::adapters::errors::is_governance_refusal(code) => TaskStatus::with_message(
+            TaskState::Rejected,
+            Message::agent_text(failure_text(err, disclose_refusal_reason)),
+        ),
         _ => TaskStatus::with_message(
             TaskState::Failed,
             Message::agent_text(failure_text(err, disclose_refusal_reason)),
@@ -1848,6 +1846,28 @@ mod tests {
             Some("Approval required: approval_id=7f3c1e"),
             "the message must reach the caller verbatim"
         );
+    }
+
+    #[test]
+    fn policy_outcomes_have_distinct_task_states() {
+        for (code, state, message) in [
+            (
+                ErrorCode::PolicyDenied,
+                TaskState::Rejected,
+                "Access denied",
+            ),
+            (
+                ErrorCode::PolicyEvaluationError,
+                TaskState::Failed,
+                "Policy evaluation failed",
+            ),
+        ] {
+            let err =
+                ModuleError::new(code, "internal rule detail").with_ai_guidance("private guidance");
+            let status = error_to_status(&err, true);
+            assert_eq!(status.state, state);
+            assert_eq!(status_text(&status).as_deref(), Some(message));
+        }
     }
 
     #[test]

@@ -371,7 +371,8 @@ The exit codes below are also exported as the `EXIT_CODES` const-object from `ap
 | `46` | `APPROVAL_DENIED` / `APPROVAL_TIMEOUT` | Approval denied or timed out |
 | `47` | `CONFIG_NOT_FOUND` / `CONFIG_INVALID` | Configuration error |
 | `48` | `SCHEMA_CIRCULAR_REF` | Schema circular reference |
-| `77` | `ACL_DENIED` | ACL denied |
+| `75` | `POLICY_EVALUATION_ERROR` | Policy evaluation failed (retryable) |
+| `77` | `ACL_DENIED` | ACL or policy denied |
 | `130` | *(no key — set by signal handler)* | Execution cancelled (Ctrl+C) |
 
 ## Configuration
@@ -404,8 +405,6 @@ apcore-cli uses a 4-tier configuration precedence:
 ```yaml
 extensions:
   root: ./extensions
-logging:
-  level: DEBUG
 sandbox:
   enabled: false
 cli:
