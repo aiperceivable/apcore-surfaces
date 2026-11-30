@@ -3,6 +3,7 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { emitErrorJson, emitErrorTty } from "../src/error-output.js";
 import {
   ApprovalTimeoutError,
   ApprovalDeniedError,
@@ -81,6 +82,13 @@ describe("exitCodeForError", () => {
 
   it("maps AuthenticationError to exit code 77", () => {
     expect(exitCodeForError(new AuthenticationError())).toBe(EXIT_CODES.ACL_DENIED);
+  });
+
+  it("distinguishes policy refusal from temporary evaluation failure", () => {
+    const denied = Object.assign(new Error("denied"), { code: "POLICY_DENIED" });
+    const failed = Object.assign(new Error("unavailable"), { code: "POLICY_EVALUATION_ERROR" });
+    expect(exitCodeForError(denied)).toBe(77);
+    expect(exitCodeForError(failed)).toBe(75);
   });
 
   it("maps ConfigDecryptionError to exit code 47", () => {
@@ -167,4 +175,22 @@ describe("exitCodeForError", () => {
     const err = Object.assign(new Error("test"), { code: "ERROR_FORMATTER_DUPLICATE" });
     expect(exitCodeForError(err)).toBe(EXIT_CODES.ERROR_FORMATTER_DUPLICATE);
   });
+});
+
+
+it.each([
+  ["POLICY_DENIED", 77, "Policy denied the validated invocation", false],
+  ["POLICY_EVALUATION_ERROR", 75, "Policy evaluation failed", true],
+])("masks protected diagnostics for %s", (code, exitCode, message, retryable) => {
+  const error = Object.assign(new Error("private-policy"), {
+    code, details: { rule: "private-policy" }, suggestion: "private-policy", ai_guidance: "private-policy",
+  });
+  let output = "";
+  const sink = { write: (text: string) => { output += text; } };
+  emitErrorJson(error, exitCode, sink);
+  expect(JSON.parse(output)).toEqual({ error: true, code, message, exit_code: exitCode, retryable });
+  output = "";
+  emitErrorTty(error, exitCode, sink);
+  expect(output).toContain(message);
+  expect(output).not.toContain("private-policy");
 });

@@ -11,6 +11,8 @@ use serde_json::Value;
 
 use apcore::module::ModuleAnnotations;
 use apcore::registry::{ModuleDescriptor, Registry};
+use apcore::{ArtifactRef, SchemaValidator};
+use apcore_toolkit::schema_utils::artifact_fields;
 
 use crate::adapters::annotations::{AnnotationMapper, McpAnnotations};
 use crate::artifacts::{MCPArtifactStore, ARTIFACT_URI_PREFIX};
@@ -32,21 +34,29 @@ fn attach_artifact_links(
     if result.is_error {
         return;
     }
-    let (Some(values), Some(properties)) = (
-        result.structured_content.as_ref(),
-        schema
-            .and_then(|schema| schema.get("properties"))
-            .and_then(Value::as_object),
-    ) else {
+    let (Some(values), Some(schema)) = (result.structured_content.as_ref(), schema) else {
         return;
     };
     let _ = AUTH_IDENTITY.try_with(|identity| {
         let mut emitted = HashSet::new();
-        for (name, definition) in properties {
-            if definition["x-mcp-artifact"] != true || definition["x-sensitive"] == true {
-                continue;
-            }
-            let Some(key) = values[name].as_str().filter(|key| key.len() == 32) else {
+        let validator = SchemaValidator::new();
+        for (name, definition) in artifact_fields(schema, "x-mcp-artifact") {
+            let value = &values[name];
+            let reference = match definition {
+                Some(field) if validator.validate(value, field).valid => {
+                    let Ok(reference) = serde_json::from_value::<ArtifactRef>(value.clone()) else {
+                        continue;
+                    };
+                    Some(reference)
+                }
+                Some(_) => continue,
+                None => None,
+            };
+            let Some(key) = reference
+                .as_ref()
+                .map(|r| r.id.as_str())
+                .or_else(|| value.as_str())
+            else {
                 continue;
             };
             if emitted.contains(key) {
@@ -54,7 +64,13 @@ fn attach_artifact_links(
             }
             let uri = format!("{ARTIFACT_URI_PREFIX}{key}");
             if let Some(artifact) = store.read_uri(&uri, identity.as_ref()) {
-                emitted.insert(key);
+                if reference.as_ref().is_some_and(|reference| {
+                    reference.media_type != artifact.mime_type
+                        || u64::try_from(artifact.bytes.len()) != Ok(reference.size_bytes)
+                }) {
+                    continue;
+                }
+                emitted.insert(key.to_owned());
                 result.resource_links.push(ResourceLink {
                     uri,
                     name: artifact.name.clone(),

@@ -14,14 +14,15 @@ from urllib.parse import parse_qs, unquote
 
 import anyio
 import jsonschema  # type: ignore[import-untyped]  # MCP supplies jsonschema without its optional typing stubs.
-from apcore import CancelToken, Identity, ModuleError
+from apcore import CancelToken, Identity, ModuleError, SchemaParseError
 from apcore import Registry as CoreRegistry
+from apcore.schema.hardening import validate_schema_dict
 from mcp import types as mcp_types
 from mcp.server.lowlevel import NotificationOptions, Server
 from mcp.server.lowlevel.helper_types import ReadResourceContents
 from mcp.server.models import InitializationOptions
 from mcp.shared.version import SUPPORTED_PROTOCOL_VERSIONS
-from pydantic import AnyUrl
+from pydantic import AnyUrl, ValidationError
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT7, DRAFT201909, DRAFT202012
 
@@ -40,10 +41,9 @@ from apcore_mcp.server.router import (
 from apcore_mcp.server.transport import _protocol_source_var, _scoped_sse_request, transport_session_var
 
 try:
-    from apcore._artifact_projection import is_direct_artifact_reference, parse_artifact_reference
+    from apcore.artifacts import ArtifactRef
 except ImportError:
-    is_direct_artifact_reference = None  # type: ignore[assignment]
-    parse_artifact_reference = None  # type: ignore[assignment]
+    ArtifactRef = None  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +53,23 @@ _NO_APPROVAL_CREDENTIAL = object()
 
 _AI_INTENT_KEYS = ("x-when-to-use", "x-when-not-to-use", "x-common-mistakes", "x-workflow-hints")
 _ARTIFACT_REFERENCE_ASSERTIONS = frozenset({"x-artifact-ref", "x-media-types", "x-max-bytes"})
+_ARTIFACT_REFERENCE_FIELDS = frozenset({"type", "title", "description"})
+_ARTIFACT_ROOT_APPLICATORS = frozenset(
+    {
+        "$ref",
+        "$dynamicRef",
+        "$recursiveRef",
+        "allOf",
+        "anyOf",
+        "oneOf",
+        "if",
+        "then",
+        "else",
+        "dependentSchemas",
+        "dependencies",
+        "patternProperties",
+    }
+)
 
 # aiperceivable/apcore-mcp#15: the three read-only `system.*` namespaces.
 # `system.control.*` is deliberately excluded -- it performs writes and stays
@@ -1024,6 +1041,11 @@ class MCPServerFactory:
         properties = schema.get("properties")
         if not isinstance(properties, dict):
             return
+        direct_reference_root = (
+            schema.get("type") == "object"
+            and not schema.get("x-sensitive")
+            and _ARTIFACT_ROOT_APPLICATORS.isdisjoint(schema)
+        )
         emitted: set[str] = set()
         for name, definition in properties.items():
             if not isinstance(definition, dict) or definition.get("x-mcp-artifact") is not True:
@@ -1034,14 +1056,23 @@ class MCPServerFactory:
             reference = None
             if not _ARTIFACT_REFERENCE_ASSERTIONS.isdisjoint(definition):
                 if (
-                    is_direct_artifact_reference is None
-                    or parse_artifact_reference is None
+                    ArtifactRef is None
+                    or not direct_reference_root
+                    or definition.get("x-sensitive")
                     or not isinstance(value, dict)
-                    or not is_direct_artifact_reference(schema, definition)
+                    or definition.get("type") not in (None, "object")
+                    or any(
+                        key not in _ARTIFACT_REFERENCE_FIELDS
+                        and (not isinstance(key, str) or not key.startswith("x-"))
+                        for key in definition
+                    )
                 ):
                     continue
-                reference = parse_artifact_reference(value, definition)
-                if reference is None:
+                try:
+                    if not validate_schema_dict(value, definition).valid:
+                        continue
+                    reference = ArtifactRef.model_validate(value)
+                except (SchemaParseError, ValidationError):
                     continue
             elif definition.get("type") != "string":
                 continue

@@ -17,11 +17,11 @@ The CLI allows you to launch an MCP server by pointing to an extensions director
     >= 0.32.0 and apcore-toolkit >= 0.14.0. The scanner emits module IDs in apcore's alphabet
     since toolkit 0.13.0 (see [OpenAPI Backend § `module_id` → tool name](features/openapi-backend.md#module_id-tool-name)).
 
-**Backend-source rule.** **At least one** source is required. The two may be combined — an apcore project and a remote API served from one bridge is a supported deployment — and when more than one is given, `--openapi-prefix` becomes **required** so the two ID spaces cannot collide. The resulting registry is the **union**, assembled in a fixed order: extensions directory first, then OpenAPI operations. Order matters only for diagnostics; a module ID appearing in both sources is a startup failure, not a last-writer-wins merge (see [OpenAPI Backend § ID collisions](features/openapi-backend.md#id-collisions-are-a-startup-failure)). A `Registry` or `Executor` passed programmatically **replaces** both — it is not merged with them, because the caller who built it already decided what is in it; passing one together with `--extensions-dir` or `--from-openapi` is a configuration error rather than a silent override.
+In Python and TypeScript, use an extensions directory, an OpenAPI document, or both. When combining them, pass `--openapi-prefix` to separate the module IDs. A duplicate ID stops startup. See [OpenAPI backend collisions](features/openapi-backend.md#id-collisions-are-a-startup-failure). The Rust CLI requires `--from-openapi` or `mcp.openapi.spec` in the Config Bus. An embedded host can supply its own `Registry` or `Executor` as the sole backend. Combining that explicit backend with either CLI source is a configuration error.
 
 | Argument | Default | Description |
 |---|---|---|
-| `--extensions-dir` | *(required unless `--from-openapi` is given)* | Path to apcore extensions directory. **Rust:** accepted, but builds an empty registry — see [Getting Started §2](getting-started.md) |
+| `--extensions-dir` | — | Path to apcore extensions directory for Python and TypeScript. The standalone Rust CLI rejects this flag. |
 | `--from-openapi` | — | Spec URL or path — serve an OpenAPI 3.0/3.1 API as MCP tools instead of (or alongside) an extensions directory. See [OpenAPI Backend](features/openapi-backend.md) |
 | `--openapi-base-url` | from document | Base URL for proxied requests; defaults to the document's `servers[0].url` |
 | `--openapi-prefix` | — | Prepended to every derived module ID. **Required** when `--from-openapi` is combined with another backend source |
@@ -325,10 +325,8 @@ The `async_serve` function returns an embeddable ASGI application (Starlette) fo
 
 Converts apcore modules into OpenAI-compatible tool definitions.
 
-!!! warning "`strict` has a different default in each language"
-    Python defaults to `False`, TypeScript to `true`, and Rust takes it positionally with no default.
-    Omitting it therefore gives you permissive schemas from Python and strict ones from the other
-    two, for the same registry. Pass it explicitly.
+Python and TypeScript default to strict conversion. Rust's positional API takes
+an explicit `strict` argument. Set `strict` to false for permissive conversion.
 
 === "Python"
 
@@ -338,7 +336,7 @@ Converts apcore modules into OpenAI-compatible tool definitions.
     tools = to_openai_tools(
         registry_or_executor,
         embed_annotations=False,    # Append annotation hints to descriptions
-        strict=False,               # Enable OpenAI Structured Outputs strict mode
+        strict=True,                # Default for OpenAI Structured Outputs
         tags=None,                  # Filter modules by tags (list of strings)
         prefix=None,                # Filter modules by ID prefix
     )

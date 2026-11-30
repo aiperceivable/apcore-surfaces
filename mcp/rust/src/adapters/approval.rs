@@ -9,7 +9,9 @@ use std::sync::Arc;
 
 use apcore::approval::{ApprovalHandler, ApprovalRequest, ApprovalResult};
 use apcore::errors::ModuleError;
+use apcore::{Context, ElicitationResult, ErrorCode};
 use async_trait::async_trait;
+use futures::FutureExt;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
@@ -17,7 +19,7 @@ use crate::approval_store::{
     ApprovalPrincipal, ApprovalRecord, ApprovalScope, ApprovalStatus, ApprovalStore,
     ApprovalVerifier,
 };
-use crate::helpers::{ElicitAction, ElicitCallback, MCP_ELICIT_CALL_ID_KEY};
+use crate::helpers::{ElicitAction, ElicitCallback, ElicitResult, MCP_ELICIT_CALL_ID_KEY};
 use crate::server::elicit_registry::{self, SharedElicitCallback};
 
 /// Handles user approval requests via MCP elicitation.
@@ -25,31 +27,10 @@ use crate::server::elicit_registry::{self, SharedElicitCallback};
 /// Implements the apcore [`ApprovalHandler`] contract by sending an elicitation
 /// prompt to the MCP client and interpreting the response.
 ///
-/// # Lifecycle
-///
-/// - `request_approval` — formats a human-readable message from the
-///   [`ApprovalRequest`], invokes the resolved [`ElicitCallback`], and maps the
-///   elicit response to an [`ApprovalResult`].
-///
-/// # Where the callback comes from
-///
-/// Two sources, tried in order:
-///
-/// 1. **The live request.** The router registers the connection's callback per
-///    tool call and writes its id into `Context.data` under
-///    [`MCP_ELICIT_CALL_ID_KEY`]; this handler exchanges the id for the
-///    callback. This is the path that makes a handler constructed *outside*
-///    the router — by a CLI entry point that never sees a session — able to
-///    prompt a real client (apexe#29).
-/// 2. **The constructor.** An [`ElicitCallback`] passed to [`Self::new`] is
-///    used when the request carries no id, which keeps every embedding that
-///    injected its own callback working unchanged.
-///
-/// With neither, the request is rejected — the correct fail-closed outcome for
-/// a client that never declared elicitation support.
-/// - `check_approval` — always returns "rejected" because Phase B (async
-///   polling of pending approvals) is not supported via stateless MCP
-///   elicitation.
+/// The Core request context supplies the primary elicitation handler. If it has
+/// no handler, the adapter resolves the request-local MCP session callback and
+/// then the constructor callback. Approval requests with no available callback
+/// are rejected. Stateless MCP elicitation does not support polling.
 pub struct ElicitationApprovalHandler {
     elicit: Option<ElicitCallback>,
 }
@@ -57,13 +38,41 @@ pub struct ElicitationApprovalHandler {
 impl ElicitationApprovalHandler {
     /// Create a new approval handler with an optional elicit callback.
     ///
-    /// `None` is the normal construction for a server whose callback is only
-    /// known per request: the handler then resolves the live one from
-    /// [`MCP_ELICIT_CALL_ID_KEY`] in the request context. It rejects only when
-    /// that lookup also comes up empty, which means the connected client
-    /// declared no elicitation support.
+    /// `None` is appropriate when the live request supplies the callback.
+    /// The explicit callback is a fallback for older embeddings.
     pub fn new(elicit: Option<ElicitCallback>) -> Self {
         Self { elicit }
+    }
+    /// Resolve the session callback used by older embeddings. Release the
+    /// context data lock before looking up the callback or awaiting it.
+    async fn elicit_legacy(
+        &self,
+        context: &Context<serde_json::Value>,
+        message: String,
+    ) -> Result<ElicitResult, &'static str> {
+        let call_id = context
+            .data
+            .read()
+            .get(MCP_ELICIT_CALL_ID_KEY)
+            .and_then(|value| value.as_str())
+            .map(str::to_owned);
+        let session_callback: Option<SharedElicitCallback> =
+            call_id.and_then(|id| elicit_registry::lookup(&id));
+        let callback = session_callback
+            .as_deref()
+            .or(self.elicit.as_ref())
+            .ok_or("No elicitation callback available")?;
+
+        match std::panic::AssertUnwindSafe(async {
+            callback(message, Some(approval_schema())).await
+        })
+        .catch_unwind()
+        .await
+        {
+            Ok(Some(result)) => Ok(result),
+            Ok(None) => Err("Elicitation returned no response"),
+            Err(_) => Err("Elicitation request failed"),
+        }
     }
 }
 
@@ -138,71 +147,9 @@ impl ApprovalHandler for ElicitationApprovalHandler {
         &self,
         request: &ApprovalRequest,
     ) -> Result<ApprovalResult, ModuleError> {
-        // [D10-002] Return type kept as `Result<ApprovalResult, ModuleError>` for
-        // idiomatic Rust. All error paths return `Ok(rejected(...))` so callers
-        // always receive an `ApprovalResult` for the elicitation surface; no `Err`
-        // is returned from the elicitation logic itself. [D10-002]
-
-        // [D10-005] "No context available for elicitation" rejection branch —
-        // matches the Python/TS path where `request.context` is absent.
-        // Rust previously only fired this branch when BOTH context and
-        // elicit were missing, which made the callback fire even on
-        // context-less requests if a constructor-injected callback was
-        // present. The handler must NEVER invoke elicitation without a
-        // context attached to the request because the elicitation
-        // surface is security-gated and the calling identity is carried
-        // by `request.context`. Reject unconditionally whenever context
-        // is None.
         let Some(context) = request.context.as_ref() else {
-            tracing::debug!("no context attached to approval request, rejecting");
             return Ok(rejected("No context available for elicitation"));
         };
-
-        // [D10-001] apcore-python and apcore-typescript extract the callback
-        // per call from `request.context.data[MCP_ELICIT_KEY]`, which they can
-        // do because their context data holds arbitrary objects. Rust's is
-        // `HashMap<String, serde_json::Value>` and no closure is a `Value`, so
-        // this SDK used to be able to read only the marker string
-        // `"available"` — it knew elicitation existed and had no way to
-        // perform one, and rejected every gated call on any server whose
-        // handler was built outside the router (apexe#29).
-        //
-        // The id under `MCP_ELICIT_CALL_ID_KEY` closes that gap: it IS a
-        // `Value`, and the registry exchanges it for the live callback the
-        // router registered for this very call. Same per-request resolution as
-        // the peer SDKs, one indirection wider. [D10-001]
-        let resolved: Option<SharedElicitCallback> = {
-            // Scoped so the read guard is released before the `.await` below —
-            // apcore's `Context.data` lock must never be held across one.
-            let data = context.data.read();
-            data.get(MCP_ELICIT_CALL_ID_KEY)
-                .and_then(|v| v.as_str())
-                .map(str::to_owned)
-        }
-        .and_then(|call_id| {
-            let found = elicit_registry::lookup(&call_id);
-            if found.is_none() {
-                // The id outlived its guard: the tool call that registered it
-                // has already returned. Fall through to `self.elicit` rather
-                // than failing outright.
-                tracing::debug!(%call_id, "elicit call id no longer registered");
-            }
-            found
-        });
-
-        // Live request first, constructor-injected fallback second, reject
-        // third.
-        let elicit: &ElicitCallback = match resolved.as_deref() {
-            Some(cb) => cb,
-            None => match &self.elicit {
-                Some(cb) => cb,
-                None => {
-                    tracing::debug!("no elicitation callback available, rejecting approval");
-                    return Ok(rejected("No elicitation callback available"));
-                }
-            },
-        };
-
         let message = format!(
             "Approval required for tool: {}\n\n{}\n\nArguments: {}",
             request.module_id,
@@ -210,28 +157,32 @@ impl ApprovalHandler for ElicitationApprovalHandler {
             request.arguments,
         );
 
-        // [AH-3] Catch panics from the elicit callback so a buggy
-        // implementation can't bring down the approval task. Mirrors
-        // Python (try/except) and TypeScript (try/catch) which both
-        // degrade to `rejected("Elicitation request failed")` on error.
-        // futures::FutureExt::catch_unwind handles async panics across
-        // .await points; std::panic::catch_unwind cannot.
-        use futures::FutureExt;
-        // Send a non-empty schema so form-rendering clients can display an
-        // approve/deny control; an empty schema is silently dropped by them.
-        let result_outcome = std::panic::AssertUnwindSafe(elicit(message, Some(approval_schema())))
-            .catch_unwind()
-            .await;
-        let result = match result_outcome {
-            Ok(Some(r)) => r,
-            Ok(None) => {
-                tracing::debug!("elicitation returned no response");
-                return Ok(rejected("Elicitation returned no response"));
+        let native_result =
+            std::panic::AssertUnwindSafe(context.elicit(&message, approval_schema()))
+                .catch_unwind()
+                .await;
+        let result = match native_result {
+            Ok(Ok(Some(ElicitationResult::Accept { content }))) => ElicitResult {
+                action: ElicitAction::Accept,
+                content: Some(serde_json::Value::Object(content)),
+            },
+            Ok(Ok(Some(ElicitationResult::Decline))) => {
+                return Ok(rejected("User action: decline"))
             }
-            Err(_panic) => {
-                tracing::debug!("elicit callback panicked");
-                return Ok(rejected("Elicitation request failed"));
+            Ok(Ok(Some(ElicitationResult::Cancel))) => return Ok(rejected("User action: cancel")),
+            Ok(Ok(None)) => match self.elicit_legacy(context, message).await {
+                Ok(result) => result,
+                Err(reason) => return Ok(rejected(reason)),
+            },
+            Ok(Err(error))
+                if matches!(
+                    error.code,
+                    ErrorCode::ExecutionCancelled | ErrorCode::ModuleTimeout
+                ) =>
+            {
+                return Err(error);
             }
+            Ok(Err(_)) | Err(_) => return Ok(rejected("Elicitation request failed")),
         };
 
         match result.action {
@@ -944,6 +895,42 @@ mod tests {
         let result = handler.request_approval(&test_request()).await.unwrap();
         assert_eq!(result.status, "approved");
         assert!(result.reason.is_none());
+    }
+
+    #[tokio::test]
+    async fn native_elicitation_precedes_the_legacy_fallback() {
+        let handler = ElicitationApprovalHandler::new(Some(mock_elicit(ElicitAction::Decline)));
+        let mut request = test_request();
+        request.context = request.context.as_ref().map(|ctx| {
+            ctx.with_elicitation_handler(Some(Arc::new(|prompt| {
+                Box::pin(async move {
+                    assert!(prompt.message.contains("test.dangerous_tool"));
+                    assert_eq!(
+                        prompt.requested_schema.unwrap()["properties"]["approve"]["type"],
+                        "boolean"
+                    );
+                    Ok(apcore::ElicitationResult::Accept {
+                        content: serde_json::Map::from_iter([("approve".into(), json!(true))]),
+                    })
+                })
+            })))
+        });
+        let result = handler.request_approval(&request).await.unwrap();
+        assert_eq!(result.status, "approved");
+    }
+
+    #[tokio::test]
+    async fn native_elicitation_error_does_not_fall_back_to_another_prompt() {
+        let handler = ElicitationApprovalHandler::new(Some(mock_elicit(ElicitAction::Accept)));
+        let mut request = test_request();
+        request.context = request.context.as_ref().map(|ctx| {
+            ctx.with_elicitation_handler(Some(Arc::new(|_| {
+                Box::pin(async { Err(ModuleError::invalid_input("protected error detail")) })
+            })))
+        });
+        let result = handler.request_approval(&request).await.unwrap();
+        assert_eq!(result.status, "rejected");
+        assert_eq!(result.reason.as_deref(), Some("Elicitation request failed"));
     }
 
     #[tokio::test]

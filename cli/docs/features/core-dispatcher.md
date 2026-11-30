@@ -411,8 +411,13 @@ Logic steps:
 | STDIN not object | 2 | "Error: STDIN JSON must be an object, got {type}." | FR-DISP-004 AF-3 |
 | Extensions dir missing | 47 | "Error: Extensions directory not found: '{path}'. Set APCORE_EXTENSIONS_ROOT or verify the path." | FR-DISP-003 AF-1 |
 | Extensions dir unreadable | 47 | "Error: Cannot read extensions directory: '{path}'. Check file permissions." | FR-DISP-003 AF-2 |
+| Policy evaluation failed | 75 | "Policy evaluation failed" | apcore protocol §7.5 |
+| Policy denied | 77 | "Policy denied the validated invocation" | apcore protocol §7.5 |
 | ACL denied | 77 | "Error: Permission denied for module '{id}'." | FR-DISP-002 AF-8 |
 | User interruption | 130 | "Execution cancelled." | FR-DISP-002 AF-6 |
+
+Both policy outcomes use fixed CLI messages. JSON preserves the Core error
+code and retryability and omits evaluator details and guidance.
 
 ---
 

@@ -88,7 +88,7 @@ load_spec(url|path) → OpenAPIScanner.scan() → HTTPProxyRegistryWriter.write(
 
 | Source | Python | TypeScript | Rust |
 |---|---|---|---|
-| Extensions directory | ✅ | ✅ | ⚠️ builds an empty registry ([Getting Started §2](../getting-started.md)) |
+| Extensions directory | ✅ | ✅ | Unsupported ([Getting Started §2](../getting-started.md)) |
 | `Registry` / `Executor` built in code | ✅ | ✅ | ✅ |
 | **OpenAPI document** | ✅ | ✅ | ✅ |
 
@@ -426,7 +426,7 @@ milliseconds was [apcore-mcp-typescript#10](https://github.com/aiperceivable/apc
 
 | Argument | Default | Description |
 |---|---|---|
-| `--from-openapi` | — | Spec URL or path. Mutually exclusive with `--extensions-dir` unless `--openapi-prefix` is given |
+| `--from-openapi` | — | Spec URL or path. Python and TypeScript require `--openapi-prefix` when combining with `--extensions-dir`. |
 | `--openapi-base-url` | from document | Base URL for proxied requests |
 | `--openapi-prefix` | — | `base_path_prefix` for every derived module ID |
 | `--openapi-include` / `--openapi-exclude` | — | Scanner filters |

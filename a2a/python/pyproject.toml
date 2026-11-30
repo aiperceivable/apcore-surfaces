@@ -56,7 +56,7 @@ apcore-a2a = "apcore_a2a.__main__:main"
 [project.urls]
 Homepage = "https://aiperceivable.com"
 Repository = "https://github.com/aiperceivable/apcore-surfaces/tree/main/a2a/python"
-Documentation = "https://github.com/aiperceivable/apcore-a2a-python#readme"
+Documentation = "https://aiperceivable.github.io/apcore-surfaces/a2a/"
 Issues = "https://github.com/aiperceivable/apcore-surfaces/issues"
 
 [tool.hatch.build.targets.wheel]

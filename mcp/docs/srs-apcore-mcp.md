@@ -1617,7 +1617,7 @@ preserved unchanged, including `keyword`.
 **Expected Output:** Each tool dict has `"function": {"strict": true, ...}` and the `"parameters"` schema follows strict mode rules.
 
 **Boundary Conditions:**
-- `strict=False` (default): No `"strict"` key in function dict. Schema not transformed.
+- `strict=False`: No `"strict"` key in function dict. Schema not transformed.
 - Schema already has `"additionalProperties": false`: No change needed for that property.
 - Schema with no optional properties: All properties already required; no nullable conversion needed.
 - Schema with deeply nested objects: Strict mode rules applied recursively.
@@ -4515,7 +4515,7 @@ The next SDK release follows the complete [structured tool result contract](feat
 |-----------|------|----------|---------|-------------|-------------|
 | `registry_or_executor` | `Registry \| Executor` | Yes | N/A | Must be instance of Registry or Executor | Module source |
 | `embed_annotations` | `bool` | No | `False` | N/A | Append annotation metadata to descriptions |
-| `strict` | `bool` | No | `False` (Python) / `True` (TypeScript, Rust) | N/A | Enable OpenAI strict mode. **The default is not uniform**: Python's `to_openai_tools()` defaults to `False`, TypeScript's `toOpenaiTools()` to `True`, and Rust's `to_openai_tools(embed_annotations, strict)` takes it positionally with no default (documented call sites pass `true`). The same registry therefore yields permissive schemas from Python and strict ones from the other two. Pass the value explicitly in portable code. |
+| `strict` | `bool` | No | `True` (Python and TypeScript) | N/A | Enable OpenAI strict mode. Rust's positional API takes an explicit value. Pass `false` to opt out. |
 | `tags` | `list[str] \| None` | No | `None` | Each tag non-empty | Tag filter |
 | `prefix` | `str \| None` | No | `None` | Non-empty if provided | Prefix filter |
 
@@ -4650,7 +4650,7 @@ def to_openai_tools(
     registry_or_executor: Registry | Executor,
     *,
     embed_annotations: bool = False,
-    strict: bool = False,
+    strict: bool = True,
     tags: list[str] | None = None,
     prefix: str | None = None,
 ) -> list[dict[str, Any]]: ...

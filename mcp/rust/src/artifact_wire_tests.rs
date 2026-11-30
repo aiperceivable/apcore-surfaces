@@ -11,6 +11,7 @@ use crate::{APCoreMCP, MCPArtifactStore, AUTH_IDENTITY};
 struct ArtifactModule {
     key: String,
     sensitive_key: String,
+    canonical: bool,
 }
 
 #[async_trait]
@@ -20,6 +21,13 @@ impl Module for ArtifactModule {
     }
 
     fn output_schema(&self) -> Value {
+        if self.canonical {
+            return json!({"type":"object","properties": {
+                "artifact": {"x-mcp-artifact":true, "x-artifact-ref":true},
+                "duplicate": {"x-mcp-artifact":true, "x-artifact-ref":true},
+                "sensitive": {"x-mcp-artifact":true, "x-artifact-ref":true, "x-sensitive":true}
+            }});
+        }
         json!({"type":"object","properties": {
             "artifact": {"type":"string", "x-mcp-artifact":true},
             "duplicate": {"type":"string", "x-mcp-artifact":true},
@@ -37,6 +45,13 @@ impl Module for ArtifactModule {
         _inputs: Value,
         _context: &Context<Value>,
     ) -> Result<Value, ModuleError> {
+        if self.canonical {
+            return Ok(json!({
+                "artifact": {"id": self.key, "media_type":"application/octet-stream", "size_bytes":3},
+                "duplicate": {"id": self.key, "media_type":"application/octet-stream", "size_bytes":4},
+                "sensitive": {"id": self.sensitive_key, "media_type":"application/octet-stream", "size_bytes":1}
+            }));
+        }
         Ok(
             json!({"artifact":self.key,"duplicate":self.key,"sensitive":self.sensitive_key,"url":"https://example.invalid/missing"}),
         )
@@ -71,6 +86,15 @@ async fn rpc(
 
 #[tokio::test]
 async fn artifact_links_use_the_live_resource_route_and_preserve_legacy_content() {
+    artifact_links_use_the_live_resource_route(false).await;
+}
+
+#[tokio::test]
+async fn canonical_artifact_links_match_current_store_metadata() {
+    artifact_links_use_the_live_resource_route(true).await;
+}
+
+async fn artifact_links_use_the_live_resource_route(canonical: bool) {
     let store = Arc::new(MCPArtifactStore::default());
     let caller = owner(vec!["reader".into()]);
     let key = store
@@ -82,6 +106,20 @@ async fn artifact_links_use_the_live_resource_route_and_preserve_legacy_content(
         )
         .unwrap();
     let uri = format!("apcore-artifact://{key}");
+    if canonical {
+        let reference = apcore::ArtifactRef::new(&key, "application/octet-stream", 3).unwrap();
+        let content = apcore::read_artifact(store.as_ref(), &reference, &caller, Some(3))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(content.content, [0, 255, 1]);
+        assert!(
+            apcore::read_artifact(store.as_ref(), &reference, &caller, Some(2))
+                .await
+                .unwrap()
+                .is_none()
+        );
+    }
     let sensitive_key = store
         .put(vec![42], "private.bin", "application/octet-stream", &caller)
         .unwrap();
@@ -92,6 +130,7 @@ async fn artifact_links_use_the_live_resource_route_and_preserve_legacy_content(
             Box::new(ArtifactModule {
                 key: key.clone(),
                 sensitive_key,
+                canonical,
             }),
         )
         .unwrap();
@@ -110,7 +149,11 @@ async fn artifact_links_use_the_live_resource_route_and_preserve_legacy_content(
     let params = json!({"name":name,"arguments":{},"_meta":{"mcpProtocolVersion":"2025-06-18"}});
     let response = rpc(&handler, "tools/call", params.clone(), Some(caller.clone())).await;
     let result = &response["result"];
-    assert_eq!(result["structuredContent"]["artifact"], key);
+    if canonical {
+        assert_eq!(result["structuredContent"]["artifact"]["id"], key);
+    } else {
+        assert_eq!(result["structuredContent"]["artifact"], key);
+    }
     assert_eq!(result["content"][0]["type"], "text");
     assert_eq!(result["content"].as_array().unwrap().len(), 2);
     assert_eq!(

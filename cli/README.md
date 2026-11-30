@@ -498,7 +498,8 @@ Schema-generated flags (e.g. `--a`, `--b`) are added automatically from the modu
 | `46` | Approval denied or timed out |
 | `47` | Configuration error |
 | `48` | Schema circular reference |
-| `77` | ACL denied |
+| `75` | Policy evaluation failed (retryable) |
+| `77` | ACL or policy denied |
 | `130` | Execution cancelled (Ctrl+C) |
 
 ---

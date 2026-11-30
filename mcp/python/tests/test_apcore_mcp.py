@@ -374,7 +374,7 @@ class TestAPCoreMCPOpenAI:
             mock_converter.convert_registry.assert_called_once_with(
                 registry,
                 embed_annotations=False,
-                strict=False,
+                strict=True,
                 tags=None,
                 prefix=None,
             )
@@ -387,11 +387,11 @@ class TestAPCoreMCPOpenAI:
             mock_converter = mock_converter_cls.return_value
             mock_converter.convert_registry.return_value = []
 
-            mcp.to_openai_tools(embed_annotations=True, strict=True)
+            mcp.to_openai_tools(embed_annotations=True, strict=False)
             mock_converter.convert_registry.assert_called_once_with(
                 registry,
                 embed_annotations=True,
-                strict=True,
+                strict=False,
                 tags=["public"],
                 prefix="api",
             )

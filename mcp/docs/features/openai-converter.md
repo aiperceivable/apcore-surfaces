@@ -117,7 +117,7 @@ The converter must return only standard Python types (dict, list, str, etc.) and
 ### Inputs
 - registry: Any, required (duck-typed) — must expose `list(tags?, prefix?)` and `get_definition(module_id)` methods; NOT a raw JSON Value
 - embed_annotations: bool, optional, default=False — when True, appends annotation suffix to descriptions
-- strict: bool, optional, default=False (Python; TypeScript default is True per OC-1)
+- strict: bool, optional, default=True
 - tags: list[str] | None, optional — filter passed to registry.list()
 - prefix: str | None, optional — filter passed to registry.list()
 
@@ -168,7 +168,7 @@ The converter must return only standard Python types (dict, list, str, etc.) and
 
 ### Inputs
 - registry: Any, required (duck-typed) — same contract as OpenAIConverter.convert_registry
-- strict: bool, optional, default=False
+- strict: bool, optional, default=True
 - embed_annotations: bool, optional, default=False
 - tags: list[str] | None, optional
 - prefix: str | None, optional

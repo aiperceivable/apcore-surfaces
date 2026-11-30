@@ -126,6 +126,7 @@ export const EXIT_CODES = {
    */
   ACL_RULE_ERROR: 47,
   SCHEMA_CIRCULAR_REF: 48,
+  POLICY_EVALUATION_ERROR: 75,
   ACL_DENIED: 77,
   // Config Bus errors (apcore >= 0.15.0)
   CONFIG_NAMESPACE_RESERVED: 78,
@@ -199,6 +200,8 @@ export function exitCodeForError(error: unknown): ExitCode {
       MODULE_EXECUTE_ERROR: EXIT_CODES.MODULE_EXECUTE_ERROR,
       MODULE_TIMEOUT: EXIT_CODES.MODULE_TIMEOUT,
       ACL_DENIED: EXIT_CODES.ACL_DENIED,
+      POLICY_DENIED: EXIT_CODES.ACL_DENIED,
+      POLICY_EVALUATION_ERROR: EXIT_CODES.POLICY_EVALUATION_ERROR,
       // FE-14 §6.1 — a malformed ACL file is a config fault (47), never a
       // denial (77). Cross-SDK map parity: Python / Rust carry the same row.
       ACL_RULE_ERROR: EXIT_CODES.ACL_RULE_ERROR,

@@ -23,6 +23,8 @@ _CODE_BY_NAME = {
     "ModuleNotFoundError": ErrorCodes.MODULE_NOT_FOUND,
     "SchemaValidationError": ErrorCodes.SCHEMA_VALIDATION_ERROR,
     "ACLDeniedError": ErrorCodes.ACL_DENIED,
+    "PolicyDeniedError": ErrorCodes.POLICY_DENIED,
+    "PolicyEvaluationError": ErrorCodes.POLICY_EVALUATION_ERROR,
     "ApprovalDeniedError": ErrorCodes.APPROVAL_DENIED,
     "ApprovalTimeoutError": ErrorCodes.APPROVAL_TIMEOUT,
     "ApprovalPendingError": ErrorCodes.APPROVAL_PENDING,
@@ -62,7 +64,9 @@ def _build_exception(spec: dict[str, Any]) -> Exception:
     ids=[c["id"] for c in _MAPPER_CASES],
 )
 def test_error_mapping(case: dict[str, Any]) -> None:
-    rpc = ErrorMapper().to_jsonrpc_error(_build_exception(case["input"]))
+    rpc = ErrorMapper(disclose_refusal_reason=case.get("disclose_refusal_reason", False)).to_jsonrpc_error(
+        _build_exception(case["input"])
+    )
     assert rpc["code"] == case["expected_error_code"], f"[{case['id']}] code: got {rpc}"
     for needle in case.get("expected_error_message", []):
         assert needle in rpc["message"], f"[{case['id']}] missing {needle!r} in {rpc['message']!r}"

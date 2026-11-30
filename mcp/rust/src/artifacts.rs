@@ -4,7 +4,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use apcore::Identity;
+use apcore::{ArtifactContent, ArtifactRef, ArtifactStore, Identity, ModuleError};
+use async_trait::async_trait;
 use regex::Regex;
 
 pub const ARTIFACT_URI_PREFIX: &str = "apcore-artifact://";
@@ -170,6 +171,34 @@ impl MCPArtifactStore {
             return None;
         }
         (result.owner == Authority::from(identity)).then(|| Arc::clone(result))
+    }
+}
+
+#[async_trait]
+impl ArtifactStore for MCPArtifactStore {
+    async fn read(
+        &self,
+        id: &str,
+        identity: &Identity,
+        max_bytes: u64,
+    ) -> Result<Option<ArtifactContent>, ModuleError> {
+        let Some(artifact) = self.read_uri(&format!("{ARTIFACT_URI_PREFIX}{id}"), Some(identity))
+        else {
+            return Ok(None);
+        };
+        let Ok(size) = u64::try_from(artifact.bytes.len()) else {
+            return Ok(None);
+        };
+        if size > max_bytes {
+            return Ok(None);
+        }
+        let Ok(reference) = ArtifactRef::new(id, &artifact.mime_type, size) else {
+            return Ok(None);
+        };
+        Ok(Some(ArtifactContent {
+            r#ref: reference,
+            content: artifact.bytes.clone(),
+        }))
     }
 }
 

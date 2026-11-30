@@ -25,6 +25,7 @@ import apcore_cli.cli as _cli_module
 from apcore_cli.approval import check_approval
 from apcore_cli.exit import exit_with
 from apcore_cli.exit_codes import exit_code_for_error
+from apcore_cli.module_errors import policy_error_diagnostic
 from apcore_cli.output import format_exec_result, resolve_format
 
 logger = logging.getLogger("apcore_cli.system_cmd")
@@ -44,7 +45,9 @@ def _exit_on_system_error(e: Exception) -> NoReturn:
     error to exit 1. Mirrors Rust ``cli::map_module_error_to_exit_code``
     and TS ``exitCodeForError``.
     """
-    click.echo(f"Error: {e}", err=True)
+    policy = policy_error_diagnostic(e)
+    message = policy[0] if policy else str(e)
+    click.echo(f"Error: {message}", err=True)
     exit_with(exit_code_for_error(e))
 
 

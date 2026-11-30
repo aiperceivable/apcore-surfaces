@@ -10,6 +10,7 @@ import { Command } from "commander";
 import { Config } from "apcore-js/config";
 import { checkApproval } from "./approval.js";
 import type { Executor, ModuleDescriptor } from "./cli.js";
+import { policyErrorDiagnostic } from "./error-output.js";
 import { exitCodeForError } from "./errors.js";
 import { exitWith } from "./exit.js";
 import { formatExecResult, resolveFormat } from "./output.js";
@@ -55,7 +56,8 @@ function emitResult(
 // so scripted callers can distinguish ACL_DENIED (77) from MODULE_NOT_FOUND (44)
 // from generic MODULE_EXECUTE_ERROR (1).
 function emitErrorAndExit(e: unknown): never {
-  process.stderr.write(`Error: ${e instanceof Error ? e.message : e}\n`);
+  const message = policyErrorDiagnostic(e)?.message ?? (e instanceof Error ? e.message : e);
+  process.stderr.write(`Error: ${message}\n`);
   exitWith(exitCodeForError(e));
 }
 

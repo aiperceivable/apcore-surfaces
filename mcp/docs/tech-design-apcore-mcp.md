@@ -1335,7 +1335,7 @@ class OpenAIConverter:
         self,
         registry: Registry,
         embed_annotations: bool = False,
-        strict: bool = False,
+        strict: bool = True,
         tags: list[str] | None = None,
         prefix: str | None = None,
     ) -> list[dict[str, Any]]:
@@ -1349,7 +1349,7 @@ class OpenAIConverter:
             strict: If True, add "strict": true to each function definition
                 and convert schemas to strict mode (additionalProperties=false,
                 all properties required, optional fields become nullable).
-                Type: bool. Default: False.
+                Type: bool. Default: True.
             tags: Optional tag filter.
                 Type: list[str] | None. Default: None.
             prefix: Optional module_id prefix filter.
@@ -1373,7 +1373,7 @@ class OpenAIConverter:
         self,
         descriptor: ModuleDescriptor,
         embed_annotations: bool = False,
-        strict: bool = False,
+        strict: bool = True,
     ) -> dict[str, Any]:
         """Convert a single ModuleDescriptor to an OpenAI tool definition.
 
@@ -2540,7 +2540,7 @@ def to_openai_tools(
     registry_or_executor: Registry | Executor,
     *,
     embed_annotations: bool = False,
-    strict: bool = False,
+    strict: bool = True,
     tags: list[str] | None = None,
     prefix: str | None = None,
 ) -> list[dict[str, Any]]:

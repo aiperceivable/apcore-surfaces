@@ -43,20 +43,35 @@ def resolve_error_stream(spec: ErrorStream) -> TextIO:
     return spec
 
 
+def policy_error_diagnostic(error: BaseException) -> tuple[str, bool] | None:
+    """Return the public message and retryability for a Core policy outcome."""
+    code = getattr(error, "code", None)
+    code = getattr(code, "value", code)
+    if code == "POLICY_DENIED":
+        return "Policy denied the validated invocation", False
+    if code == "POLICY_EVALUATION_ERROR":
+        return "Policy evaluation failed", True
+    return None
+
+
 def emit_error_json(e: BaseException, exit_code: int, file: TextIO | None = None) -> None:
     """Emit the single-line JSON error document (F3)."""
     dest = file or sys.stderr
     code = getattr(e, "code", None)
+    policy = policy_error_diagnostic(e)
     payload: dict[str, Any] = {
         "error": True,
         "code": code or "UNKNOWN",
-        "message": str(e),
+        "message": policy[0] if policy else str(e),
         "exit_code": exit_code,
     }
-    for field in ("details", "suggestion", "ai_guidance", "retryable", "user_fixable"):
-        val = getattr(e, field, None)
-        if val is not None:
-            payload[field] = val
+    if policy:
+        payload["retryable"] = policy[1]
+    else:
+        for field in ("details", "suggestion", "ai_guidance", "retryable", "user_fixable"):
+            val = getattr(e, field, None)
+            if val is not None:
+                payload[field] = val
     dest.write(json.dumps(payload, default=str) + "\n")
     dest.flush()
 
@@ -65,20 +80,22 @@ def emit_error_tty(e: BaseException, exit_code: int, file: TextIO | None = None)
     """Emit the human-readable error with guidance fields (F3)."""
     dest = file or sys.stderr
     code = getattr(e, "code", None)
-    header = f"Error [{code}]: {e}" if code else f"Error: {e}"
+    policy = policy_error_diagnostic(e)
+    message = policy[0] if policy else str(e)
+    header = f"Error [{code}]: {message}" if code else f"Error: {message}"
     dest.write(header + "\n")
 
-    details = getattr(e, "details", None)
+    details = None if policy else getattr(e, "details", None)
     if details and isinstance(details, dict):
         dest.write("\n  Details:\n")
         for k, v in details.items():
             dest.write(f"    {k}: {v}\n")
 
-    suggestion = getattr(e, "suggestion", None)
+    suggestion = None if policy else getattr(e, "suggestion", None)
     if suggestion:
         dest.write(f"\n  Suggestion: {suggestion}\n")
 
-    retryable = getattr(e, "retryable", None)
+    retryable = policy[1] if policy else getattr(e, "retryable", None)
     if retryable is not None:
         label = "Yes" if retryable else "No (same input will fail again)"
         dest.write(f"  Retryable: {label}\n")

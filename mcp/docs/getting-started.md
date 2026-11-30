@@ -62,23 +62,15 @@ If you have an `extensions/` directory containing your apcore modules, you can l
 
 === "Rust"
 
-    !!! warning "`--extensions-dir` does not discover modules in the Rust CLI"
-        The Rust binary accepts the flag and starts, but builds an **empty registry** with a warning
-        — apcore's public Rust API has no runtime directory discovery. You get a working server with
-        zero user tools (only the `__apcore_*` meta-tools). There is no zero-code path in Rust yet:
-        build a `Registry` → `Executor` in code and use the programmatic API in §3 below. Tracked in
-        the CHANGELOG under *Known limitations (Rust)*.
+    The standalone Rust binary serves OpenAPI backends and rejects `--extensions-dir`.
+    For native Rust modules, use the compiled host in [Programmatic Usage](#3-programmatic-usage).
 
     ```bash
-    # stdio (default) — starts, but serves no user modules today
-    apcore-mcp --extensions-dir ./extensions
+    # stdio (default)
+    apcore-mcp --from-openapi ./openapi.yaml
 
     # HTTP with Tool Explorer UI
-    apcore-mcp --extensions-dir ./extensions 
-               --transport streamable-http 
-               --port 8000 
-               --explorer 
-               --allow-execute
+    apcore-mcp --from-openapi ./openapi.yaml --transport streamable-http --port 8000 --explorer --allow-execute
     ```
 
 Once running in HTTP mode with `--explorer`, visit `http://127.0.0.1:8000/explorer/` to browse and test your tools.
@@ -111,6 +103,19 @@ Integrate **apcore-mcp** directly into your application. The `APCoreMCP` class i
     from apcore_toolkit import to_markdown
     mcp = APCoreMCP("./extensions", output_formatter=to_markdown)
     ```
+
+    With the Core `macros` feature, register a compiled pack in your `APCore`
+    instance and pass its executor to MCP:
+
+    ```rust
+    // NOTES is a ModulePack built from compiled #[apcore::module] declarations.
+    NOTES.register(&core)?;
+    let mcp = APCoreMCP::builder().backend(core.executor_arc()).build()?;
+    mcp.serve()?;
+    ```
+
+    See the [Core Golden Path](https://github.com/aiperceivable/apcore/blob/main/examples/rust/golden-path/verify.rs)
+    for the pack declaration and execution with approval and policy enabled.
 
     You can also pass an existing Registry or Executor:
 
@@ -190,7 +195,6 @@ Integrate **apcore-mcp** directly into your application. The `APCoreMCP` class i
     use apcore::{config::Config, executor::Executor, registry::registry::Registry};
     use apcore_mcp::APCoreMCP;
 
-    // BackendSource::Executor is the functional backend (as of v0.15.0).
     // Construct Registry → Executor first, then hand the Arc<Executor> to APCoreMCP.
     let registry = Registry::new();
     // ... register modules ...
@@ -264,15 +268,11 @@ Add this to `~/Library/Application Support/Claude/claude_desktop_config.json` (m
       "mcpServers": {
         "apcore": {
           "command": "apcore-mcp",
-          "args": ["--extensions-dir", "/absolute/path/to/your/extensions"]
+          "args": ["--from-openapi", "/absolute/path/to/openapi.yaml"]
         }
       }
     }
     ```
-
-    *This config launches the Rust binary successfully but exposes no user modules — see the
-    `--extensions-dir` warning in §2. Point your client at the Python or TypeScript binary, or wrap
-    the Rust programmatic API in your own binary.*
 
 ### Cursor / Claude Code / Windsurf
 

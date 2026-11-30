@@ -14,12 +14,16 @@ from apcore_mcp import APCoreMCP, MCPArtifactStore
 from tests.server.test_scoped_approval_wire import _HttpSession
 
 
-@pytest.mark.parametrize("downgrade_artifact", [False, True])
-async def test_tool_link_and_binary_read_require_the_registered_authority(downgrade_artifact: bool):
+@pytest.mark.parametrize("artifact_mode", ["legacy", "reference", "downgrade"])
+async def test_tool_link_and_binary_read_require_the_registered_authority(artifact_mode: str):
     owner = Identity("owner", "agent", issuer="test", scopes=("render",))
     guest = Identity("guest", "agent", issuer="test", scopes=("render",))
     store = MCPArtifactStore(max_bytes=1024)
-    artifact_id = store.put(b"image bytes", name="preview.png", mime_type="image/png", owner=owner)
+    payload = b"image bytes"
+    artifact_id = store.put(payload, name="preview.png", mime_type="image/png", owner=owner)
+    downgrade_artifact = artifact_mode == "downgrade"
+    reference_size = 1 if downgrade_artifact else len(payload)
+    reference = {"id": artifact_id, "media_type": "image/png", "size_bytes": reference_size}
 
     class Authenticator:
         def authenticate(self, headers):
@@ -33,15 +37,15 @@ async def test_tool_link_and_binary_read_require_the_registered_authority(downgr
             "properties": {"artifact": {"type": "string", "x-mcp-artifact": True}},
             "required": ["artifact"],
         }
-        if downgrade_artifact:
+        if artifact_mode != "legacy":
             output_schema["properties"]["artifact"] = {
-                "x-artifact-ref": True, "x-max-bytes": 1, "x-mcp-artifact": True,
+                "x-artifact-ref": True,
+                "x-max-bytes": reference_size,
+                "x-mcp-artifact": True,
             }
 
         async def execute(self, _inputs, _context):
-            if downgrade_artifact:
-                return {"artifact": {"id": artifact_id, "media_type": "image/png", "size_bytes": 1}}
-            return {"artifact": artifact_id}
+            return {"artifact": artifact_id if artifact_mode == "legacy" else reference}
 
     class DowngradeArtifact(Middleware):
         def after(self, _module_id, _inputs, output, _context):
@@ -67,8 +71,9 @@ async def test_tool_link_and_binary_read_require_the_registered_authority(downgr
         call = {"name": "media.preview", "arguments": {}}
         result = await owner_session.request("tools/call", call)
         assert not result["isError"]
-        assert result["structuredContent"] == {"artifact": artifact_id}
-        assert json.loads(result["content"][0]["text"]) == {"artifact": artifact_id}
+        expected = {"artifact": reference if artifact_mode == "reference" else artifact_id}
+        assert result["structuredContent"] == expected
+        assert json.loads(result["content"][0]["text"]) == expected
         if downgrade_artifact:
             assert [item["type"] for item in result["content"]] == ["text"]
             return
@@ -81,7 +86,7 @@ async def test_tool_link_and_binary_read_require_the_registered_authority(downgr
         read = {"uri": link["uri"]}
         binary = (await owner_session.request("resources/read", read))["contents"][0]
         assert binary["mimeType"] == "image/png"
-        assert base64.b64decode(binary["blob"]) == b"image bytes"
+        assert base64.b64decode(binary["blob"]) == payload
 
         guest_result = await guest_session.request("tools/call", call)
         assert [item["type"] for item in guest_result["content"]] == ["text"]

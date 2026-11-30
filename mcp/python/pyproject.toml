@@ -70,7 +70,7 @@ apcore-mcp = "apcore_mcp.__main__:main"
 [project.urls]
 Homepage = "https://aiperceivable.com"
 Repository = "https://github.com/aiperceivable/apcore-surfaces/tree/main/mcp/python"
-Documentation = "https://github.com/aiperceivable/apcore-mcp-python#readme"
+Documentation = "https://aiperceivable.github.io/apcore-surfaces/mcp/"
 Issues = "https://github.com/aiperceivable/apcore-surfaces/issues"
 
 [tool.hatch.build.targets.wheel]

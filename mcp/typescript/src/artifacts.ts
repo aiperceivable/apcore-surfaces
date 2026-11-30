@@ -1,9 +1,23 @@
 import { randomUUID } from "node:crypto";
-import type { Identity } from "apcore-js";
+import type { ResourceLink } from "@modelcontextprotocol/sdk/types.js";
+import * as apcore from "apcore-js";
+import { jsonSchemaToTypeBox, SchemaValidator, type ArtifactRef, type Identity } from "apcore-js";
 
 export const ARTIFACT_URI_PREFIX = "apcore-artifact://";
 const artifactIdPattern = /^[a-f0-9]{32}$/;
 const mediaTypePattern = /^[a-zA-Z0-9!#$&^_.+-]+\/[a-zA-Z0-9!#$&^_.+-]+(?![\s\S])/;
+const ARTIFACT_ASSERTIONS = ["x-artifact-ref", "x-media-types", "x-max-bytes"];
+const SCHEMA_APPLICATORS = [
+  "$ref", "$dynamicRef", "$recursiveRef", "allOf", "anyOf", "oneOf", "if", "then", "else",
+  "dependentSchemas", "dependencies", "patternProperties",
+];
+const schemaValidator = new SchemaValidator(false);
+
+/** @internal A declaration captured from Core before the selected invocation runs. */
+export interface ArtifactOutputDeclaration {
+  readonly schema: Record<string, unknown>;
+  isCurrent(): boolean;
+}
 
 type ArtifactMetadata = { readonly name: string; readonly mimeType: string; readonly size: number };
 type StoredArtifact = ArtifactMetadata & {
@@ -94,5 +108,66 @@ export class MCPArtifactStore {
       return null;
     }
     return artifact.authority === authority(identity) ? artifact : null;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function unambiguous(schema: Record<string, unknown>): boolean {
+  return !schema["x-sensitive"] && !SCHEMA_APPLICATORS.some((key) => Object.hasOwn(schema, key));
+}
+
+/** @internal Resolve link metadata under the requesting identity without reading artifact bytes. */
+export function projectArtifactLinks(
+  store: MCPArtifactStore,
+  output: Record<string, unknown>,
+  schema: Record<string, unknown>,
+  identity: Identity,
+  declaration?: ArtifactOutputDeclaration,
+): ResourceLink[] {
+  try {
+    if (declaration !== undefined && !declaration.isCurrent()) return [];
+    const root = declaration?.schema ?? schema;
+    if (root.type !== "object" || !unambiguous(root) || !isRecord(root.properties)) return [];
+    // A null reference denotes a separately declared legacy opaque ID.
+    const candidates = new Map<string, (ArtifactRef | null)[]>();
+    for (const [name, field] of Object.entries(root.properties)) {
+      if (!isRecord(field) || field["x-mcp-artifact"] !== true || !unambiguous(field) || !Object.hasOwn(output, name)) continue;
+      const value = output[name];
+      let reference: ArtifactRef | null = null;
+      if (ARTIFACT_ASSERTIONS.some((key) => Object.hasOwn(field, key))) {
+        if (declaration === undefined || typeof apcore.parseArtifactRef !== "function" ||
+            (field.type !== undefined && field.type !== "object") || !isRecord(value) ||
+            !Object.keys(field).every((key) => key === "type" || key === "title" || key === "description" || key.startsWith("x-"))) {
+          continue;
+        }
+        const validationSchema = jsonSchemaToTypeBox({ type: "object", properties: { artifact: field }, required: ["artifact"] });
+        if (!schemaValidator.validate({ artifact: value }, validationSchema).valid) continue;
+        reference = apcore.parseArtifactRef(value);
+      } else if (field.type !== "string") {
+        continue;
+      }
+      const id = reference?.id ?? value;
+      if (typeof id !== "string" || !artifactIdPattern.test(id)) continue;
+      const declarations = candidates.get(id);
+      if (declarations) declarations.push(reference);
+      else candidates.set(id, [reference]);
+    }
+
+    const links: ResourceLink[] = [];
+    for (const [id, declarations] of candidates) {
+      const uri = ARTIFACT_URI_PREFIX + id;
+      const artifact = store.describe(uri, identity);
+      if (artifact !== null && declarations.some((reference) => reference === null ||
+          (artifact.mimeType === reference.media_type && artifact.size === reference.size_bytes))) {
+        links.push({ type: "resource_link", uri, ...artifact });
+      }
+    }
+    return declaration !== undefined && !declaration.isCurrent() ? [] : links;
+  } catch {
+    // The optional projection cannot change a completed tool result.
+    return [];
   }
 }

@@ -44,7 +44,7 @@ dev = [
 [project.urls]
 Homepage = "https://aiperceivable.com"
 Repository = "https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/python"
-Documentation = "https://github.com/aiperceivable/apcore-toolkit-python#readme"
+Documentation = "https://aiperceivable.github.io/apcore-surfaces/toolkit/"
 Issues = "https://github.com/aiperceivable/apcore-surfaces/issues"
 
 [tool.hatch.build.targets.wheel]

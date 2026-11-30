@@ -56,7 +56,7 @@ apcore-cli = "apcore_cli.__main__:main"
 [project.urls]
 Homepage = "https://aiperceivable.com"
 Repository = "https://github.com/aiperceivable/apcore-surfaces/tree/main/cli/python"
-Documentation = "https://github.com/aiperceivable/apcore-cli-python#readme"
+Documentation = "https://aiperceivable.github.io/apcore-surfaces/cli/"
 Issues = "https://github.com/aiperceivable/apcore-surfaces/issues"
 
 [tool.hatch.build.targets.wheel]

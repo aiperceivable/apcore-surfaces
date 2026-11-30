@@ -27,7 +27,7 @@ import type {
   ReadResourceResult,
 } from "@modelcontextprotocol/sdk/types.js";
 
-import { ARTIFACT_URI_PREFIX, type MCPArtifactStore } from "../artifacts.js";
+import { ARTIFACT_URI_PREFIX, projectArtifactLinks, type ArtifactOutputDeclaration, type MCPArtifactStore } from "../artifacts.js";
 import { getCurrentIdentity } from "../auth/storage.js";
 import { AnnotationMapper } from "../adapters/annotations.js";
 import type { Registry, ModuleDescriptor, JsonSchema } from "../types.js";
@@ -726,6 +726,7 @@ export class MCPServerFactory {
       const toolArgs = (args ?? {}) as Record<string, unknown>;
 
       let responseTool = tool;
+      let artifactDeclaration: ArtifactOutputDeclaration | undefined;
       const elicitation = server.getClientCapabilities?.()?.elicitation;
       const canElicit = elicitation !== undefined && (elicitation.form !== undefined || elicitation.url === undefined);
       // Build HandleCallExtra from MCP SDK extra
@@ -733,6 +734,7 @@ export class MCPServerFactory {
         onOutputDescriptor(descriptor) {
           responseTool = { ...tool, outputSchema: outputSchemaForTool(descriptor) };
         },
+        onArtifactDeclaration: this._artifactStore ? (declaration) => { artifactDeclaration = declaration; } : undefined,
         signal: extra?.signal,
         sendNotification: extra?.sendNotification
           ? (notification: Record<string, unknown>) =>
@@ -842,30 +844,12 @@ export class MCPServerFactory {
 
       if (!supportsStructuredOutput(server, extra)) return result;
       const projected = addStructuredOutput(result, responseTool);
-      this.attachArtifactLinks(projected, responseTool);
+      if (this._artifactStore && identity && !projected.isError && projected.structuredContent && responseTool.outputSchema) {
+        projected.content.push(...projectArtifactLinks(
+          this._artifactStore, projected.structuredContent, responseTool.outputSchema, identity, artifactDeclaration,
+        ));
+      }
       return projected;
     });
-  }
-
-  private attachArtifactLinks(result: CallToolResult, tool: Tool): void {
-    const store = this._artifactStore;
-    const properties = tool.outputSchema?.properties;
-    if (!store || result.isError || !result.structuredContent || !properties) return;
-
-    const identity = getCurrentIdentity();
-    const emitted = new Set<string>();
-    for (const [name, schema] of Object.entries(properties)) {
-      if (typeof schema !== "object" || schema === null) continue;
-      const definition = schema as Record<string, unknown>;
-      if (definition["x-mcp-artifact"] !== true || definition["x-sensitive"] === true) continue;
-      const key = result.structuredContent[name];
-      if (typeof key !== "string" || key.length !== 32 || emitted.has(key)) continue;
-      const uri = ARTIFACT_URI_PREFIX + key;
-      const artifact = store.describe(uri, identity);
-      if (artifact !== null) {
-        emitted.add(key);
-        result.content.push({ type: "resource_link", uri, ...artifact });
-      }
-    }
   }
 }

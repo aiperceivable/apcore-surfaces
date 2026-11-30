@@ -1799,6 +1799,9 @@ setDocsUrl('https://docs.apcore.dev/cli');
 **Class:** `ConfigResolver`
 
 **Purpose:** Resolve configuration values using the 4-tier precedence hierarchy.
+The resolver accepts `logging.level` as a compatibility alias for
+`apcore-cli.logging_level`. Standalone logging uses `--log-level`,
+`APCORE_CLI_LOGGING_LEVEL`, and `APCORE_LOGGING_LEVEL` in that order.
 
 ```python
 class ConfigResolver:
@@ -1889,6 +1892,8 @@ All exit codes aligned with apcore PROTOCOL_SPEC section 8.
 | `CONFIG_INVALID` | 47 | Config decryption failed | No | `"Error: Failed to decrypt configuration value '{key}'. Re-configure with 'apcore-cli config set {key}'."` | FR-SEC-002 AF-2 |
 | `MODULE_EXECUTE_ERROR` | 1 | Module returned error | Depends | `"Error: Module '{id}' execution failed: {detail}."` | FR-DISP-002 AF-4 |
 | `MODULE_TIMEOUT` | 1 | Module execution timeout | Yes | `"Error: Module '{id}' timed out after {timeout}s."` | — |
+| `POLICY_EVALUATION_ERROR` | 75 | Policy evaluation failed | Yes | `"Policy evaluation failed"` | apcore protocol §7.5 |
+| `POLICY_DENIED` | 77 | Validated invocation denied by policy | No | `"Policy denied the validated invocation"` | apcore protocol §7.5 |
 | `ACL_DENIED` | 77 | Permission denied by ACL | No | `"Error: Permission denied for module '{id}'."` | FR-DISP-002 AF-8, FR-SEC-001 AF-1/2 |
 | `EXECUTION_CANCELLED` | 130 | Ctrl+C / SIGINT | Yes | `"Execution cancelled."` | FR-DISP-002 AF-6 |
 

@@ -324,7 +324,9 @@ export class ApCoreAgentExecutor implements AgentExecutor {
         this.publishOutcome(task, eventBus, "working", "rejected", failureText(e, this.errorMapper));
         return;
       }
-      console.error(`Execution failed for task ${taskId} skill ${skillId}:`, e);
+      if (code !== "POLICY_EVALUATION_ERROR") {
+        console.error(`Execution failed for task ${taskId} skill ${skillId}:`, e);
+      }
       this.publishOutcome(task, eventBus, "working", "failed", failureText(e, this.errorMapper));
     }
   }

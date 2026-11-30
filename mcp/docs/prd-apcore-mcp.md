@@ -513,7 +513,7 @@ tools = to_openai_tools(registry, strict=True)
 
 **Acceptance Criteria:**
 1. `to_openai_tools(registry, strict=True)` adds `"strict": true` to each function definition.
-2. `to_openai_tools(registry, strict=False)` (default) does not add the strict field.
+2. `to_openai_tools(registry, strict=False)` does not add the strict field.
 3. When strict mode is enabled, schemas are validated to be strict-mode-compatible (e.g., all properties required, no `additionalProperties`). Incompatible schemas produce a warning.
 
 **Priority:** P1

@@ -631,7 +631,7 @@ Reuses the same approach as apcore-mcp's `SchemaConverter`: deep-copy schemas, i
 
 #### 4.3.4 `ErrorMapper`
 
-**Implements**: FR-ERR-001 through FR-ERR-008
+**Implements**: FR-ERR-001 through FR-ERR-013
 
 **File**: `adapters/errors.py`
 
@@ -647,6 +647,8 @@ Reuses the same approach as apcore-mcp's `SchemaConverter`: deep-copy schemas, i
             "ACL_DENIED":                 (-32040, "Access denied",                True),
             "APPROVAL_DENIED":            (-32041, "Approval denied",              True),
             "APPROVAL_TIMEOUT":           (-32042, "Approval timed out",           True),
+            "POLICY_DENIED":               (-32040, "Access denied",                False),
+            "POLICY_EVALUATION_ERROR":     (-32603, "Policy evaluation failed",     False),
             "MODULE_TIMEOUT":             (-32603, "Execution timeout",            False),
             "EXECUTION_CANCELLED":        (-32603, "Execution cancelled",          False),
             "CALL_DEPTH_EXCEEDED":        (-32603, "Safety limit exceeded",        True),
@@ -679,7 +681,8 @@ Reuses the same approach as apcore-mcp's `SchemaConverter`: deep-copy schemas, i
     // Same error-code mapping; messages are sanitized (strips paths/tracebacks, caps 500 chars).
     // MODULE_NOT_FOUND->-32601; SCHEMA_VALIDATION_ERROR->-32602; MODULE_TIMEOUT->-32603
     // ("Execution timeout"); EXECUTION_CANCELLED->-32603; ACL_DENIED->-32040;
-    // APPROVAL_DENIED->-32041; APPROVAL_TIMEOUT->-32042; others->-32603.
+    // APPROVAL_DENIED->-32041; APPROVAL_TIMEOUT->-32042;
+    // POLICY_DENIED->-32040; POLICY_EVALUATION_ERROR->-32603.
     class ErrorMapper {
       format(error, context?): Record<string, unknown>
       toJsonRpcError(error): { code: number; message: string }
@@ -2869,6 +2872,12 @@ mapping behavior.
 
 See Section 4.3.4 for the complete error mapping from apcore exceptions to JSON-RPC error codes.
 
+`POLICY_DENIED` maps to `-32040` with `"Access denied"` and terminal task state
+`rejected`. `POLICY_EVALUATION_ERROR` maps to `-32603` with `"Policy evaluation
+failed"` and terminal task state `failed`. These outcomes carry fixed messages
+and suppress error details in responses and adapter logs regardless of
+`disclose_refusal_reason` (FR-ERR-013).
+
 ### 9.2 JSON-RPC Protocol Errors
 
 | Condition | Code | Message |
@@ -3747,7 +3756,7 @@ All client-provided strings in log messages are truncated to 1,000 characters an
 | `adapters/agent_card.py` (AgentCardBuilder) | FR-AGC-001, FR-AGC-002, FR-AGC-003, FR-AGC-004, FR-AGC-005 |
 | `adapters/skill_mapper.py` (SkillMapper) | FR-SKL-001, FR-SKL-002, FR-SKL-003, FR-SKL-004 |
 | `adapters/schema.py` (SchemaConverter) | FR-MSG-003, FR-MSG-004 |
-| `adapters/errors.py` (ErrorMapper) | FR-ERR-001, FR-ERR-002, FR-ERR-003, FR-ERR-004, FR-ERR-005, FR-ERR-006, FR-ERR-007, FR-ERR-008 |
+| `adapters/errors.py` (ErrorMapper) | FR-ERR-001 through FR-ERR-013 |
 | `adapters/parts.py` (PartConverter) | FR-MSG-003, FR-MSG-004 |
 | `server/factory.py` (A2AServerFactory) | FR-SRV-001, FR-SRV-002, FR-AGC-001 |
 | `server/router.py` (ExecutionRouter) | FR-EXE-001, FR-EXE-002, FR-EXE-003, FR-MSG-001, FR-MSG-002 |

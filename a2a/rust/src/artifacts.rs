@@ -1,10 +1,11 @@
 //! Opt-in hosted download links for finalized A2A results.
 
-use std::collections::HashSet;
+use std::collections::{hash_map::Entry, HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use apcore::Identity;
+use apcore::{ArtifactRef, Identity, SchemaValidator};
+use apcore_toolkit::schema_utils::artifact_fields;
 use async_trait::async_trait;
 use regex::Regex;
 use reqwest::Url;
@@ -13,21 +14,6 @@ use serde_json::{Map, Value};
 use crate::types::Part;
 
 const DEFAULT_MAX_BYTES: u64 = 8_388_608;
-const SCHEMA_APPLICATORS: [&str; 12] = [
-    "$ref",
-    "$dynamicRef",
-    "$recursiveRef",
-    "allOf",
-    "anyOf",
-    "oneOf",
-    "if",
-    "then",
-    "else",
-    "dependentSchemas",
-    "dependencies",
-    "patternProperties",
-];
-
 static HOST: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
         r"\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\z",
@@ -172,58 +158,75 @@ impl ArtifactLinkPolicy {
     pub(crate) async fn resolve_parts(
         &self,
         output: &Map<String, Value>,
-        fields: &[String],
+        fields: &[(String, Option<Value>)],
         identity: &Identity,
     ) -> Vec<Part> {
-        let mut seen = HashSet::new();
-        let mut artifacts = Vec::new();
-        for field in fields {
-            let Some(artifact_id) = output.get(field).and_then(Value::as_str) else {
+        let mut resolved = HashMap::new();
+        let mut parts = Vec::new();
+        let validator = SchemaValidator::new();
+        for (field, schema) in fields {
+            let Some(value) = output.get(field) else {
                 continue;
             };
-            if OPAQUE_ID.is_match(artifact_id) && seen.insert(artifact_id) {
-                // Keep signed URLs and resolver errors out of task diagnostics.
-                if let Ok(Some(artifact)) = self.resolver.resolve(artifact_id, identity).await {
-                    artifacts.push(artifact);
+            let reference = match schema {
+                Some(schema) if validator.validate(value, schema).valid => {
+                    let Ok(reference) = serde_json::from_value::<ArtifactRef>(value.clone()) else {
+                        continue;
+                    };
+                    Some(reference)
                 }
+                Some(_) => continue,
+                None => None,
+            };
+            let Some(artifact_id) = reference
+                .as_ref()
+                .map(|r| r.id.as_str())
+                .or_else(|| value.as_str())
+            else {
+                continue;
+            };
+            if !OPAQUE_ID.is_match(artifact_id) {
+                continue;
+            }
+            let candidate = match resolved.entry(artifact_id.to_owned()) {
+                Entry::Occupied(entry) => entry.into_mut(),
+                Entry::Vacant(entry) => {
+                    // Keep signed URLs and resolver errors out of task diagnostics.
+                    let artifact = self
+                        .resolver
+                        .resolve(artifact_id, identity)
+                        .await
+                        .ok()
+                        .flatten()
+                        .filter(|artifact| self.is_allowed(artifact));
+                    entry.insert(artifact)
+                }
+            };
+            let Some(artifact) = candidate.as_ref() else {
+                continue;
+            };
+            if reference.as_ref().is_some_and(|reference| {
+                artifact.size_bytes != reference.size_bytes
+                    || artifact.media_type != reference.media_type
+            }) {
+                continue;
+            }
+            if let Some(artifact) = candidate.take() {
+                parts.push(Part::HostedFileUrl {
+                    url: artifact.url,
+                    filename: artifact.filename,
+                    media_type: artifact.media_type,
+                });
             }
         }
-        artifacts
-            .into_iter()
-            .filter(|artifact| self.is_allowed(artifact))
-            .map(|artifact| Part::HostedFileUrl {
-                url: artifact.url,
-                filename: artifact.filename,
-                media_type: artifact.media_type,
-            })
-            .collect()
+        parts
     }
 }
 
-fn direct_schema(schema: &Value, schema_type: &str) -> bool {
-    let Some(fields) = schema.as_object() else {
-        return false;
-    };
-    fields.get("type").and_then(Value::as_str) == Some(schema_type)
-        && matches!(fields.get("x-sensitive"), None | Some(Value::Bool(false)))
-        && SCHEMA_APPLICATORS
-            .iter()
-            .all(|key| !fields.contains_key(*key))
-}
-
-pub(crate) fn link_fields(schema: &Value) -> Vec<String> {
-    if !direct_schema(schema, "object") {
-        return Vec::new();
-    }
-    schema["properties"]
-        .as_object()
+pub(crate) fn link_fields(schema: &Value) -> Vec<(String, Option<Value>)> {
+    artifact_fields(schema, "x-a2a-artifact")
         .into_iter()
-        .flatten()
-        .filter(|(_, declaration)| {
-            direct_schema(declaration, "string")
-                && declaration["x-a2a-artifact"] == Value::Bool(true)
-        })
-        .map(|(name, _)| name.clone())
+        .map(|(name, reference)| (name.to_owned(), reference.cloned()))
         .collect()
 }
 
@@ -311,8 +314,84 @@ mod tests {
                 "nested": {"type": "object", "properties": {"id": {"type": "string", "x-a2a-artifact": true}}}
             }
         });
-        assert_eq!(link_fields(&schema), ["eligible"]);
+        assert_eq!(link_fields(&schema), [("eligible".into(), None)]);
         schema["allOf"] = json!([]);
         assert!(link_fields(&schema).is_empty());
+    }
+
+    #[tokio::test]
+    async fn core_artifact_references_match_the_authorized_metadata() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        #[derive(Default)]
+        struct Hosted(AtomicUsize);
+
+        #[async_trait]
+        impl ArtifactResolver for Hosted {
+            async fn resolve(
+                &self,
+                id: &str,
+                identity: &Identity,
+            ) -> Result<Option<HostedArtifact>, Box<dyn std::error::Error + Send + Sync>>
+            {
+                assert_eq!(id, "report-id");
+                self.0.fetch_add(1, Ordering::Relaxed);
+                Ok((identity.id() == "owner").then(|| HostedArtifact {
+                    url: "https://downloads.example/report".into(),
+                    filename: "report.txt".into(),
+                    media_type: "text/plain".into(),
+                    size_bytes: 3,
+                    expires_at: f64::from(u32::MAX),
+                }))
+            }
+        }
+
+        let hosted = Arc::new(Hosted::default());
+        let policy = ArtifactLinkPolicy::new(hosted.clone(), ["downloads.example"]).unwrap();
+        let schema = json!({"type": "object", "properties": {
+            "artifact": {"x-a2a-artifact": true, "x-artifact-ref": true, "x-max-bytes": 3},
+            "ambiguous": {"type":"string", "x-a2a-artifact": true, "x-artifact-ref": true}
+        }});
+        let fields = link_fields(&schema);
+        let owner = Identity::new("owner".into(), "user".into(), vec![], Default::default());
+        for (value, count) in [
+            (
+                json!({"id":"report-id","media_type":"text/plain","size_bytes":3}),
+                1,
+            ),
+            (
+                json!({"id":"report-id","media_type":"text/csv","size_bytes":3}),
+                0,
+            ),
+            (
+                json!({"id":"report-id","media_type":"text/plain","size_bytes":4}),
+                0,
+            ),
+            (json!("report-id"), 0),
+        ] {
+            let output = json!({"artifact": value, "ambiguous": "report-id"});
+            assert_eq!(
+                policy
+                    .resolve_parts(output.as_object().unwrap(), &fields, &owner)
+                    .await
+                    .len(),
+                count,
+            );
+        }
+        let mut duplicate_fields = fields;
+        duplicate_fields.push(("another".into(), duplicate_fields[0].1.clone()));
+        let output = json!({
+            "artifact": {"id":"report-id","media_type":"text/csv","size_bytes":3},
+            "another": {"id":"report-id","media_type":"text/plain","size_bytes":3}
+        });
+        let lookups = hosted.0.load(Ordering::Relaxed);
+        assert_eq!(
+            policy
+                .resolve_parts(output.as_object().unwrap(), &duplicate_fields, &owner)
+                .await
+                .len(),
+            1,
+        );
+        assert_eq!(hosted.0.load(Ordering::Relaxed), lookups + 1);
     }
 }

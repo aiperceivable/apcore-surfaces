@@ -882,7 +882,8 @@ pub(crate) fn bypasses_executor_acl(has_script_executable: bool, use_sandbox: bo
 /// * `APPROVAL_DENIED` / `APPROVAL_TIMEOUT` / `APPROVAL_PENDING`  → 46
 /// * `CONFIG_NOT_FOUND` / `CONFIG_INVALID` / `ACL_RULE_ERROR`      → 47
 /// * `SCHEMA_CIRCULAR_REF`                                         → 48
-/// * `ACL_DENIED`                                                  → 77
+/// * `POLICY_EVALUATION_ERROR`                                     → 75
+/// * `ACL_DENIED` / `POLICY_DENIED`                                → 77
 /// * everything else (including `MODULE_EXECUTE_ERROR` / `MODULE_TIMEOUT`) → 1
 pub(crate) fn map_apcore_error_to_exit_code(error_code: &str) -> i32 {
     use crate::{
@@ -890,7 +891,7 @@ pub(crate) fn map_apcore_error_to_exit_code(error_code: &str) -> i32 {
         EXIT_CONFIG_MOUNT_ERROR, EXIT_CONFIG_NAMESPACE_RESERVED, EXIT_CONFIG_NOT_FOUND,
         EXIT_DEPENDENCY_NOT_FOUND, EXIT_DEPENDENCY_VERSION_MISMATCH,
         EXIT_ERROR_FORMATTER_DUPLICATE, EXIT_MODULE_EXECUTE_ERROR, EXIT_MODULE_NOT_FOUND,
-        EXIT_SCHEMA_CIRCULAR_REF, EXIT_SCHEMA_VALIDATION_ERROR,
+        EXIT_POLICY_EVALUATION_ERROR, EXIT_SCHEMA_CIRCULAR_REF, EXIT_SCHEMA_VALIDATION_ERROR,
     };
     match error_code {
         "MODULE_NOT_FOUND" | "MODULE_LOAD_ERROR" | "MODULE_DISABLED" => EXIT_MODULE_NOT_FOUND,
@@ -908,7 +909,8 @@ pub(crate) fn map_apcore_error_to_exit_code(error_code: &str) -> i32 {
         // this key together.
         "ACL_RULE_ERROR" => EXIT_ACL_RULE_ERROR,
         "SCHEMA_CIRCULAR_REF" => EXIT_SCHEMA_CIRCULAR_REF,
-        "ACL_DENIED" => EXIT_ACL_DENIED,
+        "ACL_DENIED" | "POLICY_DENIED" => EXIT_ACL_DENIED,
+        "POLICY_EVALUATION_ERROR" => EXIT_POLICY_EVALUATION_ERROR,
         // Config Bus errors (apcore >= 0.15.0)
         "CONFIG_NAMESPACE_RESERVED"
         | "CONFIG_NAMESPACE_DUPLICATE"
@@ -927,12 +929,28 @@ pub(crate) fn map_apcore_error_to_exit_code(error_code: &str) -> i32 {
 /// representation via serde JSON serialisation and delegates to
 /// `map_apcore_error_to_exit_code`.
 pub(crate) fn map_module_error_to_exit_code(err: &apcore::errors::ModuleError) -> i32 {
-    // Serialise the ErrorCode enum to its SCREAMING_SNAKE_CASE string.
-    let code_str = serde_json::to_value(err.code)
-        .ok()
-        .and_then(|v| v.as_str().map(|s| s.to_string()))
-        .unwrap_or_default();
-    map_apcore_error_to_exit_code(&code_str)
+    map_apcore_error_to_exit_code(&module_error_wire_code(err))
+}
+
+pub(crate) fn module_error_wire_code(error: &apcore::ModuleError) -> String {
+    match serde_json::to_value(error.code) {
+        Ok(Value::String(code)) => code,
+        _ => String::new(),
+    }
+}
+
+pub(crate) fn policy_error_diagnostic(code: &str) -> Option<(&'static str, bool)> {
+    match code {
+        "POLICY_DENIED" => Some(("Policy denied the validated invocation", false)),
+        "POLICY_EVALUATION_ERROR" => Some(("Policy evaluation failed", true)),
+        _ => None,
+    }
+}
+
+fn public_policy_error(data: Option<&Value>) -> Option<Value> {
+    let code = data?.get("code")?.as_str()?;
+    let (message, retryable) = policy_error_diagnostic(code)?;
+    Some(serde_json::json!({"code": code, "message": message, "retryable": retryable}))
 }
 
 // ---------------------------------------------------------------------------
@@ -1038,7 +1056,8 @@ fn emit_error_json_to(
         "exit_code": exit_code,
     });
     // Overlay fields from the structured error if available.
-    if let Some(data) = error_data {
+    let policy_error = public_policy_error(error_data);
+    if let Some(data) = policy_error.as_ref().or(error_data) {
         if let Some(obj) = data.as_object() {
             for key in &[
                 "code",
@@ -1087,6 +1106,12 @@ fn emit_error_tty_to(
     error_data: Option<&serde_json::Value>,
     stream: &ErrorStream,
 ) {
+    let policy_error = public_policy_error(error_data);
+    let error_data = policy_error.as_ref().or(error_data);
+    let message = policy_error
+        .as_ref()
+        .and_then(|data| data["message"].as_str())
+        .unwrap_or(message);
     let mut out = String::new();
     // Header with error code.
     if let Some(code) = error_data
@@ -2286,6 +2311,58 @@ mod tests {
     use super::*;
 
     #[test]
+    fn policy_diagnostics_mask_protected_message_and_guidance() {
+        for (code, exit_code, message, retryable) in [
+            (
+                "POLICY_DENIED",
+                77,
+                "Policy denied the validated invocation",
+                false,
+            ),
+            (
+                "POLICY_EVALUATION_ERROR",
+                75,
+                "Policy evaluation failed",
+                true,
+            ),
+        ] {
+            let data = serde_json::json!({
+                "code": code, "message": "private-policy", "details": {"rule": "private-policy"},
+                "suggestion": "private-policy", "ai_guidance": "private-policy"
+            });
+            let output = Arc::new(std::sync::Mutex::new(String::new()));
+            let captured = Arc::clone(&output);
+            let sink = ErrorStream::Custom(Arc::new(move |line| {
+                captured.lock().unwrap().push_str(line)
+            }));
+            emit_error_json_to(
+                "test.policy",
+                "private-policy",
+                exit_code,
+                Some(&data),
+                &sink,
+            );
+            assert_eq!(
+                serde_json::from_str::<Value>(&output.lock().unwrap()).unwrap(),
+                serde_json::json!({
+                    "error": true, "code": code, "message": message, "exit_code": exit_code, "retryable": retryable,
+                })
+            );
+            output.lock().unwrap().clear();
+            emit_error_tty_to(
+                "test.policy",
+                "private-policy",
+                exit_code,
+                Some(&data),
+                &sink,
+            );
+            let output = output.lock().unwrap();
+            assert!(output.contains(message));
+            assert!(!output.contains("private-policy"));
+        }
+    }
+
+    #[test]
     fn test_native_validation_error_json_pointers() {
         const CHILD_MODE: &str = "APCORE_CLI_TEST_NATIVE_ERROR_MODE";
         if let Ok(mode) = std::env::var(CHILD_MODE) {
@@ -2796,6 +2873,12 @@ mod tests {
     #[test]
     fn test_map_error_acl_denied_is_77() {
         assert_eq!(map_apcore_error_to_exit_code("ACL_DENIED"), 77);
+    }
+
+    #[test]
+    fn policy_refusal_is_distinct_from_temporary_evaluation_failure() {
+        assert_eq!(map_apcore_error_to_exit_code("POLICY_DENIED"), 77);
+        assert_eq!(map_apcore_error_to_exit_code("POLICY_EVALUATION_ERROR"), 75);
     }
 
     #[test]

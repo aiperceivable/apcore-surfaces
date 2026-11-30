@@ -59,9 +59,11 @@ for process and platform boundaries.
 apcore-mcp --from-openapi ./openapi.yaml --openapi-base-url https://api.example.com
 ```
 
-For compiled Rust modules, build a host using the APCore registry. The
-`--extensions-dir` directory backend starts with an empty registry and emits a
-diagnostic on stderr. When both flags are present, only OpenAPI supplies modules.
+For compiled Rust modules, register them in the host and pass a `Registry` or
+`Executor` to the MCP builder. The standalone Rust CLI rejects `--extensions-dir`.
+When using the Core `macros` feature, register the `ModulePack` with `pack.register(&core)?`
+and supply `.backend(core.executor_arc())`. See the
+[Core Golden Path](https://github.com/aiperceivable/apcore/blob/main/examples/rust/golden-path/verify.rs).
 
 ### Programmatic approach (Rust API)
 
@@ -216,7 +218,7 @@ apcore-mcp --from-openapi SPEC [OPTIONS]
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--from-openapi` | — | OpenAPI file or URL for a standalone backend |
-| `--extensions-dir` | — | Compatibility directory backend that starts with an empty registry |
+| `--extensions-dir` | — | Unsupported in the standalone Rust CLI |
 | `--transport` | `stdio` | Transport: `stdio`, `streamable-http`, or `sse` |
 | `--host` | `127.0.0.1` | Host for HTTP-based transports |
 | `--port` | `8000` | Port for HTTP-based transports (1-65535) |
