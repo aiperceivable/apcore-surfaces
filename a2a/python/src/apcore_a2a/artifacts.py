@@ -40,7 +40,10 @@ _MEDIA_TYPE = re.compile(r"[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-
 # Pilot support is limited to direct declarations. These schema applicators
 # can place a second annotation on the same instance path.
 _SCHEMA_APPLICATORS = frozenset(
-    {"$ref", "$dynamicRef", "allOf", "anyOf", "oneOf", "if", "then", "else", "dependentSchemas", "patternProperties"}
+    {
+        "$ref", "$dynamicRef", "$recursiveRef", "allOf", "anyOf", "oneOf", "if", "then", "else",
+        "dependentSchemas", "dependencies", "patternProperties",
+    }
 )
 _REFERENCE_ASSERTIONS = frozenset({"x-artifact-ref", "x-media-types", "x-max-bytes"})
 _REFERENCE_FIELDS = frozenset({"type", "title", "description"})
@@ -190,20 +193,18 @@ def _link_fields(schema: Any) -> tuple[tuple[str, dict[str, Any] | None], ...]:
     for name, declaration in properties.items():
         if not isinstance(declaration, dict) or declaration.get("x-a2a-artifact") is not True:
             continue
-        if declaration.get("x-sensitive"):
+        if declaration.get("x-sensitive") or not _SCHEMA_APPLICATORS.isdisjoint(declaration):
             continue
         if not _REFERENCE_ASSERTIONS.isdisjoint(declaration):
             if (
                 ArtifactRef is not None
-                and "$recursiveRef" not in schema
-                and "dependencies" not in schema
                 and declaration.get("type") in (None, "object")
                 and all(
                     key in _REFERENCE_FIELDS or (isinstance(key, str) and key.startswith("x-")) for key in declaration
                 )
             ):
                 fields.append((name, declaration))
-        elif declaration.get("type") == "string" and _SCHEMA_APPLICATORS.isdisjoint(declaration):
+        elif declaration.get("type") == "string":
             fields.append((name, None))
     return tuple(fields)
 

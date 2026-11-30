@@ -177,6 +177,26 @@ class ErrorMapper:
         # declared type once here instead of guarding each call site.
         details: dict[str, Any] | None = raw_details if isinstance(raw_details, dict) else None
 
+        if code == ERROR_CODES["POLICY_DENIED"]:
+            return {
+                "isError": True,
+                "errorType": code,
+                "message": "Access denied",
+                "details": None,
+                "retryable": False,
+                "userFixable": True,
+                "aiGuidance": "Review the request against the host's policy before trying again.",
+            }
+        if code == ERROR_CODES["POLICY_EVALUATION_ERROR"]:
+            return {
+                "isError": True,
+                "errorType": code,
+                "message": "Policy evaluation failed",
+                "details": None,
+                "retryable": True,
+                "userFixable": False,
+            }
+
         # Convert internal errors to generic message
         if code in self._INTERNAL_ERROR_CODES:
             return {

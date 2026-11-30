@@ -41,7 +41,7 @@ dependencies = [
 # a runtime dependency — this is the extra the "install 'apcore-mcp[markdown]'"
 # WARN logs point at.
 markdown = [
-    "apcore-toolkit>=0.14.2",
+    "apcore-toolkit==0.16.0b1",
 ]
 
 # The OpenAPI backend. `[http-proxy]` resolves httpx, which both `load_spec`

@@ -119,6 +119,28 @@ export class ErrorMapper {
       const code = error.code;
       const details = error.details;
 
+      if (code === ErrorCodes.POLICY_DENIED) {
+        return {
+          isError: true,
+          errorType: code,
+          message: "Access denied",
+          details: null,
+          retryable: false,
+          userFixable: true,
+          aiGuidance: "Review the request against the host's policy before trying again.",
+        };
+      }
+      if (code === ErrorCodes.POLICY_EVALUATION_ERROR) {
+        return {
+          isError: true,
+          errorType: code,
+          message: "Policy evaluation failed",
+          details: null,
+          retryable: true,
+          userFixable: false,
+        };
+      }
+
       // Internal error codes -> generic message
       if (INTERNAL_ERROR_CODES.has(code)) {
         return {

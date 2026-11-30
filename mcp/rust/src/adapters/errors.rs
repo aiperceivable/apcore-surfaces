@@ -78,6 +78,30 @@ impl ErrorMapper {
         let code = error.code;
         let error_type = error_code_to_string(&code);
 
+        if matches!(
+            code,
+            ApcoreErrorCode::PolicyDenied | ApcoreErrorCode::PolicyEvaluationError
+        ) {
+            let denied = code == ApcoreErrorCode::PolicyDenied;
+            return McpErrorResponse {
+                is_error: true,
+                error_type,
+                message: if denied {
+                    "Access denied"
+                } else {
+                    "Policy evaluation failed"
+                }
+                .to_string(),
+                details: None,
+                retryable: Some(!denied),
+                ai_guidance: denied.then(|| {
+                    "Review the request against the host's policy before trying again.".to_string()
+                }),
+                user_fixable: Some(denied),
+                suggestion: None,
+            };
+        }
+
         // Internal codes → generic message, no details
         if INTERNAL_ERROR_CODES.contains(&code) {
             return McpErrorResponse {
@@ -436,6 +460,36 @@ pub fn internal_error_response() -> McpErrorResponse {
 mod tests {
     use super::*;
     use std::collections::HashMap;
+
+    #[test]
+    fn policy_errors_use_public_diagnostics() {
+        for (code, message, retryable) in [
+            (ApcoreErrorCode::PolicyDenied, "Access denied", false),
+            (
+                ApcoreErrorCode::PolicyEvaluationError,
+                "Policy evaluation failed",
+                true,
+            ),
+        ] {
+            let error = ModuleError::new(code, "private message")
+                .with_details(HashMap::from([("rule".to_string(), "private rule".into())]))
+                .with_ai_guidance("private guidance")
+                .with_suggestion("private suggestion");
+            let response = ErrorMapper::to_mcp_error(&error);
+
+            assert_eq!(response.error_type, error_code_to_string(&code));
+            assert_eq!(response.message, message);
+            assert_eq!(response.details, None);
+            assert_eq!(response.retryable, Some(retryable));
+            assert_eq!(response.user_fixable, Some(!retryable));
+            assert_eq!(response.suggestion, None);
+            assert_eq!(
+                response.ai_guidance.as_deref(),
+                (!retryable)
+                    .then_some("Review the request against the host's policy before trying again.")
+            );
+        }
+    }
 
     // -- wire envelope shape [A-D-EM-1] ---------------------------------
 

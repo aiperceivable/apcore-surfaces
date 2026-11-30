@@ -1041,24 +1041,23 @@ class MCPServerFactory:
         properties = schema.get("properties")
         if not isinstance(properties, dict):
             return
-        direct_reference_root = (
-            schema.get("type") == "object"
-            and not schema.get("x-sensitive")
-            and _ARTIFACT_ROOT_APPLICATORS.isdisjoint(schema)
-        )
+        if (
+            schema.get("type") != "object"
+            or schema.get("x-sensitive")
+            or not _ARTIFACT_ROOT_APPLICATORS.isdisjoint(schema)
+        ):
+            return
         emitted: set[str] = set()
         for name, definition in properties.items():
             if not isinstance(definition, dict) or definition.get("x-mcp-artifact") is not True:
                 continue
-            if definition.get("x-sensitive") is True:
+            if definition.get("x-sensitive") or not _ARTIFACT_ROOT_APPLICATORS.isdisjoint(definition):
                 continue
             value = result.structuredContent.get(name)
             reference = None
             if not _ARTIFACT_REFERENCE_ASSERTIONS.isdisjoint(definition):
                 if (
                     ArtifactRef is None
-                    or not direct_reference_root
-                    or definition.get("x-sensitive")
                     or not isinstance(value, dict)
                     or definition.get("type") not in (None, "object")
                     or any(
