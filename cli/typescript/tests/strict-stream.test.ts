@@ -15,7 +15,12 @@ const hasCompletion = "streamWithCompletion" in Executor.prototype;
 
 type Failure = "validation" | "after" | null;
 
-async function setup(entry: "generated" | "generic", failure: Failure = null, exitCodes?: Record<string, number>) {
+async function setup(
+  entry: "generated" | "generic",
+  failure: Failure = null,
+  exitCodes?: Record<string, number>,
+  inputSchema: Record<string, unknown> = { type: "object" },
+) {
   let calls = 0;
   let streams = 0;
   const registry = new Registry();
@@ -23,7 +28,7 @@ async function setup(entry: "generated" | "generic", failure: Failure = null, ex
     description: "Stream one module invocation",
     annotations: createAnnotations({ streaming: true }),
     [STREAMING_MARKER]: true,
-    inputSchema: { type: "object" },
+    inputSchema,
     outputSchema: { type: "object", ...(failure === "validation" ? { required: ["absent"] } : {}) },
     execute: () => { calls++; return { result: "atomic" }; },
     async *stream() { streams++; yield { result: "chunk" }; },
@@ -123,6 +128,26 @@ describe.each(["generated", "generic"] as const)("strict streaming via %s comman
       expect(app.counts()).toEqual({ calls: 0, streams: 0 });
     } finally { app.close(); }
   });
+});
+
+it("keeps a generated strictStream field independent of the CLI switch", async () => {
+  const inputSchema = { type: "object", properties: { strictStream: { type: "string" } } };
+  const ordinary = await setup("generated", null, undefined, inputSchema);
+  try {
+    await ordinary.run(["--strictStream", "business"]);
+    expect(ordinary.exit).not.toHaveBeenCalled();
+    expect(ordinary.counts()).toEqual({ calls: 1, streams: 0 });
+  } finally {
+    ordinary.close();
+  }
+  const strict = await setup("generated", null, undefined, inputSchema);
+  try {
+    await strict.run(["--strict-stream"]);
+    expect(strict.exit).not.toHaveBeenCalled();
+    expect(strict.counts()).toEqual({ calls: 0, streams: 1 });
+  } finally {
+    strict.close();
+  }
 });
 
 it("keeps the legacy stream completion and audit behavior", async () => {

@@ -1185,6 +1185,8 @@ export function buildModuleCommand(
   // F6: --stream
   const streamOpt = new Option("--stream", "Stream module output as JSONL (one JSON object per line, flushed immediately).").default(false);
   const strictStreamOpt = new Option("--strict-stream", "Stream JSONL and require a successful completion receipt.").default(false);
+  const strictStreamKey = "--strict-stream";
+  strictStreamOpt.attributeName = () => strictStreamKey;
   // F8: --strategy
   const strategyOpt = new Option("--strategy <name>", "Execution pipeline strategy: standard (default), internal, testing, performance.")
     .choices(["standard", "internal", "testing", "performance", "minimal"]);
@@ -1298,7 +1300,7 @@ export function buildModuleCommand(
     const dryRun = options.dryRun as boolean;
     const traceFlag = options.trace as boolean;
     const streamFlag = options.stream as boolean;
-    const strictStreamFlag = options.strictStream as boolean;
+    const strictStreamFlag = options[strictStreamKey] as boolean;
     const strategyName = resolveStringOption(options.strategy, process.env.APCORE_CLI_STRATEGY);
     const approvalTimeout = resolveIntOption(
       options.approvalTimeout as number | undefined,

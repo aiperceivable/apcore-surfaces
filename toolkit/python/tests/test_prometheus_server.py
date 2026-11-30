@@ -14,6 +14,7 @@ from typing import Never
 import pytest
 
 from apcore_toolkit import create_prometheus_server
+from apcore_toolkit import prometheus_server
 
 
 @contextmanager
@@ -114,3 +115,22 @@ def test_shutdown_drains_existing_scrape_and_refuses_new_connections() -> None:
         closed.result(timeout=3)
     with pytest.raises(OSError), socket.create_connection(("127.0.0.1", port), timeout=3):
         pass
+
+
+def test_shutdown_releases_idle_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(prometheus_server, "_CONNECTION_TIMEOUT", 0.1, raising=False)
+    server = create_prometheus_server(lambda: "", port=0)
+    accepted = Event()
+    get_request = server.get_request
+
+    def accept():
+        result = get_request()
+        accepted.set()
+        return result
+
+    monkeypatch.setattr(server, "get_request", accept)
+    with running(server) as port, ThreadPoolExecutor() as pool:
+        with socket.create_connection(("127.0.0.1", port), timeout=3):
+            assert accepted.wait(3)
+            server.shutdown()
+            pool.submit(server.server_close).result(timeout=2)

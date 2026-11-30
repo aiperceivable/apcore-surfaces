@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from typing import Any
 from uuid import uuid4
 
@@ -68,10 +69,21 @@ class PartConverter:
         policy: ArtifactLinkPolicy,
     ) -> None:
         """Add authorized URL parts to an existing finalized data artifact."""
+        artifact.parts.extend(await self._artifact_link_parts(output, declaration, policy))
+
+    async def _artifact_link_parts(
+        self,
+        output: Any,
+        declaration: _ArtifactDeclaration,
+        policy: ArtifactLinkPolicy,
+        *,
+        is_active: Callable[[], bool] | None = None,
+    ) -> list[Part]:
         if isinstance(output, dict) and declaration.is_current() and declaration.validates_output(output):
-            parts = await policy._resolve_parts(output, declaration.fields, declaration.identity)
+            parts = await policy._resolve_parts(output, declaration.fields, declaration.identity, is_active=is_active)
             if declaration.is_current():
-                artifact.parts.extend(parts)
+                return parts
+        return []
 
     def output_to_parts(self, output: Any, task_id: str = "") -> Artifact:
         """Convert apcore module output to a2a.types.Artifact.

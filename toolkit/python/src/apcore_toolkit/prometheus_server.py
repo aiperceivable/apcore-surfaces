@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 _logger = logging.getLogger(__name__)
 _PROMETHEUS_CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
+_CONNECTION_TIMEOUT = 10.0
 
 
 class _PrometheusHTTPServer(ThreadingHTTPServer):
@@ -27,8 +28,9 @@ def create_prometheus_server(
 
     Call ``serve_forever()`` to serve requests. From another thread, call
     ``shutdown()`` to stop accepting work and ``server_close()`` to release
-    the socket and wait for accepted requests to finish. The scrape path
-    must be an absolute pathname distinct from the probe paths.
+    the socket and wait for accepted requests to finish. Connections time
+    out after 10 seconds of socket inactivity. The scrape path must be an
+    absolute pathname distinct from the probe paths.
     """
 
     if (
@@ -39,6 +41,9 @@ def create_prometheus_server(
         raise ValueError("metrics_path must be an absolute pathname distinct from /healthz and /readyz")
 
     class Handler(BaseHTTPRequestHandler):
+        # Socket inactivity must not keep a request thread alive indefinitely.
+        timeout = _CONNECTION_TIMEOUT
+
         def parse_request(self) -> bool:
             if not super().parse_request():
                 return False

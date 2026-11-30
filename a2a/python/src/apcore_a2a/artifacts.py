@@ -137,11 +137,18 @@ class ArtifactLinkPolicy:
         )
 
     async def _resolve_parts(
-        self, output: dict[str, Any], fields: tuple[tuple[str, dict[str, Any] | None], ...], identity: Identity
+        self,
+        output: dict[str, Any],
+        fields: tuple[tuple[str, dict[str, Any] | None], ...],
+        identity: Identity,
+        *,
+        is_active: Callable[[], bool] | None = None,
     ) -> list[Part]:
         artifacts: list[HostedArtifact] = []
         resolved: dict[str, HostedArtifact | None] = {}
         for field, reference_schema in fields:
+            if is_active is not None and not is_active():
+                return []
             value = output.get(field)
             reference = None
             if reference_schema is not None:
@@ -178,6 +185,7 @@ class ArtifactLinkPolicy:
         return [
             Part(url=artifact.url, media_type=artifact.media_type, filename=artifact.filename)
             for artifact in artifacts
+            if self._is_allowed(artifact)
         ]
 
 

@@ -291,7 +291,7 @@ describe("schemaToCliOptions()", () => {
   });
 
   it.each([
-    "fields", "all_options", "trace", "stream", "strategy",
+    "fields", "all_options", "trace", "stream", "strict_stream", "strict-stream", "strategy",
     "approval_timeout", "approval_token", "large_input",
   ])("exits 48 for '%s' reserved name", (propName) => {
     const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {

@@ -3,7 +3,7 @@
 //                        validate_module_id, set_audit_logger, dispatch_module)
 
 use std::collections::HashMap;
-use std::io::{IsTerminal, Read};
+use std::io::{IsTerminal, Read, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -2061,8 +2061,19 @@ async fn run_module_dispatch(
                 };
                 match chunk {
                     Some(Ok(value)) => {
-                        println!("{}", serde_json::to_string(&value).unwrap_or_default());
-                        let _ = std::io::Write::flush(&mut std::io::stdout());
+                        let write_result = {
+                            let mut stdout = std::io::stdout().lock();
+                            writeln!(stdout, "{value}").and_then(|()| stdout.flush())
+                        };
+                        if let Err(error) = write_result {
+                            let duration_ms = start.elapsed().as_millis() as u64;
+                            return Err(errors.report(
+                                crate::EXIT_MODULE_EXECUTE_ERROR,
+                                &format!("Unable to write streaming output: {error}"),
+                                Some(&serde_json::json!({"code": "MODULE_EXECUTE_ERROR"})),
+                                Some((&input_value, duration_ms)),
+                            ));
+                        }
                     }
                     Some(Err(e)) => {
                         let duration_ms = start.elapsed().as_millis() as u64;

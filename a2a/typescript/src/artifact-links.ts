@@ -3,8 +3,12 @@ import * as apcore from "apcore-js";
 import {
   BuiltinACLCheck,
   BuiltinApprovalGate,
+  BuiltinCallChainGuard,
   BuiltinContextCreation,
   BuiltinExecute,
+  BuiltinInputValidation,
+  BuiltinMiddlewareAfter,
+  BuiltinMiddlewareBefore,
   BuiltinModuleLookup,
   BuiltinOutputValidation,
   BuiltinReturnResult,
@@ -29,6 +33,7 @@ const REQUIRED_STEPS = [
   BuiltinContextCreation, BuiltinModuleLookup, BuiltinACLCheck, BuiltinApprovalGate,
   BuiltinExecute, BuiltinOutputValidation, BuiltinReturnResult,
 ];
+const OPTIONAL_STEPS = [BuiltinCallChainGuard, BuiltinInputValidation, BuiltinMiddlewareBefore, BuiltinMiddlewareAfter];
 const schemaValidator = new SchemaValidator(false);
 
 /** Download metadata issued by a trusted host. Expiry uses Unix seconds. */
@@ -165,9 +170,13 @@ export function captureArtifactDeclaration(registry: unknown, executor: unknown,
     typeof identity.id !== "string" || !identity.id) return null;
   try {
     const strategy = executor.currentStrategy;
-    const stepNames = REQUIRED_STEPS.map((builtin) => strategy.steps.find((step) =>
-      Object.getPrototypeOf(step) === builtin.prototype && step.execute === builtin.prototype.execute)?.name);
-    if (stepNames.some((name) => name === undefined)) return null;
+    const steps = strategy.steps;
+    const required = steps.filter((step) => !OPTIONAL_STEPS.some((builtin) =>
+      Object.getPrototypeOf(step) === builtin.prototype && step.execute === builtin.prototype.execute));
+    if (required.length !== REQUIRED_STEPS.length || REQUIRED_STEPS.some((builtin, index) =>
+      Object.getPrototypeOf(required[index]) !== builtin.prototype ||
+      required[index].execute !== builtin.prototype.execute)) return null;
+    const stepNames = required.map((step) => step.name);
     const boundRegistry: Registry & { captureOutputDeclaration?(id: string): OutputDeclaration | null } = registry;
     const declaration = boundRegistry.captureOutputDeclaration?.(skillId);
     if (!declaration || declaration.streaming) return null;
@@ -199,7 +208,8 @@ export function captureArtifactDeclaration(registry: unknown, executor: unknown,
       return found;
     }
 
-    return { executor, strategy, principal, declaration, stepNames, candidates };
+    const isCurrent = () => strategy.steps === steps && declaration.isCurrent();
+    return { executor, strategy, principal, isCurrent, stepNames, candidates };
   } catch {
     return null;
   }
@@ -221,12 +231,12 @@ export async function hostedArtifactParts(
     if (step.name === capture.stepNames[next] && !step.skipped && !step.skipReason && !step.error &&
       step.result.action === "continue" && step.result.explanation == null) next++;
   }
-  if (!trace.success || next !== capture.stepNames.length || !capture.declaration.isCurrent()) return [];
+  if (!trace.success || next !== capture.stepNames.length || !capture.isCurrent()) return [];
   try {
     const candidates = capture.candidates(output);
     if (!candidates.size) return [];
     const downloads = await policy.resolveDownloads([...candidates.keys()], capture.principal, isActive, candidates);
-    if (!downloads.length || !isActive() || !capture.declaration.isCurrent()) return [];
+    if (!downloads.length || !isActive() || !capture.isCurrent()) return [];
     if (JSON.stringify([...capture.candidates(output)]) !== JSON.stringify([...candidates])) return [];
     const now = Date.now() / 1000;
     return downloads.filter(({ expiresAt }) => expiresAt > now).map(({ url, filename, mediaType }) =>

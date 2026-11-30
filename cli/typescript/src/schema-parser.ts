@@ -178,7 +178,7 @@ export async function decodeStructuredFlag(
 /** Reserved CLI option names that cannot be used by schema properties. */
 const RESERVED_NAMES = new Set([
   "input", "yes", "large_input", "max_input_bytes", "max-input-bytes", "format", "fields", "sandbox",
-  "all_options", "dry_run", "trace", "stream", "strict_stream", "strategy",
+  "all_options", "dry_run", "trace", "stream", "strict_stream", "strict-stream", "strategy",
   "approval_timeout", "approval_token",
 ]);
 

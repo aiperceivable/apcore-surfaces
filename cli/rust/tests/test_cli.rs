@@ -499,6 +499,11 @@ async fn strict_stream_retains_jsonl_and_audits_only_the_completed_outcome() {
             "--strict-stream"
         };
         let matches = exec_command().get_matches_from(["exec", MODULE, stream_flag]);
+        if mode == "closed_pipe" {
+            let mut start = String::new();
+            std::io::stdin().read_line(&mut start).unwrap();
+            assert_eq!(start, "start\n");
+        }
         let result =
             dispatch_module_with_result(MODULE, &matches, &provider, &executor, true).await;
         assert_eq!(calls.load(Ordering::SeqCst), usize::from(mode != "script"));
@@ -517,19 +522,40 @@ async fn strict_stream_retains_jsonl_and_audits_only_the_completed_outcome() {
             "SCHEMA_VALIDATION_ERROR",
         ),
         ("after", 1, Some(json!(9)), "MODULE_EXECUTE_ERROR"),
+        ("closed_pipe", 1, None, "Unable to write streaming output"),
         ("script", 2, None, "requires in-process Core execution"),
     ] {
         let audit_path = work.path().join(format!("{mode}.jsonl"));
-        let output = std::process::Command::new(std::env::current_exe().unwrap())
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command
             .args([
                 "--exact",
                 "strict_stream_retains_jsonl_and_audits_only_the_completed_outcome",
                 "--nocapture",
             ])
             .env(CHILD_MODE, mode)
-            .env(AUDIT_PATH, &audit_path)
-            .output()
-            .unwrap();
+            .env(AUDIT_PATH, &audit_path);
+        let output = if mode == "closed_pipe" {
+            use std::io::{BufRead, BufReader, Write};
+            use std::process::Stdio;
+            let mut child = command
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            // Wait for the test harness's startup line before closing its output.
+            let mut stdout = BufReader::new(child.stdout.take().unwrap());
+            let mut line = String::new();
+            while !line.contains("running 1 test") {
+                assert_ne!(stdout.read_line(&mut line).unwrap(), 0);
+            }
+            drop(stdout);
+            child.stdin.take().unwrap().write_all(b"start\n").unwrap();
+            child.wait_with_output().unwrap()
+        } else {
+            command.output().unwrap()
+        };
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(
             output.status.code(),

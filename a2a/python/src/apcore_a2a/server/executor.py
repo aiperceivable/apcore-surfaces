@@ -243,6 +243,7 @@ class ApCoreAgentExecutor(AgentExecutor):
             return
 
         # 4. Build apcore Identity context with CancelToken (P0-B)
+        deadline = time.monotonic() + self._execution_timeout
         apcore_ctx = None
         token = None
         try:
@@ -298,20 +299,18 @@ class ApCoreAgentExecutor(AgentExecutor):
                     self._execute_streaming(context, event_queue, skill_id, inputs, apcore_ctx, context_id, stopped),
                     context.task_id,
                     run,
+                    deadline,
                 )
             else:
-                await self._run_with_timeout(
-                    self._send_single(
-                        context,
-                        event_queue,
-                        skill_id,
-                        inputs,
-                        apcore_ctx,
-                        stopped,
-                        declaration=declaration,
-                    ),
-                    context.task_id,
+                await self._send_single(
+                    context,
+                    event_queue,
+                    skill_id,
+                    inputs,
+                    apcore_ctx,
                     run,
+                    deadline,
+                    declaration=declaration,
                 )
             if run.terminal is not None:
                 return
@@ -436,11 +435,12 @@ class ApCoreAgentExecutor(AgentExecutor):
         operation: Awaitable[_Result],
         task_id: str,
         run: _TaskExecution,
+        deadline: float,
     ) -> _Result:
         """Bound the whole operation. Its cancellation cleanup runs separately."""
         work = run.work = asyncio.ensure_future(operation)
         try:
-            done, _ = await asyncio.wait({work}, timeout=self._execution_timeout)
+            done, _ = await asyncio.wait({work}, timeout=max(0.0, deadline - time.monotonic()))
         except asyncio.CancelledError:
             run.stopped.set()
             self._stop_work(work, run.token, task_id)
@@ -488,16 +488,21 @@ class ApCoreAgentExecutor(AgentExecutor):
         skill_id: str,
         inputs: Any,
         apcore_ctx: Any,
-        stopped: asyncio.Event,
+        run: _TaskExecution,
+        deadline: float,
         *,
         declaration: _ArtifactDeclaration | None = None,
     ) -> None:
         trace = None
         if declaration is not None:
-            output, trace = await self._executor.call_async_with_trace(skill_id, inputs, apcore_ctx)
+            output, trace = await self._run_with_timeout(
+                self._executor.call_async_with_trace(skill_id, inputs, apcore_ctx), context.task_id, run, deadline
+            )
         else:
-            output = await self._execute_single(skill_id, inputs, apcore_ctx)
-        if stopped.is_set():
+            output = await self._run_with_timeout(
+                self._execute_single(skill_id, inputs, apcore_ctx), context.task_id, run, deadline
+            )
+        if run.stopped.is_set():
             return
         artifact = self._part_converter.output_to_parts(output, context.task_id)
         if (
@@ -506,8 +511,12 @@ class ApCoreAgentExecutor(AgentExecutor):
             and trace is not None
             and _validated_output(trace)
         ):
-            await self._part_converter.add_artifact_links(artifact, output, declaration, self._artifact_links)
-        if stopped.is_set():
+            artifact.parts.extend(
+                await self._resolve_artifact_links(
+                    output, declaration, self._artifact_links, context.task_id, run, deadline
+                )
+            )
+        if run.stopped.is_set():
             return
         await event_queue.enqueue_event(
             TaskArtifactUpdateEvent(
@@ -517,6 +526,37 @@ class ApCoreAgentExecutor(AgentExecutor):
                 last_chunk=True,
             )
         )
+
+    async def _resolve_artifact_links(
+        self,
+        output: Any,
+        declaration: _ArtifactDeclaration,
+        policy: ArtifactLinkPolicy,
+        task_id: str,
+        run: _TaskExecution,
+        deadline: float,
+    ) -> list[Part]:
+        def is_active() -> bool:
+            return not run.stopped.is_set() and time.monotonic() < deadline
+
+        if not is_active():
+            return []
+        work = run.work = asyncio.create_task(
+            self._part_converter._artifact_link_parts(output, declaration, policy, is_active=is_active)
+        )
+        try:
+            done, _ = await asyncio.wait({work}, timeout=max(0.0, deadline - time.monotonic()))
+        except asyncio.CancelledError:
+            run.stopped.set()
+            self._stop_work(work, run.token, task_id)
+            raise
+        if work not in done:
+            # Optional projection may outlive cancellation. It owns no published artifact.
+            self._stop_work(work, None, task_id)
+            return []
+        if work.cancelled() or work.exception() is not None or not is_active() or not declaration.is_current():
+            return []
+        return work.result()
 
     async def cancel(self, context: RequestContext, event_queue: EventQueue) -> None:
         # The SDK may have read a nonterminal snapshot before the status was

@@ -162,7 +162,7 @@ impl ArtifactLinkPolicy {
         identity: &Identity,
     ) -> Vec<Part> {
         let mut resolved = HashMap::new();
-        let mut parts = Vec::new();
+        let mut artifacts = Vec::new();
         let validator = SchemaValidator::new();
         for (field, schema) in fields {
             let Some(value) = output.get(field) else {
@@ -212,14 +212,18 @@ impl ArtifactLinkPolicy {
                 continue;
             }
             if let Some(artifact) = candidate.take() {
-                parts.push(Part::HostedFileUrl {
-                    url: artifact.url,
-                    filename: artifact.filename,
-                    media_type: artifact.media_type,
-                });
+                artifacts.push(artifact);
             }
         }
-        parts
+        artifacts
+            .into_iter()
+            .filter(|artifact| self.is_allowed(artifact))
+            .map(|artifact| Part::HostedFileUrl {
+                url: artifact.url,
+                filename: artifact.filename,
+                media_type: artifact.media_type,
+            })
+            .collect()
     }
 }
 
@@ -317,6 +321,46 @@ mod tests {
         assert_eq!(link_fields(&schema), [("eligible".into(), None)]);
         schema["allOf"] = json!([]);
         assert!(link_fields(&schema).is_empty());
+    }
+
+    #[tokio::test]
+    async fn links_expiring_during_resolution_are_omitted() {
+        use std::time::Duration;
+
+        struct Hosted;
+
+        #[async_trait]
+        impl ArtifactResolver for Hosted {
+            async fn resolve(
+                &self,
+                id: &str,
+                _: &Identity,
+            ) -> Result<Option<HostedArtifact>, Box<dyn std::error::Error + Send + Sync>>
+            {
+                if id == "second" {
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                }
+                let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs_f64();
+                Ok(Some(HostedArtifact {
+                    url: "https://downloads.example/report".into(),
+                    filename: id.into(),
+                    media_type: "text/plain".into(),
+                    size_bytes: 3,
+                    expires_at: now + if id == "first" { 0.2 } else { 30.0 },
+                }))
+            }
+        }
+
+        let policy = ArtifactLinkPolicy::new(Arc::new(Hosted), ["downloads.example"]).unwrap();
+        let output = json!({"one": "first", "two": "second"});
+        let fields = [("one".into(), None), ("two".into(), None)];
+        let identity = Identity::new("owner".into(), "user".into(), vec![], Default::default());
+        let parts = policy
+            .resolve_parts(output.as_object().unwrap(), &fields, &identity)
+            .await;
+        assert!(
+            matches!(&parts[..], [Part::HostedFileUrl { filename, .. }] if filename == "second")
+        );
     }
 
     #[tokio::test]

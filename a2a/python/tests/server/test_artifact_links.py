@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from dataclasses import replace
+from types import SimpleNamespace
 from typing import Annotated
 
 import pytest
@@ -13,6 +15,7 @@ from pydantic import BaseModel, Field
 from starlette.testclient import TestClient
 
 from apcore_a2a import A2AServerFactory, ArtifactLinkPolicy, HostedArtifact
+from apcore_a2a import artifacts as artifact_module
 from apcore_a2a.artifacts import _link_fields
 
 _SKILL = "artifact.download"
@@ -86,7 +89,60 @@ def _call(app: TestClient, principal: str = "alice") -> list[dict]:
         },
     ).json()
     assert "result" in response, response
-    return response["result"]["task"]["artifacts"][0]["parts"]
+    task = response["result"]["task"]
+    assert task["status"]["state"] == "TASK_STATE_COMPLETED"
+    return task["artifacts"][0]["parts"]
+
+
+def test_slow_optional_resolver_preserves_completed_result() -> None:
+    core = APCore()
+    resolved = []
+
+    @core.module(_SKILL, tags=["artifact"])
+    async def download() -> _Result:
+        return _Result(artifact="download_1", sensitive="private")
+
+    async def resolve(artifact_id: str, identity: Identity) -> HostedArtifact:
+        resolved.append(artifact_id)
+        try:
+            await asyncio.sleep(3)
+        except asyncio.CancelledError:
+            await asyncio.sleep(0.01)
+        return HostedArtifact(_ALLOWED_URL, "report.txt", "text/plain", 4, time.time() + 30)
+
+    app, _ = A2AServerFactory().create(
+        core.registry,
+        core.executor,
+        name="Test",
+        description="d",
+        version="1",
+        url="https://agent.example.test",
+        auth=_Authenticator(),
+        artifact_links=ArtifactLinkPolicy(resolve, {"downloads.example.test"}),
+        execution_timeout=1,
+    )
+    with TestClient(app) as client:
+        assert _call(client) == [{"data": {"artifact": "download_1", "sensitive": "private"}}]
+    assert resolved == ["download_1"]
+
+
+async def test_links_expiring_during_resolution_are_omitted(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = 100.0
+    monkeypatch.setattr(artifact_module, "time", SimpleNamespace(time=lambda: now))
+
+    async def resolve(artifact_id: str, identity: Identity) -> HostedArtifact:
+        nonlocal now
+        if artifact_id == "second":
+            now += 2
+        return HostedArtifact(_ALLOWED_URL, artifact_id, "text/plain", 4, now + 1)
+
+    policy = ArtifactLinkPolicy(resolve, {"downloads.example.test"})
+    parts = await policy._resolve_parts(
+        {"one": "first", "two": "second"},
+        (("one", None), ("two", None)),
+        Identity(id="alice"),
+    )
+    assert [part.filename for part in parts] == ["second"]
 
 
 @pytest.mark.parametrize(

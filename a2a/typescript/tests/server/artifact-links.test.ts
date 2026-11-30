@@ -46,6 +46,21 @@ async function send(executor: Executor, options: AsyncServeOptions) {
 }
 
 describe("hosted artifact links", () => {
+  it("does not project links for a strategy with custom steps", async () => {
+    const registry = new Registry();
+    await registry.register(skill, downloadModule());
+    const executor = new Executor({ registry });
+    const identity = new Identity("alice", "user");
+    const capture = captureArtifactDeclaration(registry, executor, skill, identity);
+    expect(capture?.isCurrent()).toBe(true);
+    executor.currentStrategy.insertBefore("output_validation", {
+      name: "custom", description: "A host extension step", removable: true, replaceable: true,
+      async execute() { return { action: "continue" }; },
+    });
+    expect(capture?.isCurrent()).toBe(false);
+    expect(captureArtifactDeclaration(registry, executor, skill, identity)).toBeNull();
+  });
+
   it("keeps other valid candidates when an individual reference cannot be parsed", async () => {
     const registry = new Registry();
     const field = { type: "object", "x-artifact-ref": true, "x-a2a-artifact": true };
