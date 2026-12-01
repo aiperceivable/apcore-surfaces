@@ -61,12 +61,12 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aiperceivable/apcore-surfaces.git",
+    "url": "https://github.com/apstack/apcore-surfaces.git",
     "directory": "a2a/typescript"
   },
-  "homepage": "https://aiperceivable.com",
+  "homepage": "https://apstack.org",
   "bugs": {
-    "url": "https://github.com/aiperceivable/apcore-surfaces/issues"
+    "url": "https://github.com/apstack/apcore-surfaces/issues"
   },
   "keywords": [
     "apcore",

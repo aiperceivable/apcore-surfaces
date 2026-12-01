@@ -5,10 +5,10 @@ edition = "2021"
 description = "Command-line interface for apcore modules"
 license = "Apache-2.0"
 readme = "README.md"
-authors = ["aiperceivable <team@aiperceivable.com>"]
-homepage = "https://aiperceivable.com"
-repository = "https://github.com/aiperceivable/apcore-surfaces"
-documentation = "https://aiperceivable.github.io/apcore-surfaces/cli/"
+authors = ["apstack <team@apstack.org>"]
+homepage = "https://apstack.org"
+repository = "https://github.com/apstack/apcore-surfaces"
+documentation = "https://surfaces.apstack.org/cli/"
 keywords = ["ai", "llm", "module", "cli", "schema"]
 categories = ["command-line-utilities", "api-bindings"]
 

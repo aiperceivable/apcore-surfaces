@@ -10,7 +10,7 @@ readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
 authors = [
-    { name = "aiperceivable", email = "team@aiperceivable.com" },
+    { name = "apstack", email = "team@apstack.org" },
 ]
 keywords = ["apcore", "cli", "terminal", "ai", "agent", "llm", "command-line", "automation", "shell", "unix"]
 classifiers = [
@@ -54,10 +54,10 @@ toolkit = []
 apcore-cli = "apcore_cli.__main__:main"
 
 [project.urls]
-Homepage = "https://aiperceivable.com"
-Repository = "https://github.com/aiperceivable/apcore-surfaces/tree/main/cli/python"
-Documentation = "https://aiperceivable.github.io/apcore-surfaces/cli/"
-Issues = "https://github.com/aiperceivable/apcore-surfaces/issues"
+Homepage = "https://apstack.org"
+Repository = "https://github.com/apstack/apcore-surfaces/tree/main/cli/python"
+Documentation = "https://surfaces.apstack.org/cli/"
+Issues = "https://github.com/apstack/apcore-surfaces/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/apcore_cli"]

@@ -10,7 +10,7 @@ readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
 authors = [
-    { name = "aiperceivable", email = "team@aiperceivable.com" },
+    { name = "apstack", email = "team@apstack.org" },
 ]
 keywords = ["apcore", "a2a", "agent", "ai", "multi-agent", "interoperability", "google-a2a", "server", "client", "protocol", "jwt", "streaming", "webhook", "sse", "llm", "agentic", "task-management"]
 classifiers = [
@@ -54,10 +54,10 @@ dev = [
 apcore-a2a = "apcore_a2a.__main__:main"
 
 [project.urls]
-Homepage = "https://aiperceivable.com"
-Repository = "https://github.com/aiperceivable/apcore-surfaces/tree/main/a2a/python"
-Documentation = "https://aiperceivable.github.io/apcore-surfaces/a2a/"
-Issues = "https://github.com/aiperceivable/apcore-surfaces/issues"
+Homepage = "https://apstack.org"
+Repository = "https://github.com/apstack/apcore-surfaces/tree/main/a2a/python"
+Documentation = "https://surfaces.apstack.org/a2a/"
+Issues = "https://github.com/apstack/apcore-surfaces/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/apcore_a2a"]

@@ -80,11 +80,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/aiperceivable/apcore-surfaces.git",
+    "url": "https://github.com/apstack/apcore-surfaces.git",
     "directory": "mcp/typescript"
   },
-  "homepage": "https://github.com/aiperceivable",
+  "homepage": "https://apstack.org",
   "bugs": {
-    "url": "https://github.com/aiperceivable/apcore-surfaces/issues"
+    "url": "https://github.com/apstack/apcore-surfaces/issues"
   }
 }

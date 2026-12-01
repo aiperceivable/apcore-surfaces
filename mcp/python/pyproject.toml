@@ -10,7 +10,7 @@ readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
 authors = [
-    { name = "aiperceivable", email = "team@aiperceivable.com" },
+    { name = "apstack", email = "team@apstack.org" },
 ]
 keywords = ["apcore", "mcp", "openai", "tools", "ai", "agent", "llm", "server", "bridge", "api", "automation", "middleware", "jwt", "fastapi"]
 classifiers = [
@@ -68,10 +68,10 @@ dev = [
 apcore-mcp = "apcore_mcp.__main__:main"
 
 [project.urls]
-Homepage = "https://aiperceivable.com"
-Repository = "https://github.com/aiperceivable/apcore-surfaces/tree/main/mcp/python"
-Documentation = "https://aiperceivable.github.io/apcore-surfaces/mcp/"
-Issues = "https://github.com/aiperceivable/apcore-surfaces/issues"
+Homepage = "https://apstack.org"
+Repository = "https://github.com/apstack/apcore-surfaces/tree/main/mcp/python"
+Documentation = "https://surfaces.apstack.org/mcp/"
+Issues = "https://github.com/apstack/apcore-surfaces/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/apcore_mcp"]

@@ -18,7 +18,7 @@
   "sideEffects": false,
   "license": "Apache-2.0",
   "author": {
-    "name": "aiperceivable",
+    "name": "apstack",
     "email": "tercel.yi@gmail.com"
   },
   "keywords": [
@@ -32,12 +32,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/aiperceivable/apcore-surfaces.git",
+    "url": "https://github.com/apstack/apcore-surfaces.git",
     "directory": "toolkit/typescript"
   },
-  "homepage": "https://aiperceivable.com",
+  "homepage": "https://apstack.org",
   "bugs": {
-    "url": "https://github.com/aiperceivable/apcore-surfaces/issues"
+    "url": "https://github.com/apstack/apcore-surfaces/issues"
   },
   "files": [
     "dist",

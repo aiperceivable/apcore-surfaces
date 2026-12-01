@@ -6,10 +6,10 @@ rust-version = "1.86"
 description = "MCP bridge for apcore — expose apcore modules as MCP tools"
 license = "Apache-2.0"
 readme = "README.md"
-authors = ["aiperceivable <tercel.yi@gmail.com>"]
-homepage = "https://aiperceivable.com"
-repository = "https://github.com/aiperceivable/apcore-surfaces"
-documentation = "https://aiperceivable.github.io/apcore-surfaces/mcp/"
+authors = ["apstack <tercel.yi@gmail.com>"]
+homepage = "https://apstack.org"
+repository = "https://github.com/apstack/apcore-surfaces"
+documentation = "https://surfaces.apstack.org/mcp/"
 keywords = ["ai", "llm", "mcp", "apcore", "tools"]
 categories = [
     "api-bindings",
