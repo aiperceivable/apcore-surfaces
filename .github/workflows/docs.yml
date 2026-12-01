@@ -3,17 +3,20 @@ name: Build surface documentation
 on:
   pull_request:
     paths:
+      - 'docs/**'
       - '*/docs/**'
       - '*/mkdocs.yml'
       - '.github/workflows/docs.yml'
       - 'scripts/ci-components.py'
       - 'scripts/test_ci_components.py'
       - 'scripts/build-docs.sh'
+      - 'scripts/build-site.sh'
       - '*/scripts/gen_llms_full.py'
       - '*/README.md'
       - '*/CHANGELOG.md'
       - '*/llms.txt'
       - '*/apcore-*-logo.svg'
+      - '*/python/pyproject.toml'
   # Pages already builds the complete site on main when documentation changes.
   push:
     branches: [main]
@@ -60,3 +63,15 @@ jobs:
         with:
           name: docs-${{ matrix.component }}
           path: site/${{ matrix.component }}/
+
+  site-home:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Validate landing page build and links
+        run: |
+          bash -n scripts/build-site.sh
+          ./scripts/build-site.sh --root-only _site_home

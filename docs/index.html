@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>APCore Surfaces — Documentation</title>
+  <meta name="description" content="Official metadata toolkit and protocol adapters (MCP, A2A, CLI) for the APCore runtime across Python, TypeScript, and Rust.">
+  <meta property="og:title" content="APCore Surfaces — Documentation">
+  <meta property="og:description" content="Project APCore modules to MCP tools, A2A 1.0 agents, and CLI commands across Python, TypeScript, and Rust.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://surfaces.apstack.org/">
+  <meta name="theme-color" id="theme-color-meta" content="#4f46e5">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("apcore-surfaces-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+        var meta = document.getElementById("theme-color-meta");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#0b0f19" : "#4f46e5");
+      } catch (_) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./">
+        <img class="brand-mark" src="assets/favicon.svg" alt="" width="30" height="30">
+        <span>APCore Surfaces</span>
+        <span class="brand-badge">Docs</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Primary navigation">
+        <a class="nav-link" href="toolkit/">Toolkit</a>
+        <a class="nav-link" href="mcp/">MCP</a>
+        <a class="nav-link" href="a2a/">A2A</a>
+        <a class="nav-link" href="cli/">CLI</a>
+        <span class="nav-divider" aria-hidden="true"></span>
+        <a class="nav-link nav-link--external" href="https://apcore.apstack.org/" target="_blank" rel="noopener">
+          APCore Core
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+        </a>
+        <a class="icon-btn" href="https://github.com/apstack/apcore-surfaces" target="_blank" rel="noopener" aria-label="APCore Surfaces on GitHub">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
+        </a>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle light or dark mode">
+          <svg class="theme-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="theme-icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-content">
+          <div class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>APStack Ecosystem &middot; Python &middot; TypeScript &middot; Rust</span>
+          </div>
+          <h1 class="hero-title">
+            One capability contract.<br>
+            <span class="hero-title-accent">Every caller surface.</span>
+          </h1>
+          <p class="hero-subtitle">
+            Official metadata toolkit and protocol adapters for the
+            <a href="https://apcore.apstack.org/" target="_blank" rel="noopener">APCore runtime</a>.
+            Define module schemas, ACLs, and approval policies once — then expose them to MCP clients, A2A agents, and command-line terminals with identical governance.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#surfaces">
+              Explore Surfaces
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            </a>
+            <a class="btn btn-secondary" href="https://apcore.apstack.org/" target="_blank" rel="noopener">
+              APCore Runtime &amp; Spec
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="#install">Quick Install</a>
+          </div>
+        </div>
+
+        <div class="arch-panel" aria-label="APCore Surfaces architecture overview">
+          <div class="arch-label">
+            <span>Architecture Overview</span>
+            <span>Same modules &middot; Same pipeline &middot; Zero shortcut</span>
+          </div>
+          <div class="arch-flow">
+            <a class="arch-node arch-node--core" href="https://apcore.apstack.org/" target="_blank" rel="noopener">
+              <div class="arch-node-head">
+                <span class="arch-node-title">apcore</span>
+                <span class="arch-node-tag">Runtime Core</span>
+              </div>
+              <p class="arch-node-desc">Registry, JSON Schema validation, identity, ACL, approval gates, middleware, and audit trace.</p>
+            </a>
+
+            <div class="arch-arrow" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </div>
+
+            <a class="arch-node arch-node--toolkit" href="toolkit/">
+              <div class="arch-node-head">
+                <span class="arch-node-title">apcore-toolkit</span>
+                <span class="arch-node-tag">Pipeline</span>
+              </div>
+              <p class="arch-node-desc">Scanners, OpenAPI extraction, display overlays, AI enhancement, and byte-equivalent formatters.</p>
+            </a>
+
+            <div class="arch-arrow" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </div>
+
+            <div class="arch-surfaces">
+              <a class="arch-pill arch-pill--mcp" href="mcp/">
+                <span class="arch-pill-left">
+                  <span class="arch-dot arch-dot--mcp" aria-hidden="true"></span>
+                  <span class="arch-pill-name">apcore-mcp</span>
+                </span>
+                <span class="arch-pill-meta">MCP &amp; OpenAI Tools</span>
+              </a>
+              <a class="arch-pill arch-pill--a2a" href="a2a/">
+                <span class="arch-pill-left">
+                  <span class="arch-dot arch-dot--a2a" aria-hidden="true"></span>
+                  <span class="arch-pill-name">apcore-a2a</span>
+                </span>
+                <span class="arch-pill-meta">A2A 1.0 Agents</span>
+              </a>
+              <a class="arch-pill arch-pill--cli" href="cli/">
+                <span class="arch-pill-left">
+                  <span class="arch-dot arch-dot--cli" aria-hidden="true"></span>
+                  <span class="arch-pill-name">apcore-cli</span>
+                </span>
+                <span class="arch-pill-meta">Terminal &amp; Shell</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="surfaces">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Documentation</span>
+          <h2 class="section-title">Choose a surface</h2>
+          <p class="section-desc">
+            Each surface maintains native Python, TypeScript, and Rust packages verified against a shared cross-language conformance corpus.
+          </p>
+        </div>
+
+        <div class="cards-grid">
+          <article class="surface-card surface-card--toolkit">
+            <div class="card-top">
+              <div class="card-identity">
+                <a class="card-logo-wrap" href="toolkit/" aria-hidden="true" tabindex="-1">
+                  <img class="card-logo" src="toolkit/assets/apcore-toolkit-logo.svg" alt="" width="44" height="44">
+                </a>
+                <div>
+                  <span class="card-role">Foundation Pipeline</span>
+                  <h3 class="card-title"><a href="toolkit/">apcore-toolkit</a></h3>
+                </div>
+              </div>
+              <span class="version-pill" data-component-version="toolkit">v0.16.0</span>
+            </div>
+            <p class="card-summary">
+              Shared metadata pipeline that scans framework routes, convention functions, and OpenAPI 3.0/3.1 documents into portable <code>ScannedModule</code> values for every adapter.
+            </p>
+            <ul class="card-features">
+              <li>Framework, convention, and OpenAPI 3.x scanners with deterministic module IDs</li>
+              <li>Schema extraction, display overlays, YAML bindings, and pluggable AI enhancement</li>
+              <li>Byte-equivalent Markdown, CSV/JSONL, SKILL.md, and TUI view-model formatters</li>
+            </ul>
+            <div class="card-footer">
+              <a class="card-primary-link" href="toolkit/">
+                Read Toolkit Docs
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </a>
+              <div class="card-quick-links">
+                <a class="chip-link" href="toolkit/getting-started/">Getting Started</a>
+                <a class="chip-link" href="toolkit/features/overview/">Features</a>
+                <a class="chip-link chip-link--mono" href="toolkit/llms.txt">llms.txt</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="surface-card surface-card--mcp">
+            <div class="card-top">
+              <div class="card-identity">
+                <a class="card-logo-wrap" href="mcp/" aria-hidden="true" tabindex="-1">
+                  <img class="card-logo" src="mcp/assets/apcore-mcp-logo.svg" alt="" width="44" height="44">
+                </a>
+                <div>
+                  <span class="card-role">AI Tools Protocol</span>
+                  <h3 class="card-title"><a href="mcp/">apcore-mcp</a></h3>
+                </div>
+              </div>
+              <span class="version-pill" data-component-version="mcp">v0.24.0</span>
+            </div>
+            <p class="card-summary">
+              Turns any APCore project or OpenAPI specification into a standards-compliant Model Context Protocol server and OpenAI tool provider — with zero changes to your modules.
+            </p>
+            <ul class="card-features">
+              <li><code>stdio</code> and Streamable HTTP transports plus OpenAI function-calling export</li>
+              <li>Built-in Explorer UI, JWT-to-ACL identity bridge, and interactive approval flows</li>
+              <li>Async task bridge, OpenAPI HTTP backend proxy, and Markdown tool descriptions</li>
+            </ul>
+            <div class="card-footer">
+              <a class="card-primary-link" href="mcp/">
+                Read MCP Docs
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </a>
+              <div class="card-quick-links">
+                <a class="chip-link" href="mcp/getting-started/">Getting Started</a>
+                <a class="chip-link" href="mcp/configuration/">Config</a>
+                <a class="chip-link chip-link--mono" href="mcp/llms.txt">llms.txt</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="surface-card surface-card--a2a">
+            <div class="card-top">
+              <div class="card-identity">
+                <a class="card-logo-wrap" href="a2a/" aria-hidden="true" tabindex="-1">
+                  <img class="card-logo" src="a2a/assets/apcore-a2a-logo.svg" alt="" width="44" height="44">
+                </a>
+                <div>
+                  <span class="card-role">Agent-to-Agent</span>
+                  <h3 class="card-title"><a href="a2a/">apcore-a2a</a></h3>
+                </div>
+              </div>
+              <span class="version-pill" data-component-version="a2a">v0.9.0</span>
+            </div>
+            <p class="card-summary">
+              Automatic A2A 1.0 protocol adapter that projects any APCore registry into a discoverable, streaming-capable agent without hand-written Agent Cards or JSON-RPC glue.
+            </p>
+            <ul class="card-features">
+              <li>Auto-generated <code>/.well-known/agent-card.json</code> and Skill metadata mapping</li>
+              <li>Full task state machine, SSE streaming, cancellation, and webhook push notifications</li>
+              <li>Built-in <code>A2AClient</code>, browser Explorer UI, JWT auth, and pluggable <code>TaskStore</code></li>
+            </ul>
+            <div class="card-footer">
+              <a class="card-primary-link" href="a2a/">
+                Read A2A Docs
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </a>
+              <div class="card-quick-links">
+                <a class="chip-link" href="a2a/getting-started/">Getting Started</a>
+                <a class="chip-link" href="a2a/features/overview/">Features</a>
+                <a class="chip-link chip-link--mono" href="a2a/llms.txt">llms.txt</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="surface-card surface-card--cli">
+            <div class="card-top">
+              <div class="card-identity">
+                <a class="card-logo-wrap" href="cli/" aria-hidden="true" tabindex="-1">
+                  <img class="card-logo" src="cli/assets/apcore-cli-logo.svg" alt="" width="44" height="44">
+                </a>
+                <div>
+                  <span class="card-role">Terminal Surface</span>
+                  <h3 class="card-title"><a href="cli/">apcore-cli</a></h3>
+                </div>
+              </div>
+              <span class="version-pill" data-component-version="cli">v0.15.0</span>
+            </div>
+            <p class="card-summary">
+              Inside-out CLI adapter that exposes APCore modules as fast, AI-perceivable command-line tools with typed arguments, structured output, and interactive safety gates.
+            </p>
+            <ul class="card-features">
+              <li>Automatic subcommand trees and typed CLI flags derived from module schemas</li>
+              <li>Interactive approval gates, ACL governance, and exposure filtering at the terminal boundary</li>
+              <li>Grouped commands, shell completions, OpenAPI import, and built-in inspection tools</li>
+            </ul>
+            <div class="card-footer">
+              <a class="card-primary-link" href="cli/">
+                Read CLI Docs
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </a>
+              <div class="card-quick-links">
+                <a class="chip-link" href="cli/getting-started/">Getting Started</a>
+                <a class="chip-link" href="cli/features/overview/">Features</a>
+                <a class="chip-link chip-link--mono" href="cli/llms.txt">llms.txt</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="install">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Quick Install</span>
+          <h2 class="section-title">Install in your language</h2>
+          <p class="section-desc">
+            Add only the surface package your callers need. Every package is published natively to PyPI, npm, and crates.io.
+          </p>
+        </div>
+
+        <div class="install-card">
+          <div class="install-bar">
+            <div class="tabs" role="tablist" aria-label="SDK language">
+              <button class="tab-btn" role="tab" id="tab-python" aria-selected="true" aria-controls="panel-python" data-lang="python" type="button">Python</button>
+              <button class="tab-btn" role="tab" id="tab-typescript" aria-selected="false" aria-controls="panel-typescript" data-lang="typescript" type="button">TypeScript</button>
+              <button class="tab-btn" role="tab" id="tab-rust" aria-selected="false" aria-controls="panel-rust" data-lang="rust" type="button">Rust</button>
+            </div>
+            <span class="install-req" id="install-req-label">Requires Python 3.11+ &middot; PyPI</span>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-python" aria-labelledby="tab-python">
+            <div class="cmd-grid">
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">Toolkit</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install apcore-toolkit</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="pip install apcore-toolkit" aria-label="Copy pip install apcore-toolkit">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">MCP</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install apcore-mcp</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="pip install apcore-mcp" aria-label="Copy pip install apcore-mcp">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">A2A</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install apcore-a2a</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="pip install apcore-a2a" aria-label="Copy pip install apcore-a2a">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">CLI</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install apcore-cli</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="pip install apcore-cli" aria-label="Copy pip install apcore-cli">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-typescript" aria-labelledby="tab-typescript" hidden>
+            <div class="cmd-grid">
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">Toolkit</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>npm install apcore-toolkit</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="npm install apcore-toolkit" aria-label="Copy npm install apcore-toolkit">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">MCP</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>npm install apcore-mcp</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="npm install apcore-mcp" aria-label="Copy npm install apcore-mcp">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">A2A</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>npm install apcore-a2a</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="npm install apcore-a2a" aria-label="Copy npm install apcore-a2a">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">CLI</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>npm install apcore-cli</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="npm install apcore-cli" aria-label="Copy npm install apcore-cli">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-rust" aria-labelledby="tab-rust" hidden>
+            <div class="cmd-grid">
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">Toolkit</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-toolkit</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="cargo add apcore-toolkit" aria-label="Copy cargo add apcore-toolkit">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">MCP</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-mcp</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="cargo add apcore-mcp" aria-label="Copy cargo add apcore-mcp">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">A2A</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-a2a</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="cargo add apcore-a2a" aria-label="Copy cargo add apcore-a2a">Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div class="cmd-meta">
+                  <span class="cmd-label">CLI</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-cli</code>
+                </div>
+                <button class="copy-btn" type="button" data-copy="cargo add apcore-cli" aria-label="Copy cargo add apcore-cli">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pillars-grid">
+          <div class="pillar-card">
+            <div class="pillar-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <h3 class="pillar-title">Consistent Governance</h3>
+            <p class="pillar-desc">
+              Every invocation across MCP, A2A, and CLI runs through the same APCore execution pipeline — preserving ACLs, approvals, schema checks, and trace evidence.
+            </p>
+          </div>
+          <div class="pillar-card">
+            <div class="pillar-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            </div>
+            <h3 class="pillar-title">Shared Conformance</h3>
+            <p class="pillar-desc">
+              Language-neutral conformance fixtures test Python, TypeScript, and Rust side by side so schema conversion, error mapping, and output bytes stay aligned.
+            </p>
+          </div>
+          <div class="pillar-card">
+            <div class="pillar-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+            </div>
+            <h3 class="pillar-title">Agent-Ready Docs</h3>
+            <p class="pillar-desc">
+              Every surface publishes both a curated <code>llms.txt</code> index and a full-text <code>llms-full.txt</code> bundle alongside its interactive MkDocs site.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="matrix">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Reference Matrix</span>
+          <h2 class="section-title">Packages, compatibility &amp; resources</h2>
+          <p class="section-desc">
+            Current coordinated releases targeting APCore Core <code data-core-target>0.34.0</code>. Each surface is versioned independently and declares its supported Core range in package metadata.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="ref-table">
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Package</th>
+                <th>Version</th>
+                <th>Core Support</th>
+                <th>Conformance</th>
+                <th>LLM Index</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a class="table-name" href="toolkit/">Toolkit</a></td>
+                <td><code class="table-pkg">apcore-toolkit</code></td>
+                <td><code data-component-version="toolkit">0.16.0</code></td>
+                <td><code data-core-support="toolkit">0.33.0 &ndash; 0.34.0</code></td>
+                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/toolkit/conformance" target="_blank" rel="noopener">Fixtures</a></td>
+                <td><a class="table-link" href="toolkit/llms.txt">llms.txt</a><span class="table-sep">/</span><a class="table-link" href="toolkit/llms-full.txt">full</a></td>
+              </tr>
+              <tr>
+                <td><a class="table-name" href="mcp/">MCP</a></td>
+                <td><code class="table-pkg">apcore-mcp</code></td>
+                <td><code data-component-version="mcp">0.24.0</code></td>
+                <td><code data-core-support="mcp">0.34.0</code></td>
+                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/mcp/conformance" target="_blank" rel="noopener">Fixtures</a></td>
+                <td><a class="table-link" href="mcp/llms.txt">llms.txt</a><span class="table-sep">/</span><a class="table-link" href="mcp/llms-full.txt">full</a></td>
+              </tr>
+              <tr>
+                <td><a class="table-name" href="a2a/">A2A</a></td>
+                <td><code class="table-pkg">apcore-a2a</code></td>
+                <td><code data-component-version="a2a">0.9.0</code></td>
+                <td><code data-core-support="a2a">0.34.0</code></td>
+                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/a2a/conformance" target="_blank" rel="noopener">Fixtures</a></td>
+                <td><a class="table-link" href="a2a/llms.txt">llms.txt</a><span class="table-sep">/</span><a class="table-link" href="a2a/llms-full.txt">full</a></td>
+              </tr>
+              <tr>
+                <td><a class="table-name" href="cli/">CLI</a></td>
+                <td><code class="table-pkg">apcore-cli</code></td>
+                <td><code data-component-version="cli">0.15.0</code></td>
+                <td><code data-core-support="cli">0.34.0</code></td>
+                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/cli/conformance" target="_blank" rel="noopener">Fixtures</a></td>
+                <td><a class="table-link" href="cli/llms.txt">llms.txt</a><span class="table-sep">/</span><a class="table-link" href="cli/llms-full.txt">full</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="./">
+            <img class="brand-mark" src="assets/favicon.svg" alt="" width="28" height="28">
+            <span>APCore Surfaces</span>
+          </a>
+          <p class="footer-brand-desc">
+            Metadata toolkit and protocol adapters for the APCore runtime. Part of the APStack open-source ecosystem.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Surfaces</h3>
+          <ul class="footer-list">
+            <li><a href="toolkit/">Toolkit</a></li>
+            <li><a href="mcp/">MCP Adapter</a></li>
+            <li><a href="a2a/">A2A Adapter</a></li>
+            <li><a href="cli/">CLI Adapter</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">APCore Runtime</h3>
+          <ul class="footer-list">
+            <li><a href="https://apcore.apstack.org/" target="_blank" rel="noopener">Overview &amp; Docs</a></li>
+            <li><a href="https://apcore.apstack.org/getting-started/" target="_blank" rel="noopener">Getting Started</a></li>
+            <li><a href="https://apcore.apstack.org/spec/protocol-spec/" target="_blank" rel="noopener">Protocol Specification</a></li>
+            <li><a href="https://apcore.apstack.org/architecture/" target="_blank" rel="noopener">Architecture</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Resources</h3>
+          <ul class="footer-list">
+            <li><a href="https://github.com/apstack/apcore-surfaces" target="_blank" rel="noopener">Surfaces on GitHub</a></li>
+            <li><a href="https://github.com/apstack/apcore" target="_blank" rel="noopener">Core on GitHub</a></li>
+            <li><a href="llms.txt">Root llms.txt</a></li>
+            <li><a href="https://opensource.org/licenses/Apache-2.0" target="_blank" rel="noopener">Apache-2.0 License</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>APStack &middot; APCore Surfaces Documentation</span>
+        <span>Licensed under <a href="https://opensource.org/licenses/Apache-2.0" target="_blank" rel="noopener">Apache-2.0</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var themeKey = "apcore-surfaces-theme";
+      var themeMeta = document.getElementById("theme-color-meta");
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        if (themeMeta) {
+          themeMeta.setAttribute("content", theme === "dark" ? "#0b0f19" : "#4f46e5");
+        }
+      }
+
+      var themeBtn = document.getElementById("theme-toggle");
+      if (themeBtn) {
+        themeBtn.addEventListener("click", function () {
+          var current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+          var next = current === "dark" ? "light" : "dark";
+          applyTheme(next);
+          try {
+            localStorage.setItem(themeKey, next);
+          } catch (_) {}
+        });
+      }
+
+      if (window.matchMedia) {
+        var mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+        var onSchemeChange = function (e) {
+          try {
+            var saved = localStorage.getItem(themeKey);
+            if (saved === "dark" || saved === "light") return;
+          } catch (_) {}
+          applyTheme(e.matches ? "dark" : "light");
+        };
+        if (mediaQuery.addEventListener) {
+          mediaQuery.addEventListener("change", onSchemeChange);
+        } else if (mediaQuery.addListener) {
+          mediaQuery.addListener(onSchemeChange);
+        }
+      }
+
+      var reqLabels = {
+        python: "Requires Python 3.11+ \u00b7 PyPI",
+        typescript: "Requires Node.js 20+ \u00b7 npm",
+        rust: "Requires Rust 1.86+ \u00b7 crates.io"
+      };
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+      var reqEl = document.getElementById("install-req-label");
+
+      function activateTab(tab) {
+        var lang = tab.getAttribute("data-lang");
+        tabs.forEach(function (t) {
+          var selected = t === tab;
+          t.setAttribute("aria-selected", selected ? "true" : "false");
+          t.setAttribute("tabindex", selected ? "0" : "-1");
+          var panel = document.getElementById(t.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !selected;
+        });
+        if (reqEl && reqLabels[lang]) {
+          reqEl.textContent = reqLabels[lang];
+        }
+      }
+
+      tabs.forEach(function (tab, idx) {
+        tab.setAttribute("tabindex", tab.getAttribute("aria-selected") === "true" ? "0" : "-1");
+        tab.addEventListener("click", function () {
+          activateTab(tab);
+        });
+        tab.addEventListener("keydown", function (e) {
+          var nextIdx = null;
+          if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+          if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          if (e.key === "Home") nextIdx = 0;
+          if (e.key === "End") nextIdx = tabs.length - 1;
+          if (nextIdx !== null) {
+            e.preventDefault();
+            activateTab(tabs[nextIdx]);
+            tabs[nextIdx].focus();
+          }
+        });
+      });
+
+      var copyButtons = document.querySelectorAll("[data-copy]");
+      copyButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.getAttribute("data-copy");
+          if (!text) return;
+          var onCopied = function () {
+            btn.textContent = "Copied";
+            btn.classList.add("is-copied");
+            clearTimeout(btn._copyTimer);
+            btn._copyTimer = setTimeout(function () {
+              btn.textContent = "Copy";
+              btn.classList.remove("is-copied");
+            }, 1600);
+          };
+          var fallbackCopy = function () {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              if (document.execCommand("copy")) onCopied();
+            } catch (_) {}
+            document.body.removeChild(ta);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(onCopied).catch(fallbackCopy);
+          } else {
+            fallbackCopy();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

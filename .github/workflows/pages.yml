@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'docs/**'
       - '*/docs/**'
       - '*/mkdocs.yml'
       - '.github/workflows/pages.yml'
@@ -14,6 +15,7 @@ on:
       - '*/CHANGELOG.md'
       - '*/llms.txt'
       - '*/apcore-*-logo.svg'
+      - '*/python/pyproject.toml'
   workflow_dispatch:
 
 concurrency:

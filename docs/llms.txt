@@ -1,0 +1,22 @@
+# APCore Surfaces
+
+> Official metadata toolkit and protocol adapters (MCP, A2A, CLI) for the APCore runtime across Python, TypeScript, and Rust.
+
+## Surface Documentation
+
+- [apcore-toolkit](https://surfaces.apstack.org/toolkit/): Shared scanner, schema extraction, display overlay, AI enhancement, and portable formatting pipeline.
+- [apcore-mcp](https://surfaces.apstack.org/mcp/): Automatic MCP Server (`stdio` and Streamable HTTP) and OpenAI Tools bridge for APCore modules.
+- [apcore-a2a](https://surfaces.apstack.org/a2a/): Automatic A2A 1.0 protocol server, Agent Card generator, streaming task lifecycle, and client.
+- [apcore-cli](https://surfaces.apstack.org/cli/): CLI adapter projecting APCore modules into typed command-line tools with approval gates and shell completions.
+
+## Per-Surface LLM Indexes
+
+- [Toolkit llms.txt](https://surfaces.apstack.org/toolkit/llms.txt) · [Toolkit llms-full.txt](https://surfaces.apstack.org/toolkit/llms-full.txt)
+- [MCP llms.txt](https://surfaces.apstack.org/mcp/llms.txt) · [MCP llms-full.txt](https://surfaces.apstack.org/mcp/llms-full.txt)
+- [A2A llms.txt](https://surfaces.apstack.org/a2a/llms.txt) · [A2A llms-full.txt](https://surfaces.apstack.org/a2a/llms-full.txt)
+- [CLI llms.txt](https://surfaces.apstack.org/cli/llms.txt) · [CLI llms-full.txt](https://surfaces.apstack.org/cli/llms-full.txt)
+
+## Related
+
+- [APCore Runtime & Specification](https://apcore.apstack.org/): Protocol-neutral runtime, specification, and Python/TypeScript/Rust SDKs.
+- [GitHub Repository](https://github.com/apstack/apcore-surfaces): Source code, shared conformance fixtures, and issue tracker.
