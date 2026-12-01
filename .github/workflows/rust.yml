@@ -18,13 +18,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Bootstrap the registry-shaped lockfiles from the reviewed Core commit
-  # while the pinned release is unpublished.
-  CORE_REF: c89df2fcbe9224104151222006eeaa1b91f08d5e
-  CORE_CRATE_VERSION: 0.34.0
-  CORE_CRATE_SHA256: 058a6b8bdece7890ecebbf9d988efc5186f806de838b230cb7c77549d1965228
-
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -62,12 +55,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: apstack/apcore
-          ref: ${{ env.CORE_REF }}
-          path: .ci-apcore-core
-          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.12"
@@ -82,14 +69,12 @@ jobs:
             ${{ matrix.component }}/rust/target
           key: ${{ runner.os }}-cargo-${{ matrix.component }}-${{ hashFiles('*/rust/Cargo.lock') }}
       - run: cargo fmt --package apcore-${{ matrix.component }} -- --check
-      - name: Check and test against the pinned Core and checkout Toolkit
+      - name: Check and test against published Core and checkout Toolkit
         shell: bash
         env:
           COMPONENT: ${{ matrix.component }}
         run: |
-          git -C "$GITHUB_WORKSPACE/.ci-apcore-core" rev-parse HEAD
-          python "$GITHUB_WORKSPACE/scripts/verify-rust-surface.py" "$COMPONENT" source \
-            "$GITHUB_WORKSPACE/.ci-apcore-core/rust"
+          python "$GITHUB_WORKSPACE/scripts/verify-rust-surface.py" "$COMPONENT" source
 
   package:
     needs: changes
@@ -107,37 +92,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: apstack/apcore
-          ref: ${{ env.CORE_REF }}
-          path: .ci-apcore-core
-          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.12"
       - uses: dtolnay/rust-toolchain@stable
-      - name: Build and verify the pinned Core archive digest
-        working-directory: .ci-apcore-core/rust
-        shell: bash
-        env:
-          CARGO_TARGET_DIR: ${{ runner.temp }}/core-dependency-target
-          PINNED_CORE_VERSION: ${{ env.CORE_CRATE_VERSION }}
-          PINNED_CORE_SHA256: ${{ env.CORE_CRATE_SHA256 }}
-        run: |
-          git rev-parse HEAD
-          rustup toolchain install 1.100.0 --profile minimal
-          # Match Core's workspace packaging so its SDK lock records the
-          # packaged macro checksum and registry source.
-          cargo +1.100.0 package --locked --no-verify --all-features -p apcore -p apcore-macros
-          archive="$CARGO_TARGET_DIR/package/apcore-$PINNED_CORE_VERSION.crate"
-          printf '%s  %s\n' "$PINNED_CORE_SHA256" "$archive" | sha256sum --check
-          mkdir "$RUNNER_TEMP/core-dependency"
-          tar -xzf "$archive" --strip-components=1 -C "$RUNNER_TEMP/core-dependency"
       - name: Package and verify the Surface crate
         shell: bash
         env:
           COMPONENT: ${{ matrix.component }}
         run: |
-          python "$GITHUB_WORKSPACE/scripts/verify-rust-surface.py" "$COMPONENT" package \
-            "$RUNNER_TEMP/core-dependency"
+          python "$GITHUB_WORKSPACE/scripts/verify-rust-surface.py" "$COMPONENT" package

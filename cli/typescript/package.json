@@ -49,7 +49,7 @@
     "@vitest/coverage-v8": "^5.1.0",
     "apcore-js": "0.34.0",
     "apcore-toolkit": "0.16.0",
-    "apdev-js": "^0.2.4",
+    "apdev-js": "^0.2.6",
     "eslint": "^10.2.1",
     "tsup": "^8.0.0",
     "typescript": "^5.4.0",

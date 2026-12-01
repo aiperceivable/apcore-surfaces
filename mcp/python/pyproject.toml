@@ -60,7 +60,7 @@ dev = [
     "pytest-cov>=4.0",
     "mypy>=1.0",
     "ruff>=0.1",
-    "apdev[dev]>=0.2.3",
+    "apdev[dev]>=0.2.9",
     "apcore-toolkit[http-proxy]==0.16.0",
 ]
 

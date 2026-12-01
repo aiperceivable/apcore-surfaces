@@ -55,8 +55,8 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(vitest@5.1.0)
       apdev-js:
-        specifier: ^0.2.0
-        version: 0.2.0(typescript@5.9.3)
+        specifier: ^0.2.6
+        version: 0.2.6(typescript@5.9.3)
       eslint:
         specifier: ^10.2.1
         version: 10.8.1
@@ -657,7 +657,7 @@ packages:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
 
   apcore-js@0.34.0:
-    resolution: {integrity: sha512-7SBR/O/BU2y65IjMKaREn4lvXlPGkYFrLCzWvSkyE/IKqAoRntE01ptyWoZHej90bVF0du7tU31J2NhjdJzZRg==}
+    resolution: {integrity: sha512-/KFzOLQJOllbs+6oz5JyS/BJM8rNcj1pickXl6VylzZet6kNB0q89JN5noOAApFt/MxY1fM9gKoeGaXGvJpZ1A==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       typescript: ^5.5.0
@@ -671,8 +671,8 @@ packages:
     peerDependencies:
       '@sinclair/typebox': '>=0.31.0'
 
-  apdev-js@0.2.0:
-    resolution: {integrity: sha512-bBdVf7Go2t4Awnaxwn4O1i8kDnp+nISmNEw2lSJFD7G91euGwVzcbFJ84QvUvyHDEoOKmUg+309q03Dt4qAnmQ==}
+  apdev-js@0.2.6:
+    resolution: {integrity: sha512-Dz6UGfqmVZsEHpKtS8D5iYRHprsDb1fIzw4MtZSnk6+bcXYBSFxX/+1jk8+dUXVJxux2DfdA2Z9ECQWpkCc+3A==}
     hasBin: true
     peerDependencies:
       typescript: ^5.0.0
@@ -1968,7 +1968,7 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  apdev-js@0.2.0(typescript@5.9.3):
+  apdev-js@0.2.6(typescript@5.9.3):
     dependencies:
       commander: 13.1.0
     optionalDependencies:

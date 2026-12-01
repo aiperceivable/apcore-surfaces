@@ -18,9 +18,6 @@ on:
 permissions:
   contents: read
 
-env:
-  CORE_REF: c89df2fcbe9224104151222006eeaa1b91f08d5e
-
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -48,57 +45,36 @@ jobs:
         working-directory: ${{ matrix.component }}/typescript
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - &checkout-core
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: apstack/apcore
-          ref: ${{ env.CORE_REF }}
-          path: .ci-apcore-core
-          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: pnpm/action-setup@v4
         with:
           version: '10.30.1'
-      - &build-core-npm
-        name: Build the pinned Core npm distribution
-        run: |
-          core="$GITHUB_WORKSPACE/.ci-apcore-core/typescript"
-          pnpm --dir "$core" install --frozen-lockfile
-          pnpm --dir "$core" build
-          pnpm --dir "$core" pack --pack-destination "$RUNNER_TEMP"
       - &install-dependencies
-        name: Install dependencies with the Core archive and checkout Toolkit
+        name: Install dependencies with the published Core and checkout Toolkit
         shell: bash
         run: |
           toolkit="$GITHUB_WORKSPACE/toolkit/typescript"
-          archive=( "$RUNNER_TEMP"/apcore-js-*.tgz )
-          installed=$(mktemp -d)
-          npm install --prefix "$installed" --ignore-scripts --no-save --no-package-lock "${archive[0]}"
-          core_root="$installed/node_modules/apcore-js"
-          install_deps() (
-            cd "$1"
+          pnpm --dir "$toolkit" install --ignore-workspace --frozen-lockfile
+          if [[ "$PWD" == "$toolkit" ]]; then exit; fi
+          pnpm --dir "$toolkit" build
+          (
             saved=$(mktemp -d)
             cp package.json pnpm-lock.yaml "$saved/"
             trap 'cp "$saved/package.json" "$saved/pnpm-lock.yaml" .; rm -rf "$saved"' EXIT
-            CORE_ROOT="$core_root" TOOLKIT="$toolkit" node --input-type=module <<'JS'
+            TOOLKIT="$toolkit" node --input-type=module <<'JS'
           import { readFileSync, writeFileSync } from 'node:fs';
 
           const file = 'package.json';
           const manifest = JSON.parse(readFileSync(file, 'utf8'));
           manifest.pnpm ??= {};
           const overrides = manifest.pnpm.overrides ??= {};
-          overrides['apcore-js'] = 'link:' + process.env.CORE_ROOT;
-          if (process.cwd() !== process.env.TOOLKIT) overrides['apcore-toolkit'] = 'link:' + process.env.TOOLKIT;
+          overrides['apcore-toolkit'] = 'link:' + process.env.TOOLKIT;
           writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
           JS
             pnpm install --ignore-workspace --no-frozen-lockfile
           )
-          install_deps "$toolkit"
-          if [[ "$PWD" == "$toolkit" ]]; then exit; fi
-          pnpm --dir "$toolkit" build
-          install_deps "$PWD"
           TOOLKIT="$toolkit" node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import { realpathSync } from 'node:fs';
@@ -139,14 +115,12 @@ jobs:
         working-directory: ${{ matrix.component }}/typescript
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - *checkout-core
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: pnpm/action-setup@v4
         with:
           version: '10.30.1'
-      - *build-core-npm
       - *install-dependencies
       - run: pnpm build
       - name: Pack and install as an external consumer
@@ -154,6 +128,5 @@ jobs:
         env:
           COMPONENT: ${{ matrix.component }}
         run: |
-          archives=( "$RUNNER_TEMP"/apcore-js-*.tgz )
           bash "$GITHUB_WORKSPACE/scripts/verify-typescript-surface-package.sh" \
-            "$COMPONENT" "${archives[0]}" 0.34.0
+            "$COMPONENT" "apcore-js@0.34.0" 0.34.0
