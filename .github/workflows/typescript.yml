@@ -9,6 +9,7 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.github/workflows/typescript.yml'
+      - 'scripts/ci-components.py'
       - 'scripts/verify-typescript-surface-package.sh'
   pull_request:
     paths: *typescript-paths
@@ -21,13 +22,27 @@ env:
   CORE_REF: c89df2fcbe9224104151222006eeaa1b91f08d5e
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      components: ${{ steps.select.outputs.components }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: select
+        run: python3 scripts/ci-components.py typescript
+
   test:
+    needs: changes
+    if: needs.changes.outputs.components != '[]'
     name: TypeScript (${{ matrix.component }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        component: [toolkit, mcp, a2a, cli]
+        component: ${{ fromJSON(needs.changes.outputs.components) }}
     defaults:
       run:
         working-directory: ${{ matrix.component }}/typescript
@@ -111,12 +126,14 @@ jobs:
         if: matrix.component == 'toolkit'
 
   package:
+    needs: changes
+    if: needs.changes.outputs.components != '[]'
     name: npm distribution (${{ matrix.component }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        component: [toolkit, mcp, a2a, cli]
+        component: ${{ fromJSON(needs.changes.outputs.components) }}
     defaults:
       run:
         working-directory: ${{ matrix.component }}/typescript

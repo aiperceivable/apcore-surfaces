@@ -13,6 +13,7 @@ on:
       - '*/README.md'
       - '*/CHANGELOG.md'
       - '*/llms.txt'
+      - '*/apcore-*-logo.svg'
   workflow_dispatch:
 
 concurrency:
