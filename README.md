@@ -26,6 +26,22 @@ Rust and TypeScript component lockfiles pin the independent package graphs.
 The distribution workflows verify component builds with these locks and the
 published manifests' registry dependencies.
 
+## Continuous integration
+
+Source and distribution checks run for the affected language and component.
+Changes to a component's `conformance/` directory run its Python, Rust, and
+TypeScript checks. Toolkit implementation changes also run MCP, A2A, and CLI
+for the same language. Changes to a language's workspace files run its full
+component matrix. You can run each full matrix manually from GitHub Actions.
+
+Pull requests build the affected documentation sites. On `main`, the Pages
+workflow builds and publishes the combined site.
+
+For Core candidate compatibility, manually run
+[Core distribution verification](https://github.com/apstack/apcore/actions/workflows/packages.yml)
+at the candidate commit. Supply its completed run ID to the
+[Core candidate compatibility workflow](.github/workflows/core-candidate.yml).
+
 ## Coordinated release candidates
 
 | Component | PyPI, npm, and crates.io |

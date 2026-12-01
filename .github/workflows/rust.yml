@@ -3,21 +3,16 @@ name: Rust surfaces
 on:
   push:
     branches: [main]
-    paths:
+    paths: &rust-paths
       - '*/rust/**'
       - '*/conformance/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/rust.yml'
+      - 'scripts/ci-components.py'
       - 'scripts/verify-rust-surface.py'
   pull_request:
-    paths:
-      - '*/rust/**'
-      - '*/conformance/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - '.github/workflows/rust.yml'
-      - 'scripts/verify-rust-surface.py'
+    paths: *rust-paths
   workflow_dispatch:
 
 permissions:
@@ -31,16 +26,34 @@ env:
   CORE_CRATE_SHA256: 058a6b8bdece7890ecebbf9d988efc5186f806de838b230cb7c77549d1965228
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      components: ${{ steps.select.outputs.components }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: select
+        run: python3 scripts/ci-components.py rust
+
   source:
-    name: Rust source tests (${{ matrix.component }})
+    needs: changes
+    if: needs.changes.outputs.components != '[]'
+    name: Rust source tests (${{ matrix.component }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        component: [toolkit, mcp, a2a, cli]
-        os: [ubuntu-latest]
-        include:
-          - component: mcp
+        component: ${{ fromJSON(needs.changes.outputs.components) }}
+        os: [ubuntu-latest, windows-latest]
+        exclude:
+          - component: toolkit
+            os: windows-latest
+          - component: a2a
+            os: windows-latest
+          - component: cli
             os: windows-latest
     defaults:
       run:
@@ -68,7 +81,7 @@ jobs:
             ~/.cargo/git
             ${{ matrix.component }}/rust/target
           key: ${{ runner.os }}-cargo-${{ matrix.component }}-${{ hashFiles('*/rust/Cargo.lock') }}
-      - run: cargo fmt --all -- --check
+      - run: cargo fmt --package apcore-${{ matrix.component }} -- --check
       - name: Check and test against the pinned Core and checkout Toolkit
         shell: bash
         env:
@@ -79,12 +92,14 @@ jobs:
             "$GITHUB_WORKSPACE/.ci-apcore-core/rust"
 
   package:
+    needs: changes
+    if: needs.changes.outputs.components != '[]'
     name: Rust crate verification (${{ matrix.component }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        component: [toolkit, mcp, a2a, cli]
+        component: ${{ fromJSON(needs.changes.outputs.components) }}
     defaults:
       run:
         working-directory: ${{ matrix.component }}/rust

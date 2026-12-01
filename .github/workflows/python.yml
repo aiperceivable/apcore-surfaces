@@ -10,6 +10,7 @@ on:
       - 'uv.lock'
       - 'mcp/examples/management-reference/**'
       - '.github/workflows/python.yml'
+      - 'scripts/ci-components.py'
   pull_request:
     paths: *python-paths
   workflow_dispatch:
@@ -21,16 +22,34 @@ env:
   CORE_REF: c89df2fcbe9224104151222006eeaa1b91f08d5e
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      components: ${{ steps.select.outputs.components }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: select
+        run: python3 scripts/ci-components.py python
+
   test:
+    needs: changes
+    if: needs.changes.outputs.components != '[]'
     name: Python ${{ matrix.version }} (${{ matrix.component }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        component: [toolkit, mcp, a2a, cli]
-        version: ['3.12']
-        include:
-          - component: toolkit
+        component: ${{ fromJSON(needs.changes.outputs.components) }}
+        version: ['3.12', '3.11']
+        exclude:
+          - component: mcp
+            version: '3.11'
+          - component: a2a
+            version: '3.11'
+          - component: cli
             version: '3.11'
     defaults:
       run:
@@ -93,12 +112,14 @@ jobs:
           "$legacy/bin/python" "$example/legacy_smoke.py" "$reference/bin/python"
 
   package:
+    needs: changes
+    if: needs.changes.outputs.components != '[]'
     name: Python distribution (${{ matrix.component }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        component: [toolkit, mcp, a2a, cli]
+        component: ${{ fromJSON(needs.changes.outputs.components) }}
     defaults:
       run:
         working-directory: ${{ matrix.component }}/python

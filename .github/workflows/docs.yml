@@ -6,34 +6,49 @@ on:
       - '*/docs/**'
       - '*/mkdocs.yml'
       - '.github/workflows/docs.yml'
+      - 'scripts/ci-components.py'
+      - 'scripts/test_ci_components.py'
       - 'scripts/build-docs.sh'
       - '*/scripts/gen_llms_full.py'
       - '*/README.md'
       - '*/CHANGELOG.md'
       - '*/llms.txt'
+      - '*/apcore-*-logo.svg'
+  # Pages already builds the complete site on main when documentation changes.
   push:
     branches: [main]
     paths:
-      - '*/docs/**'
-      - '*/mkdocs.yml'
       - '.github/workflows/docs.yml'
-      - 'scripts/build-docs.sh'
-      - '*/scripts/gen_llms_full.py'
-      - '*/README.md'
-      - '*/CHANGELOG.md'
-      - '*/llms.txt'
+      - 'scripts/ci-components.py'
+      - 'scripts/test_ci_components.py'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      components: ${{ steps.select.outputs.components }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test component selection
+        run: python3 -m unittest discover -s scripts -p test_ci_components.py
+      - id: select
+        run: python3 scripts/ci-components.py docs
+
   docs:
+    needs: changes
+    if: needs.changes.outputs.components != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        component: [toolkit, mcp, a2a, cli]
+        component: ${{ fromJSON(needs.changes.outputs.components) }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
