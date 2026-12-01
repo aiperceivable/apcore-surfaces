@@ -10,3 +10,7 @@ allowBuilds:
 onlyBuiltDependencies:
   - esbuild
   - keytar
+minimumReleaseAgeExclude:
+  - apcore-js
+  - apcore-toolkit
+  - apdev-js
