@@ -15,11 +15,11 @@ importers:
         specifier: ^8.17.1
         version: 8.20.0
       apcore-js:
-        specifier: 0.34.0
-        version: 0.34.0(typescript@5.9.3)
+        specifier: 0.34.1
+        version: 0.34.1(typescript@5.9.3)
       apcore-toolkit:
-        specifier: 0.16.0
-        version: 0.16.0(@sinclair/typebox@0.34.48)(typescript@5.9.3)
+        specifier: 0.16.1
+        version: 0.16.1(@sinclair/typebox@0.34.48)(typescript@5.9.3)
       jsonwebtoken:
         specifier: '>=9.0.3'
         version: 9.0.3
@@ -619,8 +619,8 @@ packages:
     resolution: {integrity: sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==}
     engines: {node: '>=8'}
 
-  apcore-js@0.34.0:
-    resolution: {integrity: sha512-/KFzOLQJOllbs+6oz5JyS/BJM8rNcj1pickXl6VylzZet6kNB0q89JN5noOAApFt/MxY1fM9gKoeGaXGvJpZ1A==}
+  apcore-js@0.34.1:
+    resolution: {integrity: sha512-LupNinDxFnpiyvHVskhOjtDrSL5FlJDcE2BQnMkdLEMFWfzw4Mj8yAH7yjd99OkSeMABBrI1WWXKucLJevfeGg==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       typescript: ^5.5.0
@@ -628,8 +628,8 @@ packages:
       typescript:
         optional: true
 
-  apcore-toolkit@0.16.0:
-    resolution: {integrity: sha512-Fpp041Q8NJf8F8os0WI1Db+Dll0DeUNsWly68ZCyP/rR4/E0Y0OG6AMZtUfNmOqlrRfIem+zbZFZxf5JVxP6Sw==}
+  apcore-toolkit@0.16.1:
+    resolution: {integrity: sha512-vMk7fOzRSSHO+XhYJOUGAmytg3/xvI6UGcb3OjcZeWIj4OM/xS0OKnJ6MhdQiHNnRSYyP1xz4iCZi50bLwxwsw==}
     engines: {node: '>=20.10.0'}
     peerDependencies:
       '@sinclair/typebox': '>=0.31.0'
@@ -1938,7 +1938,7 @@ snapshots:
     dependencies:
       color-convert: 2.0.1
 
-  apcore-js@0.34.0(typescript@5.9.3):
+  apcore-js@0.34.1(typescript@5.9.3):
     dependencies:
       '@sinclair/typebox': 0.34.48
       js-yaml: 4.3.2
@@ -1946,11 +1946,11 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
 
-  apcore-toolkit@0.16.0(@sinclair/typebox@0.34.48)(typescript@5.9.3):
+  apcore-toolkit@0.16.1(@sinclair/typebox@0.34.48)(typescript@5.9.3):
     dependencies:
       '@sinclair/typebox': 0.34.48
       ajv: 8.20.0
-      apcore-js: 0.34.0(typescript@5.9.3)
+      apcore-js: 0.34.1(typescript@5.9.3)
       js-yaml: 4.3.2
     transitivePeerDependencies:
       - typescript

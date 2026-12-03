@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ErrorCodes, ModuleError, SchemaValidationError } from "apcore-js";
+import { ErrorCodes, ModuleError, SchemaValidationError, StandardValidationError } from "apcore-js";
 import {
   ErrorMapper,
   carriesCallerDetail,
@@ -295,6 +295,18 @@ describe("message-widening policy", () => {
     // this function.
     expect(isServerSideSchemaError("Configuration validation failed (1 error(s)):")).toBe(false);
     expect(isServerSideSchemaError("width: must be integer")).toBe(false);
+  });
+
+  it.each([
+    [false, -32603, "Internal server error"],
+    [true, -32602, "/width [standardSchema]: Width must be positive"],
+  ])("classifies a Standard Schema input error with userFixable=%s", (userFixable, code, message) => {
+    const error = new StandardValidationError("Input validation failed", [
+      { path: "/width", keyword: "standardSchema", message: "Width must be positive" },
+    ], { userFixable });
+
+    expect(mapper.toJsonRpcError(error)).toEqual({ code, message });
+    expect(carriesCallerDetail(error)).toBe(userFixable);
   });
 });
 

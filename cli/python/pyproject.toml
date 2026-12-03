@@ -26,8 +26,8 @@ classifiers = [
     "Environment :: Console",
 ]
 dependencies = [
-    "apcore[config,discovery]==0.34.0",
-    "apcore-toolkit[http-proxy]==0.16.0",
+    "apcore[config,discovery]==0.34.1",
+    "apcore-toolkit[http-proxy]==0.16.1",
     "click>=8.1",
     "jsonschema>=4.20",
     "rich>=13.0",

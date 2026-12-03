@@ -25,6 +25,9 @@ Toolkit source in this checkout.
 Rust and TypeScript component lockfiles pin the independent package graphs.
 The distribution workflows verify component builds with these locks and the
 published manifests' registry dependencies.
+The adapter locks record the Toolkit `0.16.1` candidate archives until Toolkit
+is published. Before publishing the adapters, refresh their standalone locks
+against the downloaded registry packages to confirm the published checksums.
 
 ## Continuous integration
 
@@ -46,12 +49,12 @@ at the candidate commit. Supply its completed run ID to the
 
 | Component | PyPI, npm, and crates.io |
 | --- | --- |
-| Toolkit | `0.16.0` |
+| Toolkit | `0.16.1` |
 | MCP | `0.24.0` |
 | A2A | `0.9.0` |
 | CLI | `0.15.0` |
 
-MCP, A2A, and CLI target Core `0.34.0` and use this Toolkit candidate where they
+MCP, A2A, and CLI target Core `0.34.1` and use this Toolkit candidate where they
 pin Toolkit. Toolkit also supports Core `0.33.0` as its minimum. See each package's
 changelog for migration details and known limitations. The planned release order is
 Core, Toolkit, then MCP, A2A, and CLI.

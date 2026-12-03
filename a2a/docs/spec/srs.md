@@ -969,13 +969,13 @@ Only `true` flags are emitted, matching how the apcore MCP binding maps the same
 | **Priority** | P0 |
 | **PRD Trace** | FR-007 |
 
-**Description:** The system SHALL map apcore `SchemaValidationError` to JSON-RPC error code -32602 (Invalid params) with field-level validation details.
+**Description:** The system SHALL map caller-correctable apcore `SchemaValidationError` to JSON-RPC error code -32602 (Invalid params) with field-level validation details. A module output validation failure or a TypeScript `StandardValidationError` marked `userFixable: false` SHALL use the internal error response in FR-ERR-004.
 
 **Rationale:** Validation errors must be actionable. Field-level details enable clients to correct their input without guessing.
 
 **Acceptance Criteria:**
-1. `SchemaValidationError` SHALL produce JSON-RPC error with code -32602.
-2. The validation failure detail SHALL be conveyed in the error `message`.
+1. Caller-correctable `SchemaValidationError` SHALL produce JSON-RPC error with code -32602 and convey the validation detail in the error `message`.
+2. Server-side validation failures SHALL produce JSON-RPC error with code -32603 and message `"Internal server error"`. A failed task status SHALL use the same message without validator details or guidance.
 3. The JSON-RPC error object is `{code, message}` only; no `data` field is emitted in v0.4.
 
 ---

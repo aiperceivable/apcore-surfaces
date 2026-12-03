@@ -6,12 +6,12 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python Version](https://img.shields.io/badge/python-3.11%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/python)
-[![Python SDK](https://img.shields.io/badge/python_sdk-0.16.0-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/python)
+[![Python SDK](https://img.shields.io/badge/python_sdk-0.16.1-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/python)
 [![TypeScript Version](https://img.shields.io/badge/typescript-5.0%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/typescript)
-[![TypeScript SDK](https://img.shields.io/badge/typescript_sdk-0.16.0-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/typescript)
+[![TypeScript SDK](https://img.shields.io/badge/typescript_sdk-0.16.1-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/typescript)
 [![Rust Version](https://img.shields.io/badge/rust-1.86%2B-blue)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/rust)
-[![Rust SDK](https://img.shields.io/badge/rust_sdk-0.16.0-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/rust)
-[![apcore](https://img.shields.io/badge/apcore-0.33.0--0.34.0-orange)](https://github.com/aiperceivable/apcore)
+[![Rust SDK](https://img.shields.io/badge/rust_sdk-0.16.1-green)](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit/rust)
+[![apcore](https://img.shields.io/badge/apcore-0.33.0--0.34.1-orange)](https://github.com/aiperceivable/apcore)
 
 **apcore-toolkit** is a cross-language metadata pipeline for the [apcore](https://github.com/aiperceivable/apcore) ecosystem. It turns framework routes, convention-based functions, or complete OpenAPI 3.0/3.1 documents into portable `ScannedModule` values, then refines, presents, exports, or registers them for downstream surfaces.
 
@@ -44,14 +44,14 @@ Available in:
     ```bash
     pip install apcore-toolkit
     ```
-    Requires Python 3.11+ and apcore 0.33.0–0.34.0.
+    Requires Python 3.11+ and apcore 0.33.0–0.34.1.
 
 === "📘 TypeScript"
 
     ```bash
     npm install apcore-toolkit
     ```
-    Requires Node.js 20+ and apcore-js 0.33.0–0.34.0.
+    Requires Node.js 20+ and apcore-js 0.33.0–0.34.1.
 
 === "🦀 Rust"
 
@@ -59,7 +59,7 @@ Available in:
     [dependencies]
     apcore-toolkit = "0.16"
     ```
-    Requires Rust 1.86+ and apcore 0.33.0–0.34.0.
+    Requires Rust 1.86+ and apcore 0.33.0–0.34.1.
 
 ---
 

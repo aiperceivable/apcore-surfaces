@@ -52,19 +52,19 @@ By reading the existing apcore metadata—including `input_schema`, `output_sche
     ```bash
     pip install apcore-a2a
     ```
-    *Requires Python 3.11+, `apcore == 0.34.0`, and `apcore-toolkit == 0.16.0`.*
+    *Requires Python 3.11+, `apcore == 0.34.1`, and `apcore-toolkit == 0.16.1`.*
 
 === "TypeScript"
     ```bash
     npm install apcore-a2a
     ```
-    *Requires Node.js 20+, `apcore-js@0.34.0`, and `apcore-toolkit@0.16.0`.*
+    *Requires Node.js 20+, `apcore-js@0.34.1`, and `apcore-toolkit@0.16.1`.*
 
 === "Rust"
     ```bash
     cargo add apcore-a2a
     ```
-    *Requires Rust 1.86+, `apcore = "=0.34.0"`, and `apcore-toolkit = "=0.16.0"`.*
+    *Requires Rust 1.86+, `apcore = "=0.34.1"`, and `apcore-toolkit = "=0.16.1"`.*
 
 ---
 

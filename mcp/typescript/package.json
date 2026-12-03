@@ -51,8 +51,8 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.0",
     "ajv": "^8.17.1",
-    "apcore-js": "0.34.0",
-    "apcore-toolkit": "0.16.0",
+    "apcore-js": "0.34.1",
+    "apcore-toolkit": "0.16.1",
     "jsonwebtoken": ">=9.0.3",
     "mcp-embedded-ui": ">=0.5.1"
   },

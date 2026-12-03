@@ -59,6 +59,9 @@ permissions:
   contents: read
   actions: read
 
+env:
+  CORE_CANDIDATE_VERSION: '0.34.1'
+
 jobs:
   verify-source:
     runs-on: ubuntu-latest
@@ -201,7 +204,7 @@ jobs:
           assert core_path == installed.locate_file("apcore/__init__.py").resolve()
           assert toolkit_path == toolkit_expected.resolve()
           if os.environ["CORE_MODE"] == "candidate":
-              assert installed.version == "0.34.0"
+              assert installed.version == os.environ["CORE_CANDIDATE_VERSION"]
               origin = json.loads(installed.read_text("direct_url.json") or "{}")
               assert origin.get("url") == Path(os.environ["CORE_INSTALL"]).resolve().as_uri()
               assert callable(getattr(Executor, "stream_with_completion", None))
@@ -356,7 +359,7 @@ jobs:
           assert.ok(coreEntry.startsWith(core + sep));
           assert.equal(toolkitEntry, realpathSync(resolve(process.env.TOOLKIT_ROOT, 'dist/index.js')));
           if (process.env.CORE_MODE === 'candidate') {
-            assert.equal(coreVersion, '0.34.0');
+            assert.equal(coreVersion, process.env.CORE_CANDIDATE_VERSION);
             assert.equal(typeof Executor.prototype.streamWithCompletion, 'function');
             assert.equal(typeof APCore.prototype.streamWithCompletion, 'function');
             assert.equal(typeof Context.prototype.reportProgress, 'function');
@@ -368,7 +371,7 @@ jobs:
             )
           done
           core_version=0.33.0
-          if [[ "$CORE_MODE" == candidate ]]; then core_version=0.34.0; fi
+          if [[ "$CORE_MODE" == candidate ]]; then core_version="$CORE_CANDIDATE_VERSION"; fi
           bash "$GITHUB_WORKSPACE/scripts/verify-typescript-surface-package.sh" \
             "$COMPONENT" "$core_package" "$core_version"
       - run: pnpm lint
@@ -453,8 +456,8 @@ jobs:
           crate="${crates[0]}"
           version="${crate##*/apcore-}"
           version="${version%.crate}"
-          if [[ "$version" != 0.34.0 ]]; then
-            echo "Expected the Core 0.34.0 crate." >&2
+          if [[ "$version" != "$CORE_CANDIDATE_VERSION" ]]; then
+            echo "Expected the Core $CORE_CANDIDATE_VERSION crate." >&2
             exit 1
           fi
           if [[ "$CORE_MODE" == candidate && -n "$EXPECTED_SHA256" ]]; then

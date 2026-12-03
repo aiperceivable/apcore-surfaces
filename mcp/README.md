@@ -41,21 +41,21 @@
     ```bash
     pip install apcore-mcp
     ```
-    *Requires Python 3.11+, `apcore == 0.34.0`, and `apcore-toolkit == 0.16.0`. The optional `[markdown]` extra adds Markdown tool descriptions.*
+    *Requires Python 3.11+, `apcore == 0.34.1`, and `apcore-toolkit == 0.16.1`. The optional `[markdown]` extra adds Markdown tool descriptions.*
 
 === "📘 TypeScript"
 
     ```bash
     npm install apcore-mcp
     ```
-    *Requires Node.js 20+, `apcore-js@0.34.0`, and `apcore-toolkit@0.16.0`.*
+    *Requires Node.js 20+, `apcore-js@0.34.1`, and `apcore-toolkit@0.16.1`.*
 
 === "🦀 Rust"
 
     ```bash
     cargo add apcore-mcp
     ```
-    *Requires Rust 1.86+, `apcore = "=0.34.0"`, and `apcore-toolkit = "=0.16.0"`.*
+    *Requires Rust 1.86+, `apcore = "=0.34.1"`, and `apcore-toolkit = "=0.16.1"`.*
 
 ---
 

@@ -22,8 +22,8 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [dependencies]
-apcore = { version = "=0.34.0", default-features = false, features = ["config", "sys-modules"] }
-apcore-toolkit = "=0.16.0"
+apcore = { version = "=0.34.1", default-features = false, features = ["config", "sys-modules"] }
+apcore-toolkit = "=0.16.1"
 mcp-embedded-ui = "0.5"
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }

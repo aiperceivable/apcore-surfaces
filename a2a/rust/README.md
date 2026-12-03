@@ -41,8 +41,8 @@ Built on [axum](https://github.com/tokio-rs/axum) and [tokio](https://tokio.rs/)
 ## Requirements
 
 - Rust >= 1.86 (edition 2021)
-- `apcore` = `0.34.0` (with `discovery` and `sys-modules` features)
-- `apcore-toolkit` = `0.16.0`
+- `apcore` = `0.34.1` (with `discovery` and `sys-modules` features)
+- `apcore-toolkit` = `0.16.1`
 
 ---
 

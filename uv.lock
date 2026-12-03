@@ -263,7 +263,7 @@ wheels = [
 
 [[package]]
 name = "apcore"
-version = "0.34.0"
+version = "0.34.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jsonschema" },
@@ -271,9 +271,9 @@ dependencies = [
     { name = "referencing" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/dc/45/a62195d6e46bb10dd05178194af878daed7cbe8ecae91a7e27fa9402b20e/apcore-0.34.0.tar.gz", hash = "sha256:238135507704b6cfb88a4d3e06e231eb531a0ee621214f963d6cec9fdc5666a4", size = 863795, upload-time = "2026-12-01T03:33:30.477Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/aa/6c/5bf3ac82766874dea226dd1ec6b80a7c0c2dd319229b60e8d7bae6f4f88d/apcore-0.34.1.tar.gz", hash = "sha256:62c23e68ae289cffc0c1bb1a9e9ac3db47d45093be44853c84d1939690ee0a1f", size = 861003, upload-time = "2026-12-03T08:19:09.217Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c2/d4/768bc9ac3339f6b188dd6d50400036840605cd44038970d11fb8cf39b73b/apcore-0.34.0-py3-none-any.whl", hash = "sha256:959e28ff5b682aeeeb63ba3492aed63b00de04c3858c53c5425555a86ad96c2a", size = 500894, upload-time = "2026-12-01T03:33:28.459Z" },
+    { url = "https://files.pythonhosted.org/packages/9c/c2/79ebb996e939d783d2bce0b3ac655ab5e15077bd8ad38d2ef1cd24b3417a/apcore-0.34.1-py3-none-any.whl", hash = "sha256:4465a97452c7a5f474c60ac7a80d91081dde1cbf66b3d805c1ffbc8b5e5c9d18", size = 501049, upload-time = "2026-12-03T08:19:07.321Z" },
 ]
 
 [package.optional-dependencies]
@@ -315,7 +315,7 @@ openapi = [
 [package.metadata]
 requires-dist = [
     { name = "a2a-sdk", extras = ["http-server"], specifier = ">=1.1.2" },
-    { name = "apcore", extras = ["config", "discovery"], specifier = "==0.34.0" },
+    { name = "apcore", extras = ["config", "discovery"], specifier = "==0.34.1" },
     { name = "apcore-toolkit", editable = "toolkit/python" },
     { name = "apcore-toolkit", extras = ["http-proxy"], marker = "extra == 'openapi'", editable = "toolkit/python" },
     { name = "apdev", extras = ["dev"], marker = "extra == 'dev'", specifier = ">=0.2.9" },
@@ -358,7 +358,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "apcore", extras = ["config", "discovery"], specifier = "==0.34.0" },
+    { name = "apcore", extras = ["config", "discovery"], specifier = "==0.34.1" },
     { name = "apcore-toolkit", extras = ["http-proxy"], editable = "toolkit/python" },
     { name = "apdev", extras = ["dev"], marker = "extra == 'dev'", specifier = ">=0.2.9" },
     { name = "click", specifier = ">=8.1" },
@@ -407,7 +407,7 @@ openapi = [
 
 [package.metadata]
 requires-dist = [
-    { name = "apcore", extras = ["config", "discovery"], specifier = "==0.34.0" },
+    { name = "apcore", extras = ["config", "discovery"], specifier = "==0.34.1" },
     { name = "apcore-toolkit", marker = "extra == 'markdown'", editable = "toolkit/python" },
     { name = "apcore-toolkit", extras = ["http-proxy"], marker = "extra == 'dev'", editable = "toolkit/python" },
     { name = "apcore-toolkit", extras = ["http-proxy"], marker = "extra == 'openapi'", editable = "toolkit/python" },
@@ -442,7 +442,7 @@ dev = [{ name = "aiohttp" }]
 
 [[package]]
 name = "apcore-toolkit"
-version = "0.16.0"
+version = "0.16.1"
 source = { editable = "toolkit/python" }
 dependencies = [
     { name = "apcore" },
@@ -471,7 +471,7 @@ json-schema = [
 
 [package.metadata]
 requires-dist = [
-    { name = "apcore", specifier = ">=0.33.0,<=0.34.0" },
+    { name = "apcore", specifier = ">=0.33.0,<=0.34.1" },
     { name = "apdev", extras = ["dev"], marker = "extra == 'dev'", specifier = ">=0.2.9" },
     { name = "httpx", marker = "extra == 'auth'", specifier = ">=0.24" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.24" },

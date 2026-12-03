@@ -129,4 +129,4 @@ jobs:
           COMPONENT: ${{ matrix.component }}
         run: |
           bash "$GITHUB_WORKSPACE/scripts/verify-typescript-surface-package.sh" \
-            "$COMPONENT" "apcore-js@0.34.0" 0.34.0
+            "$COMPONENT" "apcore-js@0.34.1" 0.34.1

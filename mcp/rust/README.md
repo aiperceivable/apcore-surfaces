@@ -39,7 +39,7 @@ cargo add apcore-mcp
 cargo install apcore-mcp
 ```
 
-Requires Rust 1.86 or later, `apcore = 0.34.0` with `config` and `sys-modules`, and `apcore-toolkit = 0.16.0`.
+Requires Rust 1.86 or later, `apcore = 0.34.1` with `config` and `sys-modules`, and `apcore-toolkit = 0.16.1`.
 Registry-based installation requires a compatible APCore release on crates.io.
 When testing a locally unpacked prerelease, resolve both this crate and Toolkit against
 the same unpacked APCore package and confirm with `cargo metadata`.

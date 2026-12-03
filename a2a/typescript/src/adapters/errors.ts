@@ -1,4 +1,4 @@
-import { ErrorCodes } from "apcore-js";
+import { ErrorCodes, StandardValidationError } from "apcore-js";
 
 const CODE_METHOD_NOT_FOUND = -32601;
 const CODE_INVALID_PARAMS = -32602;
@@ -117,9 +117,7 @@ export class ErrorMapper {
     }
 
     if (errorCode === ErrorCodes.SCHEMA_VALIDATION_ERROR) {
-      // apcore raises the one code for output validation too, which the caller
-      // can do nothing about -- see isServerSideSchemaError.
-      if (isServerSideSchemaError((error as { message: string }).message)) {
+      if (isServerSideSchemaError(error)) {
         return { code: CODE_INTERNAL_ERROR, message: "Internal server error" };
       }
       return { code: CODE_INVALID_PARAMS, message: schemaErrorMessage(error) };
@@ -213,24 +211,16 @@ function schemaErrorMessage(error: Error): string {
 const SERVER_SIDE_SCHEMA_PREFIXES = ["Output validation failed"] as const;
 
 /**
- * Whether a `SCHEMA_VALIDATION_ERROR` is about something the *server* produced
- * rather than something the caller sent.
- *
- * Reporting an output-validation failure as `-32602 Invalid params` tells the
- * caller to fix a request that was correct, and the default `aiGuidance` apcore
- * attaches to `SchemaValidationError` says "Input validation failed" and points
- * at a `details.errors` field an A2A caller never receives. Those are
- * server-side defects and belong behind the fixed internal string.
- *
- * The direction label apcore puts at the front of the message is the only signal
- * that exists, so this matches that prefix. Anything unrecognized keeps the
- * caller-facing detail -- including a module that raises the code itself with
- * its own wording, whose message srs FR-ERR-002 requires the caller to see.
- * Failing to recognize a server-side error therefore preserves the previous
- * behaviour; it never masks a caller-fixable one by mistake.
+ * Core marks Standard Schema validator failures that the caller cannot fix.
+ * Other output validation failures are identified by Core's direction label.
+ * Unrecognized schema failures retain the caller-facing detail in FR-ERR-002.
  */
-export function isServerSideSchemaError(message: string): boolean {
-  return SERVER_SIDE_SCHEMA_PREFIXES.some((prefix) => message.startsWith(prefix));
+export function isServerSideSchemaError(error: unknown): boolean {
+  if (error instanceof StandardValidationError && error.userFixable === false) {
+    return true;
+  }
+  const message = typeof error === "string" ? error : (error as { message?: unknown } | null)?.message;
+  return typeof message === "string" && SERVER_SIDE_SCHEMA_PREFIXES.some((prefix) => message.startsWith(prefix));
 }
 
 /**
@@ -265,7 +255,7 @@ export function carriesCallerDetail(error: unknown, discloseRefusalReason = fals
     return true;
   }
   if (code === ErrorCodes.SCHEMA_VALIDATION_ERROR) {
-    return !isServerSideSchemaError(String((error as { message?: string }).message ?? ""));
+    return !isServerSideSchemaError(error);
   }
   // The three governance codes move into and out of this partition with the
   // flag, so the task-status surface forwards exactly what the JSON-RPC surface

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { Context, ErrorCodes, ModuleError } from "apcore-js";
+import { Context, ErrorCodes, ModuleError, StandardValidationError } from "apcore-js";
 import { AgentCard, Message, Part, Role, TaskState } from "@a2a-js/sdk";
 import { TaskNotCancelableError } from "@a2a-js/sdk/errors";
 import { DefaultRequestHandler, InMemoryTaskStore, ServerCallContext } from "@a2a-js/sdk/server";
@@ -486,6 +486,14 @@ describe("failed-task error classification", () => {
       { errors: [{ path: "/items/0/width", keyword: "type", message: "must be integer" }] },
     ));
     expect(text).toContain("/items/0/width [type]: must be integer");
+  });
+
+  it("keeps an input validator failure generic in the failed task status", async () => {
+    const error = new StandardValidationError("Input validation failed", [
+      { path: "", keyword: "standardSchema", message: "Standard Schema validator failed" },
+    ], { userFixable: false, aiGuidance: "Ask the module owner to inspect the validator" });
+
+    expect(await failedText(error)).toBe("Internal server error");
   });
 
   it("names the field on a schema-validation error", async () => {
