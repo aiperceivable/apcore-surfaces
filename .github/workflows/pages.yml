@@ -1,14 +1,22 @@
-name: Deploy verified Surfaces documentation
+name: Deploy Surfaces documentation
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'scripts/build-site.sh'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
     inputs:
       release_run_id:
-        description: Successful Surfaces release verification run ID
-        required: true
+        description: Optional successful Surfaces release verification run ID (omit to deploy current main docs)
+        required: false
         type: string
       previous_release_run_ids:
         description: Optional JSON array of trusted run IDs for unchanged SDK versions
+        required: false
         type: string
 
 concurrency:
@@ -33,6 +41,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Resolve verified SDK releases
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_run_id != '' }}
         id: release
         shell: bash
         env:
@@ -42,11 +51,12 @@ jobs:
         run: |
           python scripts/pages_release.py "$GITHUB_REPOSITORY" "$RELEASE_RUN" "$PREVIOUS_RELEASE_RUNS" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_run_id != '' }}
         with:
           ref: ${{ steps.release.outputs.commit }}
           persist-credentials: false
       - run: python -m pip install mkdocs-material
-      - name: Build released documentation
+      - name: Build documentation
         shell: bash
         env:
           SURFACES_PAGES_RELEASE: ${{ steps.release.outputs.context }}
@@ -68,6 +78,7 @@ jobs:
       - uses: actions/deploy-pages@v4
         id: deploy
       - name: Record the deployed SDK versions
+        if: ${{ needs.build.outputs.release != '' }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
