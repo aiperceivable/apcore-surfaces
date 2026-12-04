@@ -70,6 +70,21 @@ class ReleaseVerificationTests(unittest.TestCase):
             receipt = release.verify_manifest(self.manifest)
         self.assertEqual({result["status"] for result in receipt["registries"].values()}, {"verified"})
 
+    def test_upload_recovers_partial_python_release(self):
+        wheel, sdist = release.artifact_names("0.1.1")["pypi"]
+        with patch.object(release, "registry_files", return_value={wheel: wheel}), patch.object(release, "fetch", side_effect=str.encode):
+            self.assertEqual(release.missing_artifacts(self.manifest, "pypi"), [sdist])
+
+    def test_upload_refuses_conflicting_bytes(self):
+        with patch.object(release, "registry_files", side_effect=registry_files), patch.object(release, "fetch", return_value=b"conflict"):
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                release.missing_artifacts(self.manifest, "npm")
+
+    def test_promotion_does_not_move_latest_backwards(self):
+        with patch.object(release, "fetch", return_value=b'{"latest":"0.2.0"}'):
+            with self.assertRaisesRegex(ValueError, "older"):
+                release.check_latest("0.1.2")
+
     def test_wrong_bytes_block_the_registry_receipt(self):
         name = next(iter(self.manifest["files"]["npm"]))
         self.manifest["files"]["npm"][name] = hashlib.sha256(b"unexpected").hexdigest()

@@ -18,6 +18,10 @@ on:
         description: Optional JSON array of trusted run IDs for unchanged SDK versions
         required: false
         type: string
+  workflow_run:
+    workflows: [Verify Surfaces release]
+    branches: [main]
+    types: [completed]
 
 concurrency:
   group: github-pages
@@ -29,7 +33,44 @@ permissions:
   deployments: read
 
 jobs:
+  request:
+    if: >-
+      github.repository == 'apstack/apcore-surfaces' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'workflow_dispatch' &&
+        github.event.workflow_run.path == '.github/workflows/release.yml' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.resolve.outputs.deploy }}
+      release_run: ${{ steps.resolve.outputs.release_run }}
+    steps:
+      - name: Resolve the deployment request
+        id: resolve
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPLETED_RELEASE: ${{ github.event.workflow_run.id }}
+          MANUAL_RELEASE: ${{ inputs.release_run_id }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]]; then
+            [[ "$COMPLETED_RELEASE" =~ ^[1-9][0-9]*$ ]]
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$COMPLETED_RELEASE/artifacts?name=surfaces-pages-request" \
+              --jq '[.artifacts[] | select(.name == "surfaces-pages-request" and (.expired | not))] | length')
+            if [[ "$count" != 1 ]]; then exit 0; fi
+            printf 'release_run=%s\n' "$COMPLETED_RELEASE" >> "$GITHUB_OUTPUT"
+          else
+            if [[ -n "$MANUAL_RELEASE" ]]; then
+              [[ "$MANUAL_RELEASE" =~ ^[1-9][0-9]*$ ]]
+            fi
+            printf 'release_run=%s\n' "$MANUAL_RELEASE" >> "$GITHUB_OUTPUT"
+          fi
+          echo 'deploy=true' >> "$GITHUB_OUTPUT"
+
   build:
+    needs: request
+    if: needs.request.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     outputs:
       release: ${{ steps.release.outputs.context }}
@@ -41,17 +82,17 @@ jobs:
         with:
           python-version: '3.12'
       - name: Resolve verified SDK releases
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_run_id != '' }}
+        if: needs.request.outputs.release_run != ''
         id: release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_RUN: ${{ inputs.release_run_id }}
+          RELEASE_RUN: ${{ needs.request.outputs.release_run }}
           PREVIOUS_RELEASE_RUNS: ${{ inputs.previous_release_run_ids }}
         run: |
           python scripts/pages_release.py "$GITHUB_REPOSITORY" "$RELEASE_RUN" "$PREVIOUS_RELEASE_RUNS" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_run_id != '' }}
+        if: needs.request.outputs.release_run != ''
         with:
           ref: ${{ steps.release.outputs.commit }}
           persist-credentials: false

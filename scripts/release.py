@@ -7,6 +7,7 @@ import json
 import re
 import subprocess
 import tarfile
+import time
 import tomllib
 import zipfile
 from pathlib import Path
@@ -223,6 +224,46 @@ def verify_manifest(manifest: dict) -> dict:
     return {**manifest, "registries": {registry: {"status": status} for registry, status in statuses.items()}}
 
 
+def missing_artifacts(manifest: dict, registry: str) -> list[str]:
+    validate_manifest(manifest)
+    expected = manifest["files"][registry]
+    sdk = next(sdk for sdk, target in SDK_REGISTRIES.items() if target == registry)
+    try:
+        urls = registry_files(registry, manifest["versions"][sdk])
+    except HTTPError as error:
+        if error.code == 404 and registry == "pypi":
+            return list(expected)
+        raise
+    missing = []
+    for name, digest in expected.items():
+        if name not in urls:
+            missing.append(name)
+            continue
+        try:
+            published = fetch(urls[name])
+        except HTTPError as error:
+            if error.code == 404 or registry == "crates.io" and error.code == 403:
+                missing.append(name)
+                continue
+            raise
+        if hashlib.sha256(published).hexdigest() != digest:
+            raise ValueError(f"Public registry checksum mismatch for {name}")
+    return missing
+
+
+def check_latest(version: str) -> None:
+    if not re.fullmatch(STABLE_VERSION_PATTERN, version):
+        raise ValueError("Only a stable release can become npm latest")
+    latest = json.loads(fetch(f"https://registry.npmjs.org/-/package/{NAME}/dist-tags")).get("latest")
+    if latest is None:
+        return
+    current = re.match(rf"{STABLE_VERSION_PATTERN}(?=$|[-+])", latest)
+    if current is None:
+        raise ValueError(f"Unexpected npm latest version: {latest}")
+    if tuple(map(int, version.split("."))) < tuple(map(int, current[0].split("."))):
+        raise ValueError(f"{version} is older than npm latest ({latest})")
+
+
 def read_tags_argument(argument: str) -> dict[str, str]:
     try:
         tags = json.loads(argument)
@@ -252,6 +293,12 @@ def main() -> int:
     verify = commands.add_parser("verify")
     verify.add_argument("manifest", type=Path)
     verify.add_argument("receipt", type=Path)
+    verify.add_argument("--wait", action="store_true")
+    missing = commands.add_parser("missing")
+    missing.add_argument("manifest", type=Path)
+    missing.add_argument("registry", choices=SDK_REGISTRIES.values())
+    latest = commands.add_parser("check-latest")
+    latest.add_argument("version")
     args = parser.parse_args()
 
     if args.command == "allow-prerelease":
@@ -283,7 +330,29 @@ def main() -> int:
         check_explorer_assets(args.manifest.parent, plan["versions"])
         return 0
 
-    receipt = verify_manifest(json.loads(args.manifest.read_text()))
+    if args.command == "check-latest":
+        check_latest(args.version)
+        return 0
+
+    manifest = json.loads(args.manifest.read_text())
+    if args.command == "missing":
+        validate_manifest(manifest)
+        for name, digest in manifest["files"][args.registry].items():
+            with (args.manifest.parent / name).open("rb") as archive:
+                if hashlib.file_digest(archive, "sha256").hexdigest() != digest:
+                    raise ValueError(f"Prepared archive checksum mismatch for {name}")
+        for name in missing_artifacts(manifest, args.registry):
+            print(name)
+        return 0
+
+    attempts = 21 if args.wait else 1
+    for attempt in range(attempts):
+        receipt = verify_manifest(manifest)
+        statuses = {registry["status"] for registry in receipt["registries"].values()}
+        if statuses == {"verified"} or "digest-mismatch" in statuses:
+            break
+        if attempt + 1 < attempts:
+            time.sleep(15)
     payload = json.dumps(receipt, indent=2) + "\n"
     args.receipt.write_text(payload)
     print(payload, end="")

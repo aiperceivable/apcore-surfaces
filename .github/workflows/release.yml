@@ -17,6 +17,18 @@ on:
         description: Download and verify the published artifacts
         type: boolean
         default: false
+      publish_registry:
+        description: Publish the selected distributions after candidate downstream tests
+        type: boolean
+        default: false
+      deploy_release:
+        description: Promote npm latest and deploy Pages after stable registry and downstream verification
+        type: boolean
+        default: false
+
+concurrency:
+  group: surfaces-registry-release
+  queue: max
 
 permissions:
   contents: read
@@ -24,6 +36,7 @@ permissions:
 
 jobs:
   artifacts:
+    if: github.repository == 'apstack/apcore-surfaces' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       commit: ${{ steps.plan.outputs.commit }}
@@ -60,6 +73,8 @@ jobs:
         env:
           RELEASE_TAGS: ${{ inputs.tags }}
           VERIFY_REGISTRY: ${{ inputs.verify_registry }}
+          PUBLISH_REGISTRY: ${{ inputs.publish_registry }}
+          DEPLOY_RELEASE: ${{ inputs.deploy_release }}
           DOWNSTREAM_REFS: ${{ inputs.downstream_refs }}
           ARTIFACT_RUN: ${{ inputs.artifact_run_id }}
         run: |
@@ -69,10 +84,22 @@ jobs:
             exit 1
           fi
           plan=$(python scripts/release.py plan "$RELEASE_TAGS")
+          commit=$(jq -r '.commit' <<< "$plan")
+          if [[ "$PUBLISH_REGISTRY" == "true" || "$DEPLOY_RELEASE" == "true" ]]; then
+            git merge-base --is-ancestor "$commit" refs/remotes/origin/main
+          fi
+          if [[ "$PUBLISH_REGISTRY" == "true" && ( "$VERIFY_REGISTRY" == "true" || -z "$DOWNSTREAM_REFS" ) ]]; then
+            echo "Publishing requires a candidate run with downstream commits." >&2
+            exit 1
+          fi
           versions=$(jq -c '.versions' <<< "$plan")
           stable=$(jq -r 'all(.[]; contains("-rc.") | not)' <<< "$versions")
           if [[ "$stable" == "false" ]] && jq -e 'any(.[]; contains("-rc.") | not)' <<< "$versions" > /dev/null; then
             echo "Run stable releases and release candidates in separate batches." >&2
+            exit 1
+          fi
+          if [[ "$DEPLOY_RELEASE" == "true" && ( "$VERIFY_REGISTRY" != "true" || "$stable" != "true" ) ]]; then
+            echo "Deployment requires stable registry and downstream verification." >&2
             exit 1
           fi
           printf 'commit=%s\nversions=%s\nstable=%s\n' "$(jq -r '.commit' <<< "$plan")" "$versions" "$stable" >> "$GITHUB_OUTPUT"
@@ -200,6 +227,147 @@ jobs:
           path: candidate-receipt.json
           if-no-files-found: error
 
+  publish-python:
+    needs: [artifacts, candidate-receipt]
+    if: inputs.publish_registry && fromJSON(needs.artifacts.outputs.versions).python != null
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: surfaces-distributions
+          path: dist
+      - name: Select unpublished files
+        id: files
+        shell: bash
+        run: |
+          missing=$(python scripts/release.py missing dist/manifest.json pypi)
+          if [[ -n "$missing" ]]; then
+            mkdir upload
+            while IFS= read -r file; do cp -- "dist/$file" upload/; done <<< "$missing"
+            echo 'upload=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        if: steps.files.outputs.upload == 'true'
+        with:
+          packages-dir: upload/
+
+  publish-typescript:
+    needs: [artifacts, candidate-receipt]
+    if: inputs.publish_registry && fromJSON(needs.artifacts.outputs.versions).typescript != null
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: surfaces-distributions
+          path: dist
+      - name: Select the unpublished tarball
+        id: archive
+        shell: bash
+        run: |
+          archive=$(python scripts/release.py missing dist/manifest.json npm)
+          printf 'file=%s\n' "$archive" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm install --global npm@11.21.0
+      - name: Publish under a temporary npm dist-tag
+        if: steps.archive.outputs.file != ''
+        env:
+          ARCHIVE: ${{ steps.archive.outputs.file }}
+          RELEASE_COMMIT: ${{ needs.artifacts.outputs.commit }}
+        shell: bash
+        run: |
+          tag=candidate
+          if [[ "$ARCHIVE" == *-rc.* ]]; then tag=next; fi
+          if [[ "$RELEASE_COMMIT" != "$GITHUB_SHA" ]]; then
+            export NPM_CONFIG_PROVENANCE=false
+          fi
+          npm publish "dist/$ARCHIVE" --access public --tag "$tag" --ignore-scripts
+
+  publish-rust:
+    needs: [artifacts, candidate-receipt]
+    if: inputs.publish_registry && fromJSON(needs.artifacts.outputs.versions).rust != null
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: surfaces-distributions
+          path: dist
+      - name: Select the unpublished crate
+        id: archive
+        shell: bash
+        run: |
+          archive=$(python scripts/release.py missing dist/manifest.json crates.io)
+          printf 'file=%s\n' "$archive" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.archive.outputs.file != ''
+        with:
+          ref: ${{ needs.artifacts.outputs.commit }}
+          path: release-source
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        if: steps.archive.outputs.file != ''
+        with:
+          toolchain: '1.88.0'
+      - name: Compare the staged crate with the tested archive
+        if: steps.archive.outputs.file != ''
+        env:
+          ARCHIVE: ${{ steps.archive.outputs.file }}
+        shell: bash
+        run: |
+          export SOURCE_DATE_EPOCH=$(git -C release-source log -1 --format=%ct)
+          python release-source/scripts/stage-rust-release.py "$RUNNER_TEMP/staged-rust"
+          CARGO_TARGET_DIR="$RUNNER_TEMP/surfaces-package-target" cargo package \
+            --manifest-path "$RUNNER_TEMP/staged-rust/Cargo.toml" --locked --all-features --no-verify
+          cmp "$RUNNER_TEMP/surfaces-package-target/package/$ARCHIVE" "dist/$ARCHIVE"
+      - uses: rust-lang/crates-io-auth-action@v1
+        if: steps.archive.outputs.file != ''
+        id: auth
+      - name: Publish the staged crate
+        if: steps.archive.outputs.file != ''
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        shell: bash
+        run: |
+          export SOURCE_DATE_EPOCH=$(git -C release-source log -1 --format=%ct)
+          CARGO_TARGET_DIR="$RUNNER_TEMP/surfaces-package-target" cargo publish \
+            --manifest-path "$RUNNER_TEMP/staged-rust/Cargo.toml" --locked --all-features --no-verify
+
   verify:
     needs: artifacts
     if: inputs.verify_registry
@@ -207,7 +375,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ needs.artifacts.outputs.commit }}
+          ref: ${{ github.workflow_sha }}
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
@@ -224,7 +392,7 @@ jobs:
         with:
           name: surfaces-distributions
           path: dist
-      - run: python scripts/release.py verify dist/manifest.json dist/receipt.json
+      - run: python scripts/release.py verify dist/manifest.json dist/receipt.json --wait
       - name: Install and smoke test published Python commands
         if: fromJSON(needs.artifacts.outputs.versions).python != null
         shell: bash
@@ -297,4 +465,49 @@ jobs:
         with:
           name: surfaces-verified-receipt
           path: receipt.json
+          if-no-files-found: error
+
+
+  promote-npm:
+    needs: [artifacts, cutover-receipt]
+    if: inputs.deploy_release && fromJSON(needs.artifacts.outputs.versions).typescript != null
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm install --global npm@11.21.0
+      - name: Promote the verified npm version
+        env:
+          SDK_VERSION: ${{ fromJSON(needs.artifacts.outputs.versions).typescript }}
+        shell: bash
+        run: |
+          python scripts/release.py check-latest "$SDK_VERSION"
+          npm dist-tag add "apcore-surfaces@$SDK_VERSION" latest
+
+  request-pages:
+    needs: [cutover-receipt, promote-npm]
+    if: >-
+      !cancelled() && inputs.deploy_release && needs.cutover-receipt.result == 'success' &&
+      (needs.promote-npm.result == 'success' || needs.promote-npm.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - run: printf '%s\n' "$GITHUB_RUN_ID" > release-run.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: surfaces-pages-request
+          path: release-run.txt
           if-no-files-found: error
