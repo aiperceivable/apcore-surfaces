@@ -771,8 +771,35 @@ fn test_odd_patterns_yield_an_empty_selection_not_an_error() {
 
 #[test]
 fn test_backslash_is_a_literal_not_a_path_separator() {
-    // A25 requirement 4 names `\` a literal, so a file name carrying one
-    // is matchable rather than the pattern being refused.
+    // A25 requirement 4 names `\` a literal, so a pattern carrying one names
+    // no directory: a real `sub/` directory is not traversed and nothing is
+    // selected. This half is portable.
+    let dir = TempDir::new().unwrap();
+    fs::create_dir(dir.path().join("sub")).unwrap();
+    fs::write(
+        dir.path().join("sub").join("x.binding.yaml"),
+        serde_yaml_ng::to_string(
+            &json!({"spec_version": "1.0", "bindings": [{"module_id": "x", "target": "pkg:f"}]}),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+
+    let got = BindingLoader::new()
+        .load_with_pattern(dir.path(), false, false, Some("sub\\*.binding.yaml"))
+        .unwrap();
+    assert!(
+        got.is_empty(),
+        "`\\` must not be treated as a path separator"
+    );
+}
+
+// Follows from the same requirement: because `\` is a literal, a file name
+// carrying one is matchable rather than the pattern being refused. Only Unix
+// file systems can represent such a name — Windows rejects `\` in a file name.
+#[cfg(not(windows))]
+#[test]
+fn test_backslash_in_a_file_name_is_matchable() {
     let dir = TempDir::new().unwrap();
     fs::write(
         dir.path().join("sub\\x.binding.yaml"),

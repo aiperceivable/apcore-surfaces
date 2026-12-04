@@ -158,9 +158,11 @@ mod tests {
         let results = writer.write(&modules).unwrap();
 
         let path = results[0].path.as_deref().unwrap();
-        // The file should be at .../users/get_user.rs
+        // The file should be at .../users/get_user.rs. Compare path components
+        // instead of a literal containing `/`, which `display()` renders as `\`
+        // on Windows.
         assert!(
-            path.ends_with("users/get_user.rs"),
+            std::path::Path::new(path).ends_with(std::path::Path::new("users").join("get_user.rs")),
             "unexpected path: {path}"
         );
         assert!(std::path::Path::new(path).exists());
