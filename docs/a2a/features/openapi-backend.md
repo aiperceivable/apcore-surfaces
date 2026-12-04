@@ -1,5 +1,5 @@
 ---
-description: "OpenAPI Backend feature spec: a fourth apcore-a2a backend source that turns an OpenAPI 3.0/3.1 document into A2A Skills via apcore-toolkit's OpenAPIScanner and HTTPProxyRegistryWriter, including skill mapping, the empty-description fallback, the public Agent Card exposure of unapproved write operations, ACL target stability, the path-typed spec key, and SSRF boundaries."
+description: "OpenAPI Backend feature spec: a fourth A2A backend source that turns an OpenAPI 3.0/3.1 document into A2A Skills via the Toolkit's OpenAPIScanner and HTTPProxyRegistryWriter, including skill mapping, the empty-description fallback, the public Agent Card exposure of unapproved write operations, ACL target stability, the path-typed spec key, and SSRF boundaries."
 ---
 
 # Feature: OpenAPI Backend
@@ -14,13 +14,13 @@ description: "OpenAPI Backend feature spec: a fourth apcore-a2a backend source t
 | Depends On | F-08 (public-api — the backend-source entry points), F-01 (adapters — AgentCardBuilder/SkillMapper) |
 | Blocks | None |
 
-> Source: apcore-toolkit 0.11.0 OpenAPI Scanner
+> Source: Toolkit 0.11.0 OpenAPI Scanner
 > ([`openapi-scanner.md`](../../toolkit/features/openapi-scanner.md)
 > § Phase 3 — Consumers), extended to apcore-a2a. apcore-cli shipped the same scanner as
 > **FE-15a OpenAPI Import** in its 0.12.0, and apcore-mcp as the **OpenAPI Backend** in its 0.20.0.
 > This is the third and last consumer in the ecosystem.
 > Created: 2026-09-07
-> Revised: 2026-09-28 — apcore-toolkit 0.13.0 emits every `module_id` in apcore's Canonical ID
+> Revised: 2026-09-28 — Toolkit 0.13.0 emits every `module_id` in apcore's Canonical ID
 > alphabet itself, so FR-OAS-002 no longer projects IDs: the backend registers the emitted ID and
 > only skips, with a warning, what the toolkit leaves illegal. Fixture `openapi_backend.json`
 > contract 2.0.
@@ -32,7 +32,7 @@ that sentence: point the adapter at an **OpenAPI 3.0/3.1 document** and every op
 an A2A Skill on the Agent Card, proxied over HTTP to the API that published the document — with no
 apcore project on the other end at all.
 
-The whole path already exists in shipped code. apcore-toolkit 0.11.0 added `OpenAPIScanner`, which
+The whole path already exists in shipped code. Toolkit 0.11.0 added `OpenAPIScanner`, which
 turns a document into `ScannedModule`s with a byte-identical `module_id` derivation across all three
 SDKs; `HTTPProxyRegistryWriter` has shipped since 0.7 and registers those modules as executable HTTP
 proxies. What is missing is the last link: a backend source that composes the two into a `Registry`
@@ -61,10 +61,10 @@ load_spec(url|path) → OpenAPIScanner.scan() → HTTPProxyRegistryWriter.write(
 
 **Excluded:**
 
-- The scanner and the writer themselves. Both live in apcore-toolkit; their behaviour, the
-  `module_id` derivation algorithm — including, since apcore-toolkit 0.13.0, the normalisation of
+- The scanner and the writer themselves. Both live in the Toolkit; their behaviour, the
+  `module_id` derivation algorithm — including, since Toolkit 0.13.0, the normalisation of
   every emitted ID into apcore's Canonical ID alphabet — and the `metadata` execution contract
-  (`http_method` / `url_path`) are specified in apcore-toolkit's `openapi-scanner.md` and pinned
+  (`http_method` / `url_path`) are specified in the Toolkit's `openapi-scanner.md` and pinned
   by that repository's 33-case conformance corpus. This spec does not restate them.
 - Swagger 2.0. `OpenAPIScanner.scan` refuses anything that is not `3.0.x` / `3.1.x`.
 - Obtaining credentials for the upstream API. The writer's `auth_header_factory` hook is where a
@@ -126,7 +126,7 @@ diagnostic name the ID that actually reaches the Agent Card.
 ### Registry-legal module IDs (FR-OAS-002)
 
 apcore's `Registry` accepts only `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$`, enforced at `register`
-and again at `Executor.call`. Since **apcore-toolkit 0.13.0** the scanner emits every `module_id`
+and again at `Executor.call`. Since **Toolkit 0.13.0** the scanner emits every `module_id`
 in that alphabet itself
 ([`openapi-scanner.md` § `module_id` Derivation](../../toolkit/features/openapi-scanner.md#module_id-derivation)):
 camelCase is split into snake_case words (`listPets` → `list_pets`, `/pets/{petId}` →
@@ -137,7 +137,7 @@ and the `derive_module_id` / `transform_module` hooks — so a `prefix` of `Pet-
 
 **Requirement.**
 
-1. The backend MUST depend on apcore-toolkit **>= 0.13.0** and MUST register each module under
+1. The backend MUST depend on the Toolkit **>= 0.13.0** and MUST register each module under
    exactly the ID the scanner emitted. It MUST NOT rewrite IDs itself: every surface — the skill
    ID on the Agent Card, ACL `targets`, the diagnostics — sees the scanner's ID.
 2. The toolkit deliberately leaves one thing unrepaired, because repairing it would mean
@@ -168,13 +168,13 @@ apcore-legal" and "every registered module has a non-empty description" hold wha
 returns.
 
 !!! info "History: the projection this replaced"
-    Through apcore-toolkit 0.12 the scanner sanitized IDs into `[A-Za-z0-9_.-]`, keeping an
+    Through Toolkit 0.12 the scanner sanitized IDs into `[A-Za-z0-9_.-]`, keeping an
     `operationId`'s case — an alphabet no apcore registry accepts. Measured against apcore 0.30.0 /
-    apcore-toolkit 0.11.1, only two of nine realistic operation shapes registered unrepaired and
-    the canonical Swagger Petstore registered **nothing**. This binding and apcore-mcp's OpenAPI
+    Toolkit 0.11.1, only two of nine realistic operation shapes registered unrepaired and
+    the canonical Swagger Petstore registered **nothing**. This binding and the MCP surface's OpenAPI
     backend, in all three languages, each shipped a projection to compensate — lowercase,
     `-` → `_`, drop what was still illegal — run inside the scanner's `transform_module` hook.
-    apcore-toolkit 0.13.0 moved the rule into the scanner, once. Its main visible difference from
+    Toolkit 0.13.0 moved the rule into the scanner, once. Its main visible difference from
     the old projection is that it splits camelCase into words, so every ID derived from a camelCase
     `operationId` or path parameter changed (`listpets` → `list_pets`, `petstore.listpets` →
     `petstore.list_pets`, `pets.petid.get` → `pets.pet_id.get`). Some IDs the projection had to
@@ -262,7 +262,7 @@ and reason. An excluded operation does not block startup.
 For OpenAPI routes, only braces delimit path parameters. The preflight also
 checks that the proxy can encode the declared path and query parameters.
 
-This entry point requires apcore-toolkit 0.15.0 or later.
+This entry point requires Toolkit 0.15.0 or later.
 
 ## Governance
 
@@ -301,7 +301,7 @@ directions — most `POST`s are harmless, some `GET`s are not — so it declines
     `/.well-known/agent-card.json`, a route that is **auth-exempt by design** and that A2A clients
     are built to crawl.
 
-    apcore-mcp's equivalent exposure is a tool list behind a session; apcore-cli's is a local
+    the MCP surface's equivalent exposure is a tool list behind a session; the CLI's is a local
     command surface. A2A's is a public discovery document. The same missing annotation therefore
     costs more here, which is why this section states a requirement the other two specs do not.
 
@@ -402,7 +402,7 @@ under `default_effect: allow` is a fail-open of exactly the shape apcore#112 clo
 itself. For this binding it is also a **card** fail-open: the skill reappears on the public card at
 the same moment it becomes callable.
 
-The naming rule can move IDs too. apcore-toolkit 0.13.0 changed every ID derived from a camelCase
+The naming rule can move IDs too. Toolkit 0.13.0 changed every ID derived from a camelCase
 or hyphenated name (`listpets` → `list_pets`), so a rule, binding or `include`/`exclude` pattern
 written against a pre-0.13 ID stopped matching on upgrade. Write rules against the **emitted** ID —
 including a normalised `prefix` (`Pet-Store` → `pet_store`) — never against the `operationId` as
@@ -445,8 +445,8 @@ spelled in the document.
 **Dynamic (default).** The spec is fetched and scanned at every process start. Zero redeploy when
 the API changes; one fetch and parse per start; a network dependency in the startup path.
 
-**Static.** Scan once at build time into `.binding.yaml` (apcore-toolkit's `YAMLWriter`), load it at
-runtime with apcore-toolkit's `BindingLoader` and write it through the same
+**Static.** Scan once at build time into `.binding.yaml` (the Toolkit's `YAMLWriter`), load it at
+runtime with the Toolkit's `BindingLoader` and write it through the same
 `HTTPProxyRegistryWriter`. No network dependency at start, no parse cost, and the generated bindings
 are reviewable artifacts — an API contract change becomes visible to a human before it ships, and the
 module IDs an ACL rule depends on stop moving on their own.
@@ -501,7 +501,7 @@ This is the **first nested section** in the `apcore-a2a` namespace, whose five e
 | `--openapi-header` | — | `Key: Value`, repeatable. Spec fetch only |
 | `--openapi-no-deprecated` | off | Skip `deprecated: true` operations |
 
-Flag names match apcore-mcp's deliberately: an operator who has configured one bridge should not have
+Flag names match the MCP surface's deliberately: an operator who has configured one bridge should not have
 to relearn the surface for the other.
 
 Precedence is the adapter's existing caller-wins rule: an explicit CLI flag or constructor argument
@@ -527,7 +527,7 @@ path-typed configuration keys (PROTOCOL_SPEC §9.2.1) and the base a relative on
       apcore closed for `APCORE_ACL_ROOT=`, in a namespace the fix does not cover.
 
     The adapter therefore owns these rules rather than inheriting them. The same finding is recorded
-    in apcore-mcp's `openapi-backend.md`; both bindings implement it independently because there is
+    in the MCP surface's `openapi-backend.md`; both bindings implement it independently because there is
     no shared code path between them.
 
 **Three requirements (FR-OAS-004).**
@@ -630,7 +630,7 @@ construction succeeds.
 ### Properties
 
 - **Idempotent** for a fixed document: the same spec yields the same module IDs, byte-identical
-  across all three SDKs (pinned by apcore-toolkit's own corpus plus this repository's
+  across all three SDKs (pinned by the Toolkit's own corpus plus this repository's
   `projection_*` cases).
 - **Side effects:** one outbound HTTP GET when `spec` is a URL; no filesystem writes in dynamic mode.
 - **Emits**, in this order, before returning: the FR-OAS-002 illegal-ID skip WARNINGs, the scanner's
@@ -677,7 +677,7 @@ Fatal errors contain the following details:
 ## Conformance
 
 Shared fixture: `conformance/fixtures/openapi_backend.json`. It asserts the parts this binding owns —
-the scanner's own behaviour is pinned by apcore-toolkit's corpus and is not restated.
+the scanner's own behaviour is pinned by the Toolkit's corpus and is not restated.
 
 | Case group | Asserts |
 |---|---|
@@ -703,14 +703,14 @@ Four discriminating cases carry most of the weight:
 - `write_warning_not_suppressed_by_permissive_acl` — an implementation that gates the warning on
   `governance_state().acl_configured` passes every other case in its group and fails this one.
 
-Expectations MUST be computed by running the real apcore-toolkit scanner, never derived by reading
-its algorithm — that is how apcore-mcp's corpus was built, and the `projection_*` cases in
+Expectations MUST be computed by running the real Toolkit scanner, never derived by reading
+its algorithm — that is how the MCP surface's corpus was built, and the `projection_*` cases in
 particular depend on behaviour (`deduplicate_ids` ordering) that the prose does not fully determine.
-Contract 2.0 was measured against apcore-toolkit 0.13.0 / apcore 0.31.0.
+Contract 2.0 was measured against Toolkit 0.13.0 / apcore 0.31.0.
 
 ---
 
-## Divergences deliberately not inherited from apcore-mcp
+## Divergences deliberately not inherited from the MCP surface
 
 apcore-mcp shipped this feature first, and a line-by-line comparison of its three implementations
 found four defects. They are recorded here because the obvious way to build this feature is to port
@@ -721,13 +721,13 @@ that code, and porting it faithfully would reproduce all four.
 | **Rust drops `headers` entirely.** No field on the options struct, and `cli.rs` builds a header map from `--openapi-header` then never passes it — the flag is a silent no-op | [apcore-mcp-rust#8](https://github.com/aiperceivable/apcore-mcp-rust/issues/8) | Thread `headers` through to `load_spec_with_options` in all three SDKs, or do not offer the flag |
 | **TypeScript passes seconds where the toolkit wants milliseconds.** `LoadSpecOptions.timeout` is in ms (default `30_000`); the config default `30` is passed straight through, making a documented `timeout: 30.0` a **30 ms** fetch timeout | [apcore-mcp-typescript#10](https://github.com/aiperceivable/apcore-mcp-typescript/issues/10) | Convert at the boundary. The Config Bus key is seconds in every SDK; the TS call site multiplies by 1000 |
 | **`timeout` configures two different things.** Python/TS apply it to the spec fetch (spec-conformant); Rust applies it to the *writer*, i.e. the per-call proxy timeout, and never to the fetch | [apcore-mcp-rust#9](https://github.com/aiperceivable/apcore-mcp-rust/issues/9) | `timeout` is the spec-fetch timeout in all three, per the table above. A proxy timeout, if ever needed, gets its own key |
-| **The Config-Bus route ignores `project_root` in TS and Rust.** Neither `build_*_from_config` sets it, so a relative `spec` silently resolves against the CWD — contradicting FR-OAS-004 rule 3 on the one route most deployments use | [apcore-mcp#19](https://github.com/aiperceivable/apcore-mcp/issues/19) | Resolve `project_root` from `Config` inside the config route in all three SDKs, as apcore-mcp's Python does |
+| **The Config-Bus route ignores `project_root` in TS and Rust.** Neither `build_*_from_config` sets it, so a relative `spec` silently resolves against the CWD — contradicting FR-OAS-004 rule 3 on the one route most deployments use | [apcore-mcp#19](https://github.com/aiperceivable/apcore-mcp/issues/19) | Resolve `project_root` from `Config` inside the config route in all three SDKs, as the MCP surface's Python does |
 
-Two of the four were violations of apcore-mcp's own specification rather than of a preference of
+Two of the four were violations of the MCP surface's own specification rather than of a preference of
 this binding: its `openapi-backend.md` §Configuration documents `timeout` as "Spec fetch only; not
 the per-call proxy timeout" and `--openapi-header` as "Spec fetch only".
 
-!!! success "All four are fixed upstream as of apcore-mcp 0.21.0 — the divergence is closed"
+!!! success "All four are fixed upstream as of MCP 0.21.0 — the divergence is closed"
     Reported rather than only worked around here, and apcore-mcp repaired all four: the four
     issues linked above are closed, and the fixes are visible in its source (`OpenAPIBackendOptions`
     now carries `headers`, the TypeScript backend converts seconds to milliseconds at the `loadSpec`
@@ -744,7 +744,7 @@ the per-call proxy timeout" and `--openapi-header` as "Spec fetch only".
 
 ## See Also
 
-- apcore-toolkit `openapi-scanner.md` — the scanner, the writer, and the `module_id` derivation
+- the Toolkit `openapi-scanner.md` — the scanner, the writer, and the `module_id` derivation
 - [Adapters](adapters.md) — `SkillMapper`, `AgentCardBuilder`, and the card-visibility filters
 - [Public API](public-api.md) — the backend-source entry points this feature extends
 - [CLI](cli.md) — the flag surface

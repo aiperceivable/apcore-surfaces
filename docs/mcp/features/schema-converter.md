@@ -5,7 +5,7 @@ description: "Schema Converter normalizes JSON Schema roots and supports explici
 # Schema Converter
 
 > Feature spec for code-forge implementation planning.
-> Source: extracted from apcore-mcp/docs/tech-design-apcore-mcp.md
+> Source: extracted from docs/mcp/tech-design-apcore-mcp.md
 > Created: 2026-04-06
 
 ## Purpose
@@ -73,7 +73,7 @@ A key written beside `$ref` (e.g. `{"$ref": "#/$defs/Token", "x-sensitive": true
 - A chained `$ref` (one `$defs` entry pointing at another) carries siblings contributed at each hop, with the outermost sibling winning on conflict.
 - This does **not** change error behavior: a `$ref` naming a definition absent from `$defs` still raises (`KeyError` / `Definition not found`); sibling merging only applies once a reference resolves.
 
-This mirrors the identical fix landed in apcore 0.31.0 (decision D-98/D-124) and apcore-toolkit 0.12.0's `deep_resolve_refs` — this converter is an independent implementation with no shared code path, so it carried the same latent defect and needed the same fix applied separately. Conformance: [`schema_converter.json`](https://github.com/apstack/apcore-surfaces/blob/main/conformance/mcp/fixtures/schema_converter.json).
+This mirrors the identical fix landed in apcore 0.31.0 (decision D-98/D-124) and Toolkit 0.12.0's `deep_resolve_refs` — this converter is an independent implementation with no shared code path, so it carried the same latent defect and needed the same fix applied separately. Conformance: [`schema_converter.json`](https://github.com/apstack/apcore-surfaces/blob/main/conformance/mcp/fixtures/schema_converter.json).
 
 ### Root Object Guarantee
 If a schema is empty (`{}`), it is normalized to `{"type": "object", "properties": {}}`. If it lacks a `type` but has `properties`, `type: object` is added.

@@ -5,7 +5,7 @@ description: "Error Mapper feature spec: translates apcore ModuleError subclasse
 # Error Mapper
 
 > Feature spec for code-forge implementation planning.
-> Source: extracted from apcore-mcp/docs/tech-design-apcore-mcp.md
+> Source: extracted from docs/mcp/tech-design-apcore-mcp.md
 > Created: 2026-04-06
 
 ## Purpose

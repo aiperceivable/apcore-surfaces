@@ -1,11 +1,11 @@
 ---
-description: "Explorer UI feature spec: optional self-contained web dashboard (default /explorer) for browsing, inspecting, and test-invoking apcore-mcp tools over HTTP transports during development."
+description: "Explorer UI feature spec: optional self-contained web dashboard (default /explorer) for browsing, inspecting, and test-invoking MCP tools over HTTP transports during development."
 ---
 
 # Explorer UI
 
 > Feature spec for code-forge implementation planning.
-> Source: extracted from apcore-mcp/docs/srs-apcore-mcp.md
+> Source: extracted from docs/mcp/srs-apcore-mcp.md
 > Created: 2026-04-06
 
 ## Purpose

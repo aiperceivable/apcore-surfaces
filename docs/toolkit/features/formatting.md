@@ -4,7 +4,7 @@ description: "Formatting utilities converting data structures to Markdown via to
 
 # Formatting Utilities
 
-`apcore-toolkit` includes powerful tools for converting complex data structures into formatted, human-readable Markdown. This is especially useful for creating "AI-perceivable" documentation or for logging results in a readable format.
+The Toolkit includes powerful tools for converting complex data structures into formatted, human-readable Markdown. This is especially useful for creating "AI-perceivable" documentation or for logging results in a readable format.
 
 ## `to_markdown()`
 
@@ -225,7 +225,7 @@ This three-rule alignment (default-comparison + alphabetical + lowercase bool) i
 - None raised in the ordinary case — silently skips properties not found in `schema.properties`. TypeScript additionally throws a plain `Error` if `schema` is not cloneable via `structuredClone` (e.g. it contains a function or other non-serializable value).
 
 ### Returns
-- On success: an **enriched schema**, same shape as the input — verified against all three SDKs (`apcore-toolkit-python/src/apcore_toolkit/schema_utils.py:45-52`, `apcore-toolkit-rust/src/schema_utils.rs:17-46`, `apcore-toolkit-typescript/src/schema-utils.ts:26-48`), none of which mutate `schema`. **The input `schema` is never mutated; this function always returns a value, never `None`/`void`.** When at least one description is actually merged in, all three SDKs build and return a **new, independent deep copy** (Python `copy.deepcopy`, Rust `Value::clone`, TypeScript `structuredClone`) with the descriptions applied. As a fast path, when `descriptions` is empty or `schema` has no (non-empty) `"properties"` key, the original `schema` value/reference is returned as-is, unmodified — never copied *and* never edited in place.
+- On success: an **enriched schema**, same shape as the input — verified against all three SDKs (`python/src/apcore_surfaces/toolkit/schema_utils.py:45-52`, `rust/src/toolkit/schema_utils.rs:17-46`, `typescript/src/toolkit/schema-utils.ts:26-48`), none of which mutate `schema`. **The input `schema` is never mutated; this function always returns a value, never `None`/`void`.** When at least one description is actually merged in, all three SDKs build and return a **new, independent deep copy** (Python `copy.deepcopy`, Rust `Value::clone`, TypeScript `structuredClone`) with the descriptions applied. As a fast path, when `descriptions` is empty or `schema` has no (non-empty) `"properties"` key, the original `schema` value/reference is returned as-is, unmodified — never copied *and* never edited in place.
 
 ### Properties
 - async: false
@@ -328,13 +328,13 @@ By converting complex internal states to Markdown tables or sections, you provid
 
 ## Tabular Formats: `format_csv` / `format_jsonl`
 
-Byte-equivalent tabular data emitters for the apcore ecosystem. The toolkit owns these formats — apcore-cli SDKs and other downstream consumers (`apcore-mcp`, `apcore-a2a`, downstream CLIs like `aisee-cli`) MUST delegate to these reference implementations rather than reimplementing.
+Byte-equivalent tabular data emitters for the apcore ecosystem. The Toolkit owns these formats — the CLI and other downstream consumers (the MCP and A2A surfaces, downstream CLIs like `aisee-cli`) MUST delegate to these reference implementations rather than reimplementing.
 
 ### Why these live in the toolkit
 
 CSV and JSONL are deterministic text formats whose output is observable byte-for-byte. The 3-SDK governance model (Python / TypeScript / Rust) makes per-SDK reimplementations a known divergence source: each SDK's natural choice of `str()` / `JSON.stringify` / `serde_json::to_string` differs in subtle ways (Python repr vs JSON, JS dropping trailing `.0`, varying `serde_json::Map` key ordering, RFC 4180 escaping correctness). Lifting the algorithm into the toolkit replaces those independent failure modes with a single conformance-tested implementation.
 
-See `apcore-cli/docs/tech-design.md` ADR-07 for the tier definition: csv/jsonl/markdown/skill are **byte-equivalent toolkit-delegated**; table/tui are **SDK-native presentation**.
+See `docs/cli/tech-design.md` ADR-07 for the tier definition: csv/jsonl/markdown/skill are **byte-equivalent toolkit-delegated**; table/tui are **SDK-native presentation**.
 
 ### Contract: `format_csv`
 
@@ -403,7 +403,7 @@ See `apcore-cli/docs/tech-design.md` ADR-07 for the tier definition: csv/jsonl/m
 
 ### Conformance corpus
 
-A shared corpus at `apcore-toolkit/conformance/fixtures/format_csv.json` and `format_jsonl.json` documents the expected output for ~25 test cases covering: heterogeneous keys, nested objects, RFC 4180 escaping (comma / quote / newline), scalar type coercion (bool / int / float / null), unicode, BOM, JS Number safe-range integers. Each SDK runs the corpus as part of its test suite and asserts byte-identical output. Adding a new edge case to either fixture automatically expands coverage across all 3 SDKs without per-language test edits.
+A shared corpus at `conformance/fixtures/format_csv.json` and `format_jsonl.json` documents the expected output for ~25 test cases covering: heterogeneous keys, nested objects, RFC 4180 escaping (comma / quote / newline), scalar type coercion (bool / int / float / null), unicode, BOM, JS Number safe-range integers. Each SDK runs the corpus as part of its test suite and asserts byte-identical output. Adding a new edge case to either fixture automatically expands coverage across all 3 SDKs without per-language test edits.
 
 ### Number portability note
 

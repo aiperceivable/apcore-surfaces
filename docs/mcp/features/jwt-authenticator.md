@@ -5,7 +5,7 @@ description: "JWT Authenticator feature spec: validates RS256/HS256 bearer token
 # JWT Authenticator
 
 > Feature spec for code-forge implementation planning.
-> Source: extracted from apcore-mcp/docs/srs-apcore-mcp.md
+> Source: extracted from docs/mcp/srs-apcore-mcp.md
 > Created: 2026-04-06
 
 ## Purpose
@@ -32,7 +32,7 @@ The JWT Authenticator provides a pluggable security layer for HTTP-based MCP tra
 1. **Token Validator** — Decodes and verifies the signature, expiration (`exp`), audience (`aud`), and issuer (`iss`) of incoming JWTs.
 2. **Identity Mapper** — Translates JWT claims into the structured `Identity` object (id, type, roles, attributes) used by apcore's ACL system.
 3. **Request Guard** — Intercepts all incoming HTTP/SSE requests and returns `401 Unauthorized` if a valid token is missing (when required).
-4. **Context Bridge** — Uses context-local storage to securely pass the authenticated identity from the HTTP middleware to the tool execution handler — Python: `ContextVar`; TypeScript: `AsyncLocalStorage`; Rust: `tokio::task_local!`. Following the JWT-1 unification in apcore-mcp 0.14.0, `authenticate()` is **async in all three SDKs** (Python `async def authenticate`, TypeScript `authenticate(...): Promise<Identity | null>`, Rust `async fn authenticate(...)` under `#[async_trait]`). Python additionally provides a `call_authenticator(auth, headers)` helper that bridges any legacy synchronous `Authenticator` implementations transparently — it inspects the return value and `await`s it only if a coroutine is detected, allowing legacy sync authenticators to coexist with the new async contract during migration.
+4. **Context Bridge** — Uses context-local storage to securely pass the authenticated identity from the HTTP middleware to the tool execution handler — Python: `ContextVar`; TypeScript: `AsyncLocalStorage`; Rust: `tokio::task_local!`. Following the JWT-1 unification in MCP 0.14.0, `authenticate()` is **async in all three SDKs** (Python `async def authenticate`, TypeScript `authenticate(...): Promise<Identity | null>`, Rust `async fn authenticate(...)` under `#[async_trait]`). Python additionally provides a `call_authenticator(auth, headers)` helper that bridges any legacy synchronous `Authenticator` implementations transparently — it inspects the return value and `await`s it only if a coroutine is detected, allowing legacy sync authenticators to coexist with the new async contract during migration.
 
 ## Interfaces
 

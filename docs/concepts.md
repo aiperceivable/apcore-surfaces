@@ -23,7 +23,7 @@ capabilities to a protocol and route calls back into Core.
                 │  protocol            │  argv
 ┌───────────────▼──────────────────────▼──────────────────────┐
 │  Surfaces — this repository                                 │
-│  apcore-mcp · apcore-a2a · apcore-cli                       │
+│  MCP · A2A · CLI                                            │
 │  (projection + transport + protocol error mapping)          │
 └───────────────┬─────────────────────────────────────────────┘
                 │  Executor.call / Executor.stream
@@ -34,7 +34,7 @@ capabilities to a protocol and route calls back into Core.
 └─────────────────────────────────────────────────────────────┘
 ```
 
-`apcore-toolkit` sits beside the adapters rather than between them: it is the shared
+The Toolkit sits beside the adapters rather than between them: it is the shared
 **metadata** pipeline (scan, normalize, enrich, format) that adapters and framework
 integrations use to produce the descriptions the layers above exchange.
 

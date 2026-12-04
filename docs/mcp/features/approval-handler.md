@@ -5,7 +5,7 @@ description: "Approval Handler feature spec: ElicitationApprovalHandler implemen
 # Approval Handler
 
 > Feature spec for code-forge implementation planning.
-> Source: extracted from apcore-mcp/docs/srs-apcore-mcp.md
+> Source: extracted from docs/mcp/srs-apcore-mcp.md
 > Created: 2026-04-06
 
 ## Purpose

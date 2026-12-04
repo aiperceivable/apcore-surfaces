@@ -16,7 +16,7 @@ description: "Auth module spec: JWT/Bearer authentication for the A2A server, va
 
 ## Purpose
 
-JWT/Bearer authentication for the A2A server. Validates tokens, maps claims to apcore `Identity`, bridges identity to the Executor via ASGI ContextVar. Mirrors apcore-mcp's auth module pattern.
+JWT/Bearer authentication for the A2A server. Validates tokens, maps claims to apcore `Identity`, bridges identity to the Executor via ASGI ContextVar. Mirrors the MCP surface's auth module pattern.
 
 ## Delegated JWT Authority
 

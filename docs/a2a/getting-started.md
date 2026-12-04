@@ -1,10 +1,10 @@
 ---
-description: "Getting started guide: install apcore-a2a, serve your first A2A agent, and call remote agents, with parallel Python, TypeScript, and Rust code examples and prerequisites."
+description: "Getting started guide: install the A2A surface, serve your first A2A agent, and call remote agents, with parallel Python, TypeScript, and Rust code examples and prerequisites."
 ---
 
 # A2A quickstart
 
-This guide installs **apcore-a2a**, serves your first agent, calls a remote agent, and
+This guide installs the A2A surface of `apcore-surfaces` and the `apcore-a2a` command, serves your first agent, calls a remote agent, and
 adds authentication — in Python, TypeScript, and Rust.
 
 ## Prerequisites
@@ -78,7 +78,7 @@ Point `apcore-a2a` at an OpenAPI 3.0/3.1 document to expose its operations as A2
 
 !!! danger "Read this before pointing it at an API that can change things"
     An OpenAPI document describes an API's *shape*. It says nothing about the *consequences*
-    of calling an operation, so apcore-toolkit never infers `requires_approval` — a
+    of calling an operation, so the Toolkit never infers `requires_approval` — a
     `POST /charges` that moves money is annotated exactly like a `POST /echo`.
 
     The public Agent Card subtracts only skills an anonymous caller may not

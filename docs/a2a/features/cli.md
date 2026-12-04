@@ -1,5 +1,5 @@
 ---
-description: "CLI module spec: the apcore-a2a command-line entry point with a serve subcommand that discovers modules from an extensions dir and launches an A2A server without writing code."
+description: "CLI module spec: the A2A surface command-line entry point (`apcore-a2a`) with a serve subcommand that discovers modules from an extensions dir and launches an A2A server without writing code."
 ---
 
 # Feature: CLI Module

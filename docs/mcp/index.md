@@ -1,13 +1,13 @@
 <div align="center">
-  <img src="./assets/apcore-mcp-logo.svg" alt="apcore-mcp logo" width="200"/>
+  <img src="./assets/apcore-mcp-logo.svg" alt="MCP logo" width="200"/>
 </div>
 
-# apcore-mcp
+# MCP
 
 **Expose your APCore modules to AI clients as Model Context Protocol tools — and to
 OpenAI-compatible function callers from the same registry.**
 
-`apcore-mcp` reads what your modules already declare (schemas, descriptions, annotations)
+The MCP surface in `apcore-surfaces` reads what your modules already declare (schemas, descriptions, annotations)
 and serves it as a standards-compliant MCP server: `stdio` for desktop clients,
 Streamable HTTP or SSE for remote ones. No changes to your modules, and no second copy of
 your validation or approval logic.
@@ -214,9 +214,9 @@ The full feature list is in the [Feature Map](features/overview.md).
 | Project | Description |
 | --- | --- |
 | [apcore](https://apcore.apstack.org/) | Runtime, specification, and SDKs |
-| [apcore-a2a](../a2a/index.md) | Agent-to-Agent protocol adapter |
-| [apcore-cli](../cli/index.md) | Modules as command-line tools |
-| [apcore-toolkit](../toolkit/index.md) | Shared scanners, schema extraction, and formatters |
+| [A2A](../a2a/index.md) | Agent-to-Agent protocol adapter |
+| [CLI](../cli/index.md) | Modules as command-line tools |
+| [Toolkit](../toolkit/index.md) | Shared scanners, schema extraction, and formatters |
 
 ## License
 

@@ -4,7 +4,7 @@ description: "Writers exporting ScannedModule metadata: YAMLWriter for .binding.
 
 # Output Writers
 
-`apcore-toolkit` provides several ways to export the `ScannedModule` metadata into formats used by the `apcore` ecosystem.
+The Toolkit provides several ways to export the `ScannedModule` metadata into formats used by the `apcore` ecosystem.
 
 ## `YAMLWriter`
 

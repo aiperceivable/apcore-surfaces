@@ -615,7 +615,7 @@ Logic steps:
 
 **Method: `log_execution(module_id, input_data, status, exit_code, duration_ms) -> None`**
 
-> **Cross-SDK signature parity (audit D10-W2, 2026-05-12; return-type clarified 2026-05-13).** All three SDKs use the **same 5-parameter signature** `log_execution(module_id, input_data, status, exit_code, duration_ms)`. Return type is infallible in all three (Python `-> None`, TypeScript `: void`, Rust `-> ()`): I/O failures are swallowed and surfaced as a one-shot `tracing::warn!` / `logger.warning` per the D11-010 "write-failure dedup" contract, never propagated to the caller. The earlier spec note suggesting Rust returned `Result<(), AuditLogError>` was stale — `AuditLogError` is defined in `apcore-cli-rs/src/audit.rs` for future use but is not currently surfaced. The emitted JSONL entry is byte-identical across languages.
+> **Cross-SDK signature parity (audit D10-W2, 2026-05-12; return-type clarified 2026-05-13).** All three SDKs use the **same 5-parameter signature** `log_execution(module_id, input_data, status, exit_code, duration_ms)`. Return type is infallible in all three (Python `-> None`, TypeScript `: void`, Rust `-> ()`): I/O failures are swallowed and surfaced as a one-shot `tracing::warn!` / `logger.warning` per the D11-010 "write-failure dedup" contract, never propagated to the caller. The earlier spec note suggesting Rust returned `Result<(), AuditLogError>` was stale — `AuditLogError` is defined in `rust/src/cli/security/audit.rs` for future use but is not currently surfaced. The emitted JSONL entry is byte-identical across languages.
 
 | Parameter | Type | Validation |
 |-----------|------|------------|
@@ -670,7 +670,7 @@ Logic steps:
    - Allow: `PATH`, `LANG`, `LC_ALL` (locale / executable lookup).
    - Allow prefix: all `APCORE_*` variables from host.
    - Deny prefix: `APCORE_AUTH_*` (auth credentials must not cross trust boundary).
-   - **`PYTHONPATH` (and any other `*PATH` variable that influences module / package resolution — e.g., `NODE_PATH`, `RUBYLIB`, `GOPATH`, `LD_LIBRARY_PATH`) MUST NOT cross the sandbox boundary, regardless of language.** Rationale: an attacker-controlled module-resolution path can inject a sibling import path the host did not authorize, defeating the trust boundary. The hardened reference impl (`apcore-cli-python/src/apcore_cli/security/sandbox.py`) defines `_SANDBOX_ALLOW_KEYS = ("PATH", "LANG", "LC_ALL")` and explicitly omits `PYTHONPATH`; future SDKs MUST follow this convention.
+   - **`PYTHONPATH` (and any other `*PATH` variable that influences module / package resolution — e.g., `NODE_PATH`, `RUBYLIB`, `GOPATH`, `LD_LIBRARY_PATH`) MUST NOT cross the sandbox boundary, regardless of language.** Rationale: an attacker-controlled module-resolution path can inject a sibling import path the host did not authorize, defeating the trust boundary. The hardened reference impl (`python/src/apcore_surfaces/cli/security/sandbox.py`) defines `_SANDBOX_ALLOW_KEYS = ("PATH", "LANG", "LC_ALL")` and explicitly omits `PYTHONPATH`; future SDKs MUST follow this convention.
    - Omit all other environment variables.
 2. Create temporary directory (platform temp location; prefix `apcore_sandbox_`).
 3. Set `HOME` and `TMPDIR` to temporary directory.
@@ -704,7 +704,7 @@ Each language port ships a runner entry point that reads `module_id` from argv, 
 | `HOME` | Temp dir | Prevent access to real home |
 | `TMPDIR` | Temp dir | Isolate temp files |
 
-**Explicitly excluded** (security-gated; MUST NOT cross the sandbox boundary): `PYTHONPATH`, `NODE_PATH`, `RUBYLIB`, `GOPATH`, `LD_LIBRARY_PATH`, and any other `*PATH` variable that influences module / package / shared-library resolution. Allowing such variables would let a module inject a sibling import path the host did not authorize. The canonical allow-list lives in `apcore-cli-python/src/apcore_cli/security/sandbox.py` as `_SANDBOX_ALLOW_KEYS` and is the reference all language ports must match.
+**Explicitly excluded** (security-gated; MUST NOT cross the sandbox boundary): `PYTHONPATH`, `NODE_PATH`, `RUBYLIB`, `GOPATH`, `LD_LIBRARY_PATH`, and any other `*PATH` variable that influences module / package / shared-library resolution. Allowing such variables would let a module inject a sibling import path the host did not authorize. The canonical allow-list lives in `python/src/apcore_surfaces/cli/security/sandbox.py` as `_SANDBOX_ALLOW_KEYS` and is the reference all language ports must match.
 
 ---
 

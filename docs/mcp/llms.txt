@@ -1,8 +1,8 @@
-# apcore-mcp
+# MCP
 
-> MCP server and OpenAI tools bridge for APCore — exposes APCore modules to AI clients over the Model Context Protocol with no changes to your modules.
+> The MCP surface of `apcore-surfaces`: an MCP server and OpenAI tools bridge for APCore — exposes APCore modules to AI clients over the Model Context Protocol with no changes to your modules.
 
-apcore-mcp projects a registry into MCP tools (and OpenAI-compatible function definitions from the same modules): it converts schemas, maps behaviour annotations, routes execution back through the Core executor, and serves the result over stdio, Streamable HTTP, or SSE.
+The `apcore-mcp` command and the `apcore_surfaces.mcp` library project a registry into MCP tools (and OpenAI-compatible function definitions from the same modules): it converts schemas, maps behaviour annotations, routes execution back through the Core executor, and serves the result over stdio, Streamable HTTP, or SSE.
 
 ## Start Here
 
@@ -50,9 +50,9 @@ apcore-mcp projects a registry into MCP tools (and OpenAI-compatible function de
 ## Ecosystem
 
 - [apcore](https://apcore.apstack.org/): The runtime this bridge exposes.
-- [apcore-a2a](https://surfaces.apstack.org/a2a/): A2A protocol adapter for the same modules.
-- [apcore-cli](https://surfaces.apstack.org/cli/): Modules as command-line tools.
-- [apcore-toolkit](https://surfaces.apstack.org/toolkit/): Shared scanners, schema extraction, and formatters.
+- [A2A](https://surfaces.apstack.org/a2a/): A2A protocol adapter for the same modules.
+- [CLI](https://surfaces.apstack.org/cli/): Modules as command-line tools.
+- [Toolkit](https://surfaces.apstack.org/toolkit/): Shared scanners, schema extraction, and formatters.
 - [APStack](https://www.apstack.org/): Ecosystem hub.
 
 ## Key Facts

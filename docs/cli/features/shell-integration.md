@@ -43,7 +43,7 @@ Shell Integration provides two subcommands: `apcore-cli completion <shell>` for 
 > v0.7.0 / FE-13**. The canonical wiring now registers `completion` under the `apcli`
 > builtin group via `register_completion_command`, and exposes `man` as a root
 > `--man` overlay via [`configure_man_help`](#contract-configure_man_help).
-> `apcore-cli-rust` and `apcore-cli-typescript` dropped the equivalent wrapper in the
+> The Rust and TypeScript CLIs dropped the equivalent wrapper in the
 > same release.
 
 ### Inputs

@@ -11,13 +11,13 @@ description: "ACL Governance (FE-14) attaches an apcore ACL to the CLI's Executo
 
 **SRS Requirements**: FR-ACL-001, FR-ACL-002, FR-ACL-003, FR-ACL-004, FR-SEC-001
 **Related Features**: FE-01 (Core Dispatcher), FE-03 (Approval Gate), FE-07 (Config Resolver), FE-11 (Usability Enhancements)
-**Requires**: apcore >= 0.30.0, apcore-toolkit >= 0.11.1
+**Requires**: apcore >= 0.30.0, the Toolkit >= 0.11.1
 
 ---
 
 ## 1. Description
 
-apcore has enforced access control since PROTOCOL_SPEC §6, and apcore-cli has always carried the *downstream* half of it: exit code `77` for `ACL_DENIED`, an `acl` row in `--dry-run` preflight output, and `acl_check` in `apcli describe-pipeline`. None of it has ever been reachable, because **no apcore-cli SDK has ever constructed or attached an `ACL`**. All three CLIs build an `Executor` directly rather than going through `APCore`, which is the bootstrap that performs `ACL.discover()`. The result is an executor whose `acl_check` step consults nothing, and a `governance_state()` that reports `unprotected_control_surface: true` for every project — including projects that ship an `acl/global_acl.yaml` and reasonably assume it is in force.
+apcore has enforced access control since PROTOCOL_SPEC §6, and apcore-cli has always carried the *downstream* half of it: exit code `77` for `ACL_DENIED`, an `acl` row in `--dry-run` preflight output, and `acl_check` in `apcli describe-pipeline`. None of it has ever been reachable, because **no CLI SDK has ever constructed or attached an `ACL`**. All three CLIs build an `Executor` directly rather than going through `APCore`, which is the bootstrap that performs `ACL.discover()`. The result is an executor whose `acl_check` step consults nothing, and a `governance_state()` that reports `unprotected_control_surface: true` for every project — including projects that ship an `acl/global_acl.yaml` and reasonably assume it is in force.
 
 FE-14 closes that loop. It attaches an ACL to the CLI's executor from the same `acl.root` key apcore already owns, and adds an `apcli acl` subcommand group so the rules are authorable and inspectable from the terminal rather than only from a host application.
 
@@ -340,7 +340,7 @@ acl = ACL(src.rules, src.default_effect, audit_logger=cli_audit_logger)
 Two requirements on that construction, both load-bearing:
 
 1. **`default_effect` MUST be carried from the source ACL, never hardcoded.** A file may legitimately declare `default_effect: allow`; a rebuild that passes a literal `"deny"` silently inverts the governing default of every call no rule matched. `ACL.load` reads it as `data.get("default_effect", "deny")`, so the file's value is authoritative and only `src.default_effect` reproduces it.
-2. **The rebuilt ACL loses `reload()`.** `reload()` requires the `_yaml_path` that only `ACL.load` sets, and raises `ACLRuleError("Cannot reload: ACL was not loaded from a YAML file")` otherwise. This costs the CLI nothing — no apcore-cli SDK calls `reload()` on any path — but it MUST NOT be hidden: an embedder that needs reloading supplies its own ACL through `create_cli(acl=…)`, which §4.2 attaches unchanged and never rebuilds.
+2. **The rebuilt ACL loses `reload()`.** `reload()` requires the `_yaml_path` that only `ACL.load` sets, and raises `ACLRuleError("Cannot reload: ACL was not loaded from a YAML file")` otherwise. This costs the CLI nothing — no CLI SDK calls `reload()` on any path — but it MUST NOT be hidden: an embedder that needs reloading supplies its own ACL through `create_cli(acl=…)`, which §4.2 attaches unchanged and never rebuilds.
 
 Rust additionally exposes `ACL::set_audit_logger`, which preserves the loaded-from-YAML provenance. An SDK MAY use whichever mechanism its runtime offers; the observable contract is the same in all three — the attached ACL emits one `AuditEntry` per decision, and carries the file's rules and `default_effect` unchanged.
 
@@ -385,7 +385,7 @@ An SDK whose runtime surfaces these camelCased (TypeScript) MUST convert on writ
 - **An absent optional is emitted as `null`, never dropped.** apcore's own `AuditEntry` serialization may skip empty fields; the CLI's record MUST NOT, because a consumer reading JSONL positionally or asserting a fixed key set would see the shape change with the data.
 - **Order comes from the record's own declaration, not from a map.** In Rust specifically, building the record with `serde_json::json!` is wrong even where it currently produces the right order: `serde_json::Map` is a `BTreeMap` unless `preserve_order` is enabled, and that feature can arrive or leave transitively, so a map literal looks correct today and silently re-sorts alphabetically when an unrelated dependency changes. Use a struct (or the language's equivalent ordered form) whose field order *is* the wire order.
 - **The 13 fields are a contract, not a mirror of the runtime.** apcore's `AuditEntry` is `#[non_exhaustive]`; a 14th field added upstream MUST NOT reach the wire record until this section and the record are updated together. Silently widening the record would break byte parity with SDKs still on the older runtime.
-- **A process-wide audit kill switch, where an SDK has one, suppresses ACL records too.** apcore-cli-rust honours `APCORE_CLI_AUDIT_DISABLE=1`; Python and TypeScript have no equivalent, which is a pre-existing FE-05 divergence outside this feature's scope. Where the switch exists, writing ACL records into a log the operator switched off is the wrong reading of it.
+- **A process-wide audit kill switch, where an SDK has one, suppresses ACL records too.** The Rust CLI honours `APCORE_CLI_AUDIT_DISABLE=1`; Python and TypeScript have no equivalent, which is a pre-existing FE-05 divergence outside this feature's scope. Where the switch exists, writing ACL records into a log the operator switched off is the wrong reading of it.
 
 ### 4.9 Interaction with existing surfaces
 
@@ -551,7 +551,7 @@ The existing `testing` banner is extended to `internal` and `minimal` and reword
 ## 10. Impact on Existing Features
 
 - **FE-07 Config Resolver** — gains three `acl.*` keys. The `APCORE_ACL_ROOT` variable is the first apcore-prefixed (rather than `APCORE_CLI_`-prefixed) variable the CLI resolves besides `APCORE_EXTENSIONS_ROOT`; the existing precedent is followed, not extended.
-- **No upstream prerequisite.** An earlier draft of this spec claimed FE-14's audit wiring was blocked on a public `ACL.set_audit_logger` that Python and TypeScript would have to gain. That was wrong: all three SDKs already accept the callback as a constructor argument, and §4.8's load-then-construct sequence needs nothing new. The only cost is `reload()`, which no apcore-cli SDK uses. Recorded here because the claim reached implementers before it was checked against the SDK sources.
+- **No upstream prerequisite.** An earlier draft of this spec claimed FE-14's audit wiring was blocked on a public `ACL.set_audit_logger` that Python and TypeScript would have to gain. That was wrong: all three SDKs already accept the callback as a constructor argument, and §4.8's load-then-construct sequence needs nothing new. The only cost is `reload()`, which no CLI SDK uses. Recorded here because the claim reached implementers before it was checked against the SDK sources.
 - **FE-13 Built-in Group** — `APCLI_SUBCOMMAND_NAMES` grows from 13 to 15 with FE-15 landing alongside (14 if FE-14 lands alone). Every SDK has a drift guard asserting the registrar table covers this set; all three must be updated together.
 - **FE-05 Security** — the audit log gains ACL decision records alongside execution records. The JSONL reader in `system_usage` filters on its existing keys and is unaffected.
 - **FE-11 Usability** — `--dry-run`'s `acl` row and the strategy warning banner change behaviour as described in §4.9. `apcli describe-pipeline` output is unchanged.

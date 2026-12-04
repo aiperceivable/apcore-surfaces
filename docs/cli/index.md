@@ -1,13 +1,13 @@
 <div align="center">
-  <img src="./assets/apcore-cli-logo.svg" alt="apcore-cli logo" width="200"/>
+  <img src="./assets/apcore-cli-logo.svg" alt="CLI logo" width="200"/>
 </div>
 
-# apcore-cli
+# CLI
 
 **Turn your APCore modules into command-line tools — with the same validation, approval,
 and audit trail as every other caller.**
 
-`apcore-cli` reads your module registry and generates one command per module, with flags
+The CLI surface in `apcore-surfaces` reads your module registry and generates one command per module, with flags
 derived from the module's JSON Schema. It is the terminal-facing surface of APCore, next
 to [MCP](../mcp/index.md) for AI clients and [A2A](../a2a/index.md) for other agents.
 
@@ -203,9 +203,9 @@ commands of your own, or reuse a registry you already built.
 | Project | Description |
 | --- | --- |
 | [apcore](https://apcore.apstack.org/) | Runtime, specification, and SDKs the CLI projects |
-| [apcore-mcp](../mcp/index.md) | Model Context Protocol and OpenAI tools |
-| [apcore-a2a](../a2a/index.md) | Agent-to-Agent protocol adapter |
-| [apcore-toolkit](../toolkit/index.md) | Shared scanners, schema extraction, and formatters |
+| [MCP](../mcp/index.md) | Model Context Protocol and OpenAI tools |
+| [A2A](../a2a/index.md) | Agent-to-Agent protocol adapter |
+| [Toolkit](../toolkit/index.md) | Shared scanners, schema extraction, and formatters |
 | [django-apcore](https://github.com/aiperceivable/django-apcore) · [flask-apcore](https://github.com/aiperceivable/flask-apcore) | Framework integrations |
 
 ## License

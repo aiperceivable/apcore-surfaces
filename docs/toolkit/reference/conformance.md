@@ -1,11 +1,11 @@
 ---
-description: "Cross-SDK compatibility and conformance contracts for apcore-toolkit."
+description: "Cross-SDK compatibility and conformance contracts for the Toolkit."
 status: reference
 ---
 
 # Cross-SDK Conformance
 
-`apcore-toolkit` maintains Python, TypeScript, and Rust SDKs with idiomatic
+The Toolkit ships Python, TypeScript, and Rust SDKs with idiomatic
 APIs and shared contracts where downstream consumers need portable results.
 
 ## Byte-equivalent contracts
@@ -56,7 +56,7 @@ cross-SDK policy instead of duplicating the full governance explanation.
 ## Ownership rule for downstream consumers
 
 If two consumers in different languages must produce identical bytes, the
-format belongs in `apcore-toolkit` and needs a shared fixture. If the format is
+format belongs in the Toolkit and needs a shared fixture. If the format is
 renderer- or terminal-library-specific, it belongs in the consuming product.
 Toolkit owns CSV, JSONL, Markdown/Skill module formatting, and the TUI
-view-model shape; terminal rendering remains in `apcore-cli`.
+view-model shape; terminal rendering remains in the CLI.

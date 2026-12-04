@@ -1,5 +1,5 @@
 ---
-description: "Index of apcore-a2a feature specs: feature map, priorities, and dependency graph across adapters, storage, server-core, streaming, auth, client, public-api, cli, explorer, and ops."
+description: "Index of A2A surface feature specs: feature map, priorities, and dependency graph across adapters, storage, server-core, streaming, auth, client, public-api, cli, explorer, and ops."
 ---
 
 # Feature Map

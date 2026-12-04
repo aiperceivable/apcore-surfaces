@@ -5,7 +5,7 @@ description: "Annotation Mapper feature spec: maps apcore behavioral annotations
 # Annotation Mapper
 
 > Feature spec for code-forge implementation planning.
-> Source: extracted from apcore-mcp/docs/tech-design-apcore-mcp.md
+> Source: extracted from docs/mcp/tech-design-apcore-mcp.md
 > Created: 2026-04-06
 
 ## Purpose

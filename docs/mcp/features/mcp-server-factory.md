@@ -5,7 +5,7 @@ description: "MCP Server Factory feature spec: builds the low-level MCP Server f
 # MCP Server Factory
 
 > Feature spec for code-forge implementation planning.
-> Source: extracted from apcore-mcp/docs/tech-design-apcore-mcp.md
+> Source: extracted from docs/mcp/tech-design-apcore-mcp.md
 > Created: 2026-04-06
 
 ## Purpose
@@ -405,7 +405,7 @@ The factory applies customizations in a strict order so extensions observe a sta
 3. MCP-specific adapter hooks (`schema_converter`, `annotation_mapper`, `error_mapper`) are resolved and bound to the factory instance.
 4. Protocol handlers (`list_tools`, `call_tool`) are registered on the MCP Server, wrapping the now-configured Executor.
 
-This ordering guarantees that extensions can observe every tool call but cannot bypass apcore-mcp's core security and observability invariants.
+This ordering guarantees that extensions can observe every tool call but cannot bypass the MCP surface's core security and observability invariants.
 
 ## Notes
 
@@ -562,11 +562,11 @@ the Custom Adapter Hooks note above.
 
 ## Contract: MCPServerFactory rich_description option
 
-> Constructor option introduced in 0.15.0. When enabled, tool descriptions are rendered through the apcore-toolkit Markdown formatter so MCP clients receive a structured, human-readable description instead of the raw `descriptor.description` string. Names per language: Python `rich_description: bool`, TypeScript `richDescription: boolean`, Rust `with_rich_description(bool)` builder method.
+> Constructor option introduced in 0.15.0. When enabled, tool descriptions are rendered through the Toolkit Markdown formatter so MCP clients receive a structured, human-readable description instead of the raw `descriptor.description` string. Names per language: Python `rich_description: bool`, TypeScript `richDescription: boolean`, Rust `with_rich_description(bool)` builder method.
 
 ### Inputs
 - rich_description: bool, optional, default=False — when True, every tool's `description` field is replaced by `render_module_markdown(descriptor)` output; `display_overlay` (when present) takes precedence over the rendered Markdown for caller-supplied final overrides
-- toolkit availability: when `rich_description=True` AND apcore-toolkit is not installed, the factory falls back silently to `descriptor.description` and emits a one-time WARNING log line per process
+- toolkit availability: when `rich_description=True` AND the Toolkit is not installed, the factory falls back silently to `descriptor.description` and emits a one-time WARNING log line per process
 
 ### Errors
 - No errors raised — fallback-on-missing-toolkit is by design
@@ -600,13 +600,13 @@ It is applied verbatim — not sanitized, not length-capped. See tech design ADR
 
 ## Contract: MCPServerFactory.prepare
 
-> Static method introduced in 0.15.0 (TypeScript only — Python/Rust have synchronous toolkit loading and do not require this). Primes the apcore-toolkit Markdown renderer's module cache so downstream `buildTool` calls can render Markdown synchronously.
+> Static method introduced in 0.15.0 (TypeScript only — Python/Rust have synchronous toolkit loading and do not require this). Primes the Toolkit Markdown renderer's module cache so downstream `buildTool` calls can render Markdown synchronously.
 
 ### Inputs
 - (no parameters)
 
 ### Errors
-- No errors raised — silently no-ops when apcore-toolkit is not installed (logs at DEBUG)
+- No errors raised — silently no-ops when the Toolkit is not installed (logs at DEBUG)
 - Toolkit import errors are caught and logged at WARNING; subsequent `buildTool` calls fall back to raw description
 
 ### Returns

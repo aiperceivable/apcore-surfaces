@@ -7,7 +7,7 @@ description: "RFC 8628 Device Authorization Flow client with polling, TokenSet l
 !!! success "Status: IMPLEMENTED — shipped in 0.12.0"
     `DeviceAuthClient`, `DeviceAuthConfig`, `TokenSet`, `TokenStore` /
     `FileTokenStore`, `Grant` / `DeviceCodeGrant` and the four extension hooks
-    ship in `apcore-toolkit-{python,typescript,rust}` 0.12.0, asserted
+    ship in `apcore-surfaces` for all three SDKs as of Toolkit 0.12.0, asserted
     behaviourally equivalent by the shared 65-case corpus below. Rust gates it
     behind a `device-auth` cargo feature. The CLI's `apcli login` command
     supplies the terminal interface.
@@ -18,13 +18,13 @@ description: "RFC 8628 Device Authorization Flow client with polling, TokenSet l
 
     | | |
     |---|---|
-    | **Author** | apcore-toolkit maintainers |
+    | **Author** | the Toolkit maintainers |
     | **First drafted** | 2026-09-03 |
     | **Accepted** | 2026-09-08 |
     | **Released in** | 0.12.0 |
     | **Tracking issue** | [aiperceivable/apcore-toolkit#17](https://github.com/aiperceivable/apcore-toolkit/issues/17) |
     | **Depends on** | [`output-writers.md`](output-writers.md#auth_header_factory-invocation-contract) — the integration point, shipped, and its invocation contract now verified |
-    | **Affects** | `apcore-cli-{python,typescript,rust}` (terminal UI half, separate PRs) · `apexe` (credential-baseline note, see [Downstream Impact](#downstream-impact)) |
+    | **Affects** | the CLI SDKs (terminal UI half, separate PRs) · `apexe` (credential-baseline note, see [Downstream Impact](#downstream-impact)) |
     | **Requires** | ~~An amendment to [`scope.md`](../scope.md)~~ — **done**, see [Scope Reconciliation](#scope-reconciliation) |
 
 !!! success "The gating artifact exists: `conformance/fixtures/device_auth.json`"
@@ -52,8 +52,8 @@ rendering a spinner while polling — stays in `apcore-cli` and is reached
 through callbacks. The toolkit never writes to a terminal.
 
 This split is not invented here; it is the one the original issue itself
-proposed ("core protocol logic within apcore-toolkit for platform-agnostic
-reuse, while keeping the interactive UI components within apcore-cli"). This
+proposed ("core protocol logic within the Toolkit for platform-agnostic
+reuse, while keeping the interactive UI components within the CLI"). This
 document takes that split literally and specifies where the line falls.
 
 ## Non-Goals
@@ -190,7 +190,7 @@ than assumed:
 
 | Capability | Status |
 |---|---|
-| Static API-key auth (`AuthProvider` — sets `Authorization: Bearer <key>`, handles 401/403) | **Shipped**, complete in all three `apcore-cli-*` SDKs |
+| Static API-key auth (`AuthProvider` — sets `Authorization: Bearer <key>`, handles 401/403) | **Shipped**, complete in all three SDKs |
 | Encrypted credential storage (OS keyring with an AES-256-GCM fallback, `config_encryptor`) | **Shipped**, complete in all three, with tests |
 | Interactive login, device flow, token refresh, token store | **Absent** — no `login` command, no OAuth code, no refresh logic anywhere in the CLI family |
 
@@ -284,7 +284,7 @@ V1's grant scope is a product decision rather than a technical one.
 This is not a fresh re-scoping. `apcore-cli`'s own changelog already records
 the decision, when both proposals were deferred out of its v0.8.0 scope:
 
-> Both belong primarily in `apcore-toolkit` (with thin cli-side adapters),
+> Both belong primarily in the Toolkit (with thin cli-side adapters),
 > require their own RFCs… Tracked for v0.9+.
 
 This document, and its sibling [`openapi-scanner.md`](openapi-scanner.md), are
@@ -320,7 +320,7 @@ to obtain them. Putting an HTTP polling client, token storage, and refresh
 logic into the package everything depends on imposes that weight on adapters
 that will never call it.
 
-`apcore-toolkit` already occupies exactly the right layer: it depends on
+The Toolkit already occupies exactly the right layer: it depends on
 `apcore`, and it exists as the shared *capability* layer above it (Scanner,
 Verifier, writers, output pipeline). An optional credential-acquisition
 capability is the same shape as everything else already here.
@@ -340,7 +340,7 @@ does stay in `apcore-cli`.
    └───────────────▲───────────── callbacks ─────────────▲───────────────────────────┘
                    │ on_user_code(...)                   │ on_poll(...)
    ┌───────────────┴─────────────────────────────────────┴───────────────────────────┐
-   │                    apcore-toolkit (Tier 1, byte-equivalent)                      │
+   │ Toolkit (Tier 1, byte-equivalent)                                               │
    │                                                                                  │
    │   DeviceAuthClient ── request_device_code() ──► POST device_authorization_endpoint│
    │         │                                                                        │
@@ -1965,7 +1965,7 @@ second pattern.
 
 ### Phase 2 — Toolkit implementation
 
-In `apcore-toolkit-{python,typescript,rust}`:
+In `apcore-surfaces`:
 
 1. `TokenSet`, `TokenStore` protocol, `FileTokenStore`.
 2. `DeviceAuthConfig` including the provider-compatibility surface
@@ -1982,7 +1982,7 @@ In `apcore-toolkit-{python,typescript,rust}`:
 8. Docs: flip this file's status banner, update `overview.md`, `README.md`,
    `mkdocs.yml`.
 
-### Phase 3 — `apcore-cli`
+### Phase 3 — CLI
 
 1. A `login` command rendering the user code, opening the browser, and
    showing poll progress via the callbacks.

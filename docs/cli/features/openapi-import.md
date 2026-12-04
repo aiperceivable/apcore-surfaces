@@ -11,7 +11,7 @@ description: "OpenAPI Import (FE-15) adds the apcli openapi subcommand group. FE
 
 **SRS Requirements**: FR-OAPI-001, FR-OAPI-002, FR-OAPI-003
 **Related Features**: FE-04 (Discovery), FE-08 (Output Formatter), FE-09 (Grouped Commands), FE-10 (Init Command), FE-12 (Exposure Filtering)
-**Requires**: apcore-toolkit >= 0.14.0
+**Requires**: the Toolkit >= 0.14.0
 
 ---
 
@@ -19,9 +19,9 @@ description: "OpenAPI Import (FE-15) adds the apcli openapi subcommand group. FE
 
 OpenAPI spec-driven discovery has been a deferred item since v0.8.0. The CHANGELOG note recorded both the deferral and its reasoning:
 
-> **Issues #15 (OpenAPI spec-driven discovery) and #16 (RFC 8628 device-auth flow) deferred** out of v0.8.0 scope. Both belong primarily in `apcore-toolkit` (with thin cli-side adapters), require their own RFCs, and span 2–3 release cycles each. Tracked for v0.9+.
+> **Issues #15 (OpenAPI spec-driven discovery) and #16 (RFC 8628 device-auth flow) deferred** out of v0.8.0 scope. Both belong primarily in the Toolkit (with thin cli-side adapters), require their own RFCs, and span 2–3 release cycles each. Tracked for v0.9+.
 
-apcore-toolkit ships the toolkit half in all three languages (since 0.11.0): `OpenAPIScanner` turns an OpenAPI 3.0/3.1 document into a `ScannedModule` list, `derive_module_id` gives that list byte-identical naming across SDKs under a shared conformance corpus (33 cases as of 0.13.0), and `HTTPProxyRegistryWriter` can make the results executable as HTTP proxies. Since 0.13.0 every ID the scanner emits is in apcore's Canonical ID alphabet (§1.2).
+The Toolkit ships this half in all three languages (since 0.11.0): `OpenAPIScanner` turns an OpenAPI 3.0/3.1 document into a `ScannedModule` list, `derive_module_id` gives that list byte-identical naming across SDKs under a shared conformance corpus (33 cases as of 0.13.0), and `HTTPProxyRegistryWriter` can make the results executable as HTTP proxies. Since 0.13.0 every ID the scanner emits is in apcore's Canonical ID alphabet (§1.2).
 
 FE-15 is the CLI-side adapter, delivered in **two stages**.
 
@@ -40,7 +40,7 @@ Neither command registers a module, builds an executor, or issues a request to t
 - `--openapi <SOURCE>` startup registration directly from a document, with no intermediate files.
 - Full HTTP proxy semantics, including correct parameter-location encoding.
 
-§8 records why each of these is deferred and what must land first. The short version: two independent prerequisites, one upstream in apcore-toolkit and one in the CLI's own TypeScript and Rust SDKs.
+§8 records why each of these is deferred and what must land first. The short version: two independent prerequisites, one upstream in the Toolkit and one in the CLI's own TypeScript and Rust SDKs.
 
 !!! warning "FE-15a does not make an API callable"
     A user who runs `openapi generate` gets binding files. Passing those files to `--binding` does **not** yet produce working commands — see §8.1. The commands' `--help` and the README must not imply otherwise. This limitation is the whole reason for the split, and stating it plainly is part of the deliverable.
@@ -50,7 +50,7 @@ Neither command registers a module, builds an executor, or issues a request to t
 The CLI is an adapter, not a second implementation. Everything the toolkit already owns stays there:
 
 - **Module ID derivation is the toolkit's.** `derive_module_id` is the primary subject of the cross-SDK conformance corpus and MUST match byte-for-byte in Python, TypeScript, and Rust. The CLI MUST call it and MUST NOT re-derive, normalize, kebab-case, or otherwise post-process the IDs it returns. A CLI that renames modules would silently break the guarantee three SDKs are tested against.
-- **So is normalisation into apcore's ID alphabet.** Since apcore-toolkit 0.13.0 the scanner emits every `module_id` in apcore's Canonical ID alphabet ([toolkit spec, `module_id` Derivation](../../toolkit/features/openapi-scanner.md#module_id-derivation)): camelCase is split into snake_case words (`createPets` → `create_pets`, `/pets/{petId}` → `pets.pet_id.get`), other characters become `_`, a legal ID is never rewritten, and the final ID — `--prefix` value included — is normalised after the prefix is applied. The IDs the CLI shows and writes are therefore in the alphabet apcore's registry accepts; the toolkit checks only the alphabet, so the length limit and reserved first segments remain the registry's to enforce. The one case the toolkit does not repair, a segment beginning with a digit (`POST /v1/2fa` → `v1.2fa.post`), is emitted with a legality warning, which the CLI renders like any other scanner warning (§4.2). The CLI MUST NOT repair it either: choosing a replacement name is a naming decision, not a normalisation.
+- **So is normalisation into apcore's ID alphabet.** Since Toolkit 0.13.0 the scanner emits every `module_id` in apcore's Canonical ID alphabet ([toolkit spec, `module_id` Derivation](../../toolkit/features/openapi-scanner.md#module_id-derivation)): camelCase is split into snake_case words (`createPets` → `create_pets`, `/pets/{petId}` → `pets.pet_id.get`), other characters become `_`, a legal ID is never rewritten, and the final ID — `--prefix` value included — is normalised after the prefix is applied. The IDs the CLI shows and writes are therefore in the alphabet apcore's registry accepts; the toolkit checks only the alphabet, so the length limit and reserved first segments remain the registry's to enforce. The one case the toolkit does not repair, a segment beginning with a digit (`POST /v1/2fa` → `v1.2fa.post`), is emitted with a legality warning, which the CLI renders like any other scanner warning (§4.2). The CLI MUST NOT repair it either: choosing a replacement name is a naming decision, not a normalisation.
 - **Schema extraction is the toolkit's.** `input_schema` merges path, query, and body parameters into one flat object schema; FE-02 then converts that to flags exactly as it does for any other module. No OpenAPI-specific flag handling is added.
 - **The execution contract is the toolkit's.** Exactly two flat metadata keys carry it: `http_method` (uppercase, mandatory) and `url_path`. The CLI MUST NOT invent additional routing keys.
 
@@ -444,9 +444,9 @@ FE-15b therefore requires `--binding` to become a registration path in TypeScrip
 
 **Why FE-15b is not simply shipped Python-first:** the dispatch design in §8.3 is the fix for the `target`-is-not-an-import-path defect (§4.5), and the test that proves it works is an end-to-end execution test. Shipping that in one language would leave the central correctness claim of the feature verified in one third of the ecosystem.
 
-### 8.2 Prerequisite: parameter-location metadata in apcore-toolkit
+### 8.2 Prerequisite: parameter-location metadata in the Toolkit
 
-Per §4.3, `HTTPProxyRegistryWriter` cannot correctly encode a query parameter declared on a body method, and the information needed to fix it is not carried by `ScannedModule`. The fix belongs upstream: apcore-toolkit must retain parameter locations and the proxy writer must encode query and body separately. That is an apcore-toolkit 0.12.0 change spanning three SDKs and the conformance corpus.
+Per §4.3, `HTTPProxyRegistryWriter` cannot correctly encode a query parameter declared on a body method, and the information needed to fix it is not carried by `ScannedModule`. The fix belongs upstream: the Toolkit must retain parameter locations and the proxy writer must encode query and body separately. That is an Toolkit 0.12.0 change spanning three SDKs and the conformance corpus.
 
 Until it lands, FE-15b MUST NOT register an affected operation. The required behaviour, once FE-15b exists, is **per-operation refusal**, not batch abort:
 
@@ -502,7 +502,7 @@ Recorded so the intent is not lost; these become FE-15b's matrix.
 |---------|-------------|-----------------|
 | T-OAPI-01 | `openapi scan ./petstore.yaml` | One module per operation; count matches the document. |
 | T-OAPI-02 | `openapi scan ./petstore.json` | JSON parsed by content sniffing; same result as YAML. |
-| T-OAPI-03 | `openapi scan` on a doc with `operationId` | Module IDs equal the toolkit's `derive_module_id` output, unmodified by the CLI — snake_case since apcore-toolkit 0.13.0 (`createPets` → `create_pets`). |
+| T-OAPI-03 | `openapi scan` on a doc with `operationId` | Module IDs equal the toolkit's `derive_module_id` output, unmodified by the CLI — snake_case since Toolkit 0.13.0 (`createPets` → `create_pets`). |
 | T-OAPI-04 | `openapi scan` on a doc without `operationId` | IDs follow the path-and-method algorithm (`pets.pet_id.get`). |
 | T-OAPI-05 | `openapi scan --prefix api` | Every ID prefixed `api.`; prefix applied before filtering and dedup. |
 | T-OAPI-06 | `openapi scan --include '^pets'` | Only matching IDs returned. |
@@ -535,7 +535,7 @@ Recorded so the intent is not lost; these become FE-15b's matrix.
 
 | # | Question | Current disposition |
 |---|----------|---------------------|
-| 1 | Should the CLI apply semantic verb naming (`create`/`list`/`get`) instead of `.post`/`.get`? | Out of scope. It would have to change `derive_module_id`, which is conformance-pinned across three SDKs. Tracked in `ideas/cli-naming-convention.md`; if adopted it lands in apcore-toolkit first. |
+| 1 | Should the CLI apply semantic verb naming (`create`/`list`/`get`) instead of `.post`/`.get`? | Out of scope. It would have to change `derive_module_id`, which is conformance-pinned across three SDKs. Tracked in `ideas/cli-naming-convention.md`; if adopted it lands in the Toolkit first. |
 | 2 | Should `openapi generate` support `--writer registry`? | No. `RegistryWriter` registers in-process rather than writing files, and cannot resolve an OpenAPI `target` anyway (§4.5). |
 | 3 | Should `--openapi` accept multiple documents? | Deferred to FE-15b. Duplicate IDs across documents need a dedup policy the toolkit's per-document `deduplicate_ids` does not provide. |
 | 4 | Should scan output adopt the toolkit `TuiViewModel`? | Deferred to the tui-view-model Phase 2 work, which converts the CLI's whole `--format table` path at once. Doing it for one command would fork the renderer. |
@@ -549,4 +549,4 @@ Recorded so the intent is not lost; these become FE-15b's matrix.
 - **FE-08 Output Formatter** — no new formats. `scan` is the first CLI surface to hand `ScannedModule` values to the formatter without going through `_descriptor_to_scanned`, exercising an existing path more directly rather than adding one.
 - **FE-02 Schema Parser** — unaffected in FE-15a, which registers nothing. When FE-15b lands, note that `input_schema` flattens path, query, and body into one object; see §4.3.
 - **Dependencies** — Python gains the `http-proxy` extra, Rust the `http-proxy` feature, for URL sources only. The README Version Compatibility table records it.
-- **Conformance** — `apcli --help` gains `openapi`, so all five `apcli-visibility` `expected_help.txt` fixtures change. A new `openapi_scan` CLI fixture family is **not** proposed: the derivation corpus already lives in apcore-toolkit, and duplicating it here would create a second source of truth.
+- **Conformance** — `apcli --help` gains `openapi`, so all five `apcli-visibility` `expected_help.txt` fixtures change. A new `openapi_scan` CLI fixture family is **not** proposed: the derivation corpus already lives in the Toolkit, and duplicating it here would create a second source of truth.

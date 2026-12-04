@@ -1,6 +1,6 @@
-# apcore-toolkit
+# Toolkit
 
-> Shared scanner, schema extraction, and output toolkit that APCore adapters and framework integrations build on — the metadata half of apcore-mcp, apcore-cli, apcore-a2a, and the framework bindings.
+> The Toolkit surface of `apcore-surfaces`: shared scanner, schema extraction, and output toolkit that APCore adapters and framework integrations build on — the metadata half of MCP, CLI, A2A, and the framework bindings.
 
 The Toolkit is a library, not a protocol server. It turns framework routes, convention-based functions, or OpenAPI 3.0/3.1 documents into portable `ScannedModule` values, then refines, presents, exports, or registers them. It ships in the Python, TypeScript, and Rust `apcore-surfaces` packages.
 
@@ -37,9 +37,9 @@ The Toolkit is a library, not a protocol server. It turns framework routes, conv
 ## Ecosystem
 
 - [apcore](https://apcore.apstack.org/): The runtime and protocol the Toolkit describes.
-- [apcore-mcp](https://surfaces.apstack.org/mcp/): MCP bridge built on the Toolkit.
-- [apcore-a2a](https://surfaces.apstack.org/a2a/): A2A adapter built on the Toolkit.
-- [apcore-cli](https://surfaces.apstack.org/cli/): CLI adapter built on the Toolkit.
+- [MCP](https://surfaces.apstack.org/mcp/): MCP bridge built on the Toolkit.
+- [A2A](https://surfaces.apstack.org/a2a/): A2A adapter built on the Toolkit.
+- [CLI](https://surfaces.apstack.org/cli/): CLI adapter built on the Toolkit.
 - [apcore-refinery](https://github.com/aiperceivable/apcore-refinery): Production metadata enhancement.
 - [APStack](https://www.apstack.org/): Ecosystem hub.
 

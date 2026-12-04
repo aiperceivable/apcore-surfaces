@@ -5,7 +5,7 @@ description: "OpenAI Converter feature spec: transforms apcore modules into Chat
 # OpenAI Converter
 
 > Feature spec for code-forge implementation planning.
-> Source: extracted from apcore-mcp/docs/tech-design-apcore-mcp.md
+> Source: extracted from docs/mcp/tech-design-apcore-mcp.md
 > Created: 2026-04-06
 
 ## Purpose
@@ -190,11 +190,11 @@ The converter must return only standard Python types (dict, list, str, etc.) and
 
 ## Contract: OpenAIConverter rich_description option
 
-> Parameter introduced in 0.15.0 on `convert_registry` / `convertRegistry` / `convert_registry_with_options` and on the per-module `convert_descriptor` / `convertDescriptor` paths. When enabled, the tool's `description` field is rendered through the apcore-toolkit Markdown formatter so OpenAI receives a structured description instead of `descriptor.description`. Mirrors the `MCPServerFactory rich_description` option for parity across the MCP and OpenAI surfaces.
+> Parameter introduced in 0.15.0 on `convert_registry` / `convertRegistry` / `convert_registry_with_options` and on the per-module `convert_descriptor` / `convertDescriptor` paths. When enabled, the tool's `description` field is rendered through the Toolkit Markdown formatter so OpenAI receives a structured description instead of `descriptor.description`. Mirrors the `MCPServerFactory rich_description` option for parity across the MCP and OpenAI surfaces.
 
 ### Inputs
 - rich_description: bool, optional, default=False (Python: `rich_description`; TypeScript: `richDescription`; Rust: field on `ConvertOptions`) — when True, replaces the OpenAI tool's `description` with `render_module_markdown(descriptor)` output
-- toolkit availability: when `rich_description=True` AND apcore-toolkit is not installed, the converter falls back silently to `descriptor.description` and emits a one-time WARNING log line per process
+- toolkit availability: when `rich_description=True` AND the Toolkit is not installed, the converter falls back silently to `descriptor.description` and emits a one-time WARNING log line per process
 
 ### Errors
 - No errors raised — fallback-on-missing-toolkit is by design
@@ -218,7 +218,7 @@ The converter must return only standard Python types (dict, list, str, etc.) and
 ### Inputs (struct fields)
 - strict: bool, required — apply OpenAI strict-mode schema transformations
 - embed_annotations: bool, optional, default=false — append annotation suffix to descriptions
-- rich_description: bool, optional, default=false — render Markdown via apcore-toolkit when available
+- rich_description: bool, optional, default=false — render Markdown via the Toolkit when available
 - tags: Option<Vec<String>>, optional — filter modules by tags (forwarded to `registry.list`)
 - prefix: Option<String>, optional — filter modules by ID prefix (forwarded to `registry.list`)
 
@@ -268,7 +268,7 @@ separately.
 
 ## Contract: json_entry_to_scanned_module (Rust)
 
-> Public adapter introduced in 0.15.0. Builds a `ScannedModule` value from a `(module_id, &serde_json::Value)` pair so the apcore-toolkit Markdown renderer can consume registry exports that arrive as JSON (e.g., from `registry.export(...)` or off-disk caches) without round-tripping through the typed `ModuleDescriptor`.
+> Public adapter introduced in 0.15.0. Builds a `ScannedModule` value from a `(module_id, &serde_json::Value)` pair so the Toolkit Markdown renderer can consume registry exports that arrive as JSON (e.g., from `registry.export(...)` or off-disk caches) without round-tripping through the typed `ModuleDescriptor`.
 
 ### Inputs
 - module_id: &str, required

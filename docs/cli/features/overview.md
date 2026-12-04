@@ -1,5 +1,5 @@
 ---
-description: "Features overview for apcore-cli, mapping the 15 features (FE-01 through FE-15), the core execution path, and the dependency graph linking each feature spec and the project manifest."
+description: "Features overview for the CLI surface, mapping the 15 features (FE-01 through FE-15), the core execution path, and the dependency graph linking each feature spec and the project manifest."
 ---
 
 # Feature Map
@@ -12,7 +12,7 @@ description: "Features overview for apcore-cli, mapping the 15 features (FE-01 t
     [CLI reference](../reference.md). This page and the feature specs below are for people
     changing the adapter, not for people using it.
 
-`apcore-cli` exposes apcore modules as CLI subcommands through a layered architecture of 15 features. The core execution path runs: **Core Dispatcher** (FE-01) → **Schema Parser** (FE-02) → **Approval Gate** (FE-03) → **Security Manager** (FE-05). Module discovery is handled by **Discovery** (FE-04) with **Grouped Commands** (FE-09) for namespace organisation, **Exposure Filtering** (FE-12) for business-module access control, and **Built-in Command Group** (FE-13) to relocate apcore-cli-provided commands under a reserved `apcli` namespace. Output is managed by **Output Formatter** (FE-08) and extended by **Usability Enhancements** (FE-11). Shell integration (FE-06), configuration (FE-07), and scaffolding (FE-10, Init Command) round out the feature set. **ACL Governance** (FE-14) attaches an apcore ACL to the CLI's executor and makes it inspectable, and **OpenAPI Import** (FE-15) turns an OpenAPI document into modules through apcore-toolkit.
+`apcore-cli` exposes apcore modules as CLI subcommands through a layered architecture of 15 features. The core execution path runs: **Core Dispatcher** (FE-01) → **Schema Parser** (FE-02) → **Approval Gate** (FE-03) → **Security Manager** (FE-05). Module discovery is handled by **Discovery** (FE-04) with **Grouped Commands** (FE-09) for namespace organisation, **Exposure Filtering** (FE-12) for business-module access control, and **Built-in Command Group** (FE-13) to relocate CLI-provided commands under a reserved `apcli` namespace. Output is managed by **Output Formatter** (FE-08) and extended by **Usability Enhancements** (FE-11). Shell integration (FE-06), configuration (FE-07), and scaffolding (FE-10, Init Command) round out the feature set. **ACL Governance** (FE-14) attaches an apcore ACL to the CLI's executor and makes it inspectable, and **OpenAPI Import** (FE-15) turns an OpenAPI document into modules through the Toolkit.
 
 For the full feature list, implementation order, and dependency graph, see the [Project Manifest](../project-apcore-cli.md).
 

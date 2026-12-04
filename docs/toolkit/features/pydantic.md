@@ -4,7 +4,7 @@ description: "Python-only flatten_pydantic_params() unwraps Pydantic model param
 
 # Schema Utilities
 
-Modern web frameworks use structured models (Pydantic in Python, Zod/interfaces in TypeScript) for request and response validation. `apcore-toolkit` provides utilities to bridge the gap between structured models and the flat interface often required by AI tools.
+Modern web frameworks use structured models (Pydantic in Python, Zod/interfaces in TypeScript) for request and response validation. The Toolkit provides utilities to bridge the gap between structured models and the flat interface often required by AI tools.
 
 ## Model Flattening (Python only)
 
@@ -59,7 +59,7 @@ result = flat_create_user(username="jdoe", email="joe@example.com")
 
 ## Metadata Preservation
 
-When flattening, `apcore-toolkit` preserves:
+When flattening, the Toolkit preserves:
 
 - **Type Hints**: Original field types are maintained in the wrapper's signature.
 - **Field Metadata**: Descriptions, examples, and schema metadata from the model are preserved on the wrapper's parameters.

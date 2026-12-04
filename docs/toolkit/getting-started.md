@@ -1,5 +1,5 @@
 ---
-description: "Install apcore-toolkit (Python/TypeScript/Rust) and build a custom scanner to extract metadata and generate AI-perceivable outputs."
+description: "Install the Toolkit surface of apcore-surfaces (Python/TypeScript/Rust) and build a custom scanner to extract metadata and generate AI-perceivable outputs."
 ---
 
 # Toolkit quickstart
@@ -223,7 +223,7 @@ Registers modules directly into an active `apcore.Registry`.
 
 ## Step 4: Use Schema Utilities
 
-`apcore-toolkit` includes powerful utilities for working with schemas.
+The Toolkit includes powerful utilities for working with schemas.
 
 ### Model Flattening
 

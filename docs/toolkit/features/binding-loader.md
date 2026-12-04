@@ -20,7 +20,7 @@ Unlike `apcore.BindingLoader` (which `import_module`s the `target` and registers
 ## `BindingLoader`
 
 **Python module**: `apcore_toolkit.binding_loader` (also re-exported from `apcore_toolkit`)
-**TypeScript module**: `apcore-toolkit`
+**TypeScript module**: `apcore-surfaces`
 **Rust module**: `apcore_surfaces::toolkit::binding_loader` (also re-exported from `apcore_toolkit`)
 
 ### Methods
@@ -639,7 +639,7 @@ Python and Rust do not have an equivalent browser/edge runtime entry point — t
 
 ## Comparison with `apcore.BindingLoader`
 
-| Aspect | `apcore-toolkit` `BindingLoader` | `apcore` `BindingLoader` |
+| Aspect | Toolkit `BindingLoader` | `apcore` `BindingLoader` |
 |--------|-----------------------------------|---------------------------|
 | Returns | `list[ScannedModule]` (data) | `list[FunctionModule]` (runtime) |
 | Imports `target` | No | Yes (via `importlib.import_module`) |

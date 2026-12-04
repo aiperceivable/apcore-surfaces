@@ -1,13 +1,13 @@
 <div align="center">
-  <img src="./assets/apcore-a2a-logo.svg" alt="apcore-a2a logo" width="200"/>
+  <img src="./assets/apcore-a2a-logo.svg" alt="A2A logo" width="200"/>
 </div>
 
-# apcore-a2a
+# A2A
 
 **Serve your APCore modules as an A2A 1.0 agent: a discovery Agent Card, skills generated
 from module metadata, and the full task lifecycle — without hand-written JSON-RPC.**
 
-`apcore-a2a` reads your registry and publishes it over the
+The A2A surface in `apcore-surfaces` reads your registry and publishes it over the
 [Agent-to-Agent protocol](https://google.github.io/A2A/). Another agent can discover your
 capabilities, invoke them, stream progress, cancel work, and receive webhook updates.
 There is also a client, so your service can call other agents with the same types.
@@ -219,9 +219,9 @@ The full feature list is in the [Feature Map](features/overview.md).
 | Project | Description |
 | --- | --- |
 | [apcore](https://apcore.apstack.org/) | Runtime, specification, and SDKs |
-| [apcore-mcp](../mcp/index.md) | Model Context Protocol and OpenAI tools |
-| [apcore-cli](../cli/index.md) | Modules as command-line tools |
-| [apcore-toolkit](../toolkit/index.md) | Shared scanners, schema extraction, and formatters |
+| [MCP](../mcp/index.md) | Model Context Protocol and OpenAI tools |
+| [CLI](../cli/index.md) | Modules as command-line tools |
+| [Toolkit](../toolkit/index.md) | Shared scanners, schema extraction, and formatters |
 
 ## License
 

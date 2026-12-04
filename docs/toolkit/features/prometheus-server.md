@@ -1,10 +1,10 @@
 ---
-description: "Standalone Prometheus HTTP listener in apcore-toolkit: serves Core metrics exposition text on /metrics plus /healthz and /readyz probes across Python, TypeScript, and Rust."
+description: "Standalone Prometheus HTTP listener in the Toolkit: serves Core metrics exposition text on /metrics plus /healthz and /readyz probes across Python, TypeScript, and Rust."
 ---
 
 # Prometheus HTTP Listener
 
-Core retains pure Prometheus text rendering (`render_prometheus_metrics` / `renderPrometheusMetrics`), while `apcore-toolkit` provides the optional HTTP listener for scraping metrics and Kubernetes health probes.
+Core retains pure Prometheus text rendering (`render_prometheus_metrics` / `renderPrometheusMetrics`), while the Toolkit provides the optional HTTP listener for scraping metrics and Kubernetes health probes.
 
 ## Endpoints & Behaviour
 
@@ -73,7 +73,7 @@ All three SDKs expose the same HTTP contract:
 
 === "Rust"
 
-    Enable the optional `prometheus-server` Cargo feature on `apcore-toolkit`:
+    Enable the optional `prometheus-server` Cargo feature on `apcore-surfaces`:
 
     ```rust
     use std::{io, net::SocketAddr};

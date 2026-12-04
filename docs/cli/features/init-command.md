@@ -158,7 +158,7 @@ bindings:
       required: [status]
 ```
 
-The paired inline schemas describe the no-argument scaffold and its `{status: "ok"}` result. They MUST load through apcore-toolkit in both loose and strict modes. Update both schemas when changing the function signature or result. Runtime inference keys (`auto_schema`, `schema_ref`) belong to apcore's runtime loader and MUST NOT be emitted for the CLI's toolkit loader.
+The paired inline schemas describe the no-argument scaffold and its `{status: "ok"}` result. They MUST load through the Toolkit in both loose and strict modes. Update both schemas when changing the function signature or result. Runtime inference keys (`auto_schema`, `schema_ref`) belong to apcore's runtime loader and MUST NOT be emitted for the CLI's toolkit loader.
 
 2. **Companion source** at `commands/{prefix_with_underscores}.{ext}` (only if it does not already exist), using the host language's function syntax.
 
@@ -196,7 +196,7 @@ if commands_dir is not None:
             logger.info("Convention scanner: registered %d modules from %s",
                         len(conv_modules), commands_dir)
     except ImportError:
-        logger.warning("apcore-toolkit not installed — convention module scanning unavailable")
+        logger.warning("toolkit unavailable — convention module scanning unavailable")
     except Exception as e:
         logger.warning("Convention module scanning failed: %s", e)
 ```
@@ -211,9 +211,9 @@ At the `main()` entry point, the value is extracted from `sys.argv` before Click
 
 ### 4.8 Graceful `ImportError` Handling
 
-`apcore-toolkit` is an optional dependency of `apcore-cli`. If it is not installed:
+The Toolkit ships inside `apcore-surfaces`, so the convention scanner is normally present. If the toolkit import fails:
 
-- The `ImportError` is caught and a WARNING is logged: `"apcore-toolkit not installed — convention module scanning unavailable"`.
+- The `ImportError` is caught and a WARNING is logged: `"toolkit unavailable — convention module scanning unavailable"`.
 - The CLI continues to function normally with only decorator-based and binding-based modules.
 - No traceback is shown to the user.
 
@@ -234,7 +234,7 @@ At the `main()` entry point, the value is extracted from `sys.argv` before Click
 | Condition | Exit Code | Error Message | Reference |
 |-----------|-----------|---------------|-----------|
 | `commands_dir` does not exist | N/A (WARNING) | WARNING log from ConventionScanner, empty module list returned. | FR-10-07 |
-| `apcore-toolkit` not installed | N/A (WARNING) | WARNING log: "apcore-toolkit not installed — convention module scanning unavailable". | FR-10-08 |
+| Toolkit unavailable | N/A (WARNING) | WARNING log: "toolkit unavailable — convention module scanning unavailable". | FR-10-08 |
 | Output directory not writable | 1 | OS-level `PermissionError` propagated by Click. | FR-10-01 |
 | Binding companion file already exists | N/A | File is not overwritten; only the `.binding.yaml` is created. | FR-10-04 |
 
@@ -250,7 +250,7 @@ At the `main()` entry point, the value is extracted from `sys.argv` before Click
 | T-INIT-04 | `apcore-cli init module standalone` (no dot in ID) | Creates file with `func_name = "standalone"`, no `CLI_GROUP` line. |
 | T-INIT-05 | `--dir /tmp/custom` overrides output directory | File created under `/tmp/custom/` instead of default. |
 | T-INIT-06 | `--description "My module"` sets description in generated file | Generated file contains `"My module"` in docstring and decorator/binding. |
-| T-INIT-07 | `create_cli(commands_dir="commands/")` with apcore-toolkit installed | ConventionScanner runs, modules registered in registry. |
-| T-INIT-08 | `create_cli(commands_dir="commands/")` without apcore-toolkit | WARNING logged, CLI starts normally with zero convention modules. |
+| T-INIT-07 | `create_cli(commands_dir="commands/")` with the Toolkit installed | ConventionScanner runs, modules registered in registry. |
+| T-INIT-08 | `create_cli(commands_dir="commands/")` without the Toolkit | WARNING logged, CLI starts normally with zero convention modules. |
 | T-INIT-09 | Binding style with existing companion `.py` file | Only `.binding.yaml` created; existing source file preserved. |
 | T-INIT-10 | `apcore-cli --commands-dir ./cmds list` | Convention modules from `./cmds` appear in the module list. |

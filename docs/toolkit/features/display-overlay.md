@@ -229,7 +229,7 @@ for m in resolved:
 
 ## `ScannedModule.display` field
 
-Since `apcore-toolkit` 0.5.0, `ScannedModule` carries an optional top-level `display` field that holds the **sparse overlay** (the same shape users write in `binding.yaml`) — *not* the fully resolved form produced by `DisplayResolver`.
+Since Toolkit 0.5.0, `ScannedModule` carries an optional top-level `display` field that holds the **sparse overlay** (the same shape users write in `binding.yaml`) — *not* the fully resolved form produced by `DisplayResolver`.
 
 ```python
 # types.py

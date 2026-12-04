@@ -1,12 +1,12 @@
 ---
-description: "What apcore-toolkit does and does not do: a shared adapter utility library, not a CLI-tool scanner and not apcore itself."
+description: "What the Toolkit does and does not do: a shared adapter utility library, not a CLI-tool scanner and not apcore itself."
 ---
 
 # Scope & Boundaries
 
-This document defines what `apcore-toolkit` **does** and **does not do**, to guide contributors and downstream projects.
+This document defines what the Toolkit **does** and **does not do**, to guide contributors and downstream projects.
 
-## What apcore-toolkit Is
+## What the Toolkit Is
 
 A **shared utility library** for framework-specific adapters (e.g., `django-apcore`, `flask-apcore`, `fastapi-apcore`). It extracts duplicated, framework-agnostic logic into a single package available in Python, TypeScript, and Rust.
 
@@ -21,7 +21,7 @@ A **shared utility library** for framework-specific adapters (e.g., `django-apco
 | **AI metadata enhancement** | `Enhancer` protocol with built-in `AIEnhancer`; enrichment for missing descriptions, annotations, and schemas |
 | **Formatting** | Data-to-Markdown conversion for AI-perceivable documentation, schema description enrichment |
 
-## What apcore-toolkit Is NOT
+## What the Toolkit Is NOT
 
 ### Not a CLI Tool Scanner
 
@@ -38,7 +38,7 @@ Scanning CLI tools (parsing `--help`, man pages, subcommand trees) is a **fundam
 
 CLI tool scanning should live in a **separate project** that:
 
-- Consumes `apcore-toolkit`'s `BaseScanner` and Writer classes as building blocks.
+- Consumes the Toolkit's `BaseScanner` and Writer classes as building blocks.
 - Owns the CLI-specific parsing, heuristics, and per-tool adapter logic.
 - Can grow independently without bloating the toolkit.
 
@@ -47,7 +47,7 @@ CLI tool scanning should live in a **separate project** that:
 
 ### Not apcore Itself
 
-`apcore-toolkit` does **not** modify or extend:
+The Toolkit does **not** modify or extend:
 
 - The Module protocol, ModuleAnnotations, or Registry (defined by `apcore`)
 - The Executor pipeline, ACL, or middleware system
@@ -72,7 +72,7 @@ what a credential-acquisition client does. The boundary the toolkit holds is:
 |---|---|
 | LLM context-token budgets, cost governance, model downgrade chains | `apflow` |
 | Issuing and verifying `apflow`'s own service JWTs | `apflow` |
-| Acquiring an OAuth credential from a third-party authorization server, and keeping it fresh, so a toolkit-produced artifact can call an authenticated API | **`apcore-toolkit`** |
+| Acquiring an OAuth credential from a third-party authorization server, and keeping it fresh, so a toolkit-produced artifact can call an authenticated API | **Toolkit** |
 | Turning a validated token into an `Identity` with roles and claims | `apcore` and its server-side adapters |
 
 The third row is admitted deliberately, and it is narrow: the toolkit already
@@ -101,8 +101,8 @@ an authorization server.
           └────────────────┼────────────────┘
                            │ all use shared logic from
                 ┌──────────┴──────────┐
-                │   apcore-toolkit    │
-                │  BaseScanner · Writers │
+                │       Toolkit       │
+                │BaseScanner · Writers│
                 │  Schema utils · AI  │
                 └─────────────────────┘
 ```

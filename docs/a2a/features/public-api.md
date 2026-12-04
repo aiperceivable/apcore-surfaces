@@ -16,7 +16,7 @@ description: "Public API spec: the top-level package entry point exposing serve(
 
 ## Purpose
 
-Top-level package entry point. Exposes `serve()` (blocking), `async_serve()` (returns ASGI app), and re-exports `A2AClient`. Mirrors apcore-mcp's `serve(registry)` pattern so module developers have a familiar one-call API. Wires all subsystems together through `A2AServerFactory`.
+Top-level package entry point. Exposes `serve()` (blocking), `async_serve()` (returns ASGI app), and re-exports `A2AClient`. Mirrors the MCP surface's `serve(registry)` pattern so module developers have a familiar one-call API. Wires all subsystems together through `A2AServerFactory`.
 
 ## File: `__init__.py`
 

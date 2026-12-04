@@ -1,10 +1,10 @@
 ---
-description: "Complete apcore-mcp configuration reference covering CLI arguments (--extensions-dir, --transport, --jwt-secret, --explorer) and the APCoreMCP programmatic API options."
+description: "Complete MCP surface configuration reference covering CLI arguments (--extensions-dir, --transport, --jwt-secret, --explorer) and the APCoreMCP programmatic API options."
 ---
 
 # Configuration Reference
 
-This page provides a detailed reference for all configuration options available in **apcore-mcp**, whether you are using the CLI or the programmatic API.
+This page provides a detailed reference for all configuration options available in the MCP surface (`apcore-mcp` command and `APCoreMCP` API), whether you are using the CLI or the programmatic API.
 
 ## CLI Arguments
 
@@ -111,7 +111,7 @@ The unified entry point — configure once, use everywhere.
         log_level=None,              # logging level
         validate_inputs=False,       # validate inputs against JSON Schema
         output_formatter=None,       # default: None (raw JSON). To opt into Markdown
-                                     # formatting, install apcore-toolkit and pass
+                                     # formatting, install the Toolkit and pass
                                      # `output_formatter=to_markdown`.
         metrics_collector=None,      # MetricsExporter for /metrics
         authenticator=None,          # JWTAuthenticator instance
@@ -119,7 +119,7 @@ The unified entry point — configure once, use everywhere.
         exempt_paths=None,           # paths that bypass auth
         approval_handler=None,       # approval handler
         rich_description=False,      # v0.15+: render Tool.description as
-                                     # apcore-toolkit Markdown when toolkit
+                                     # the Toolkit Markdown when toolkit
                                      # is installed (`pip install 'apcore-surfaces[mcp]'`).
     )
 
@@ -160,7 +160,7 @@ The unified entry point — configure once, use everywhere.
       authenticator: undefined,
       requireAuth: true,
       richDescription: false,     // v0.15+: render Tool.description as
-                                  // apcore-toolkit Markdown when toolkit
+                                  // the Toolkit Markdown when toolkit
                                   // is installed (declared under
                                   // `optionalDependencies`). Requires
                                   // `await MCPServerFactory.prepare()` at startup.
@@ -203,7 +203,7 @@ The unified entry point — configure once, use everywhere.
         .metrics_collector(collector)         // MetricsExporter for /metrics endpoint
         .output_formatter(formatter)         // custom result formatting
         .approval_handler(handler)           // approval handler for runtime approval
-        // v0.15+: render Tool.description as apcore-toolkit Markdown.
+        // v0.15+: render Tool.description as the Toolkit Markdown.
         // Equivalent to Python's `rich_description=True` / TS `richDescription: true`.
         // .with_rich_description(true) is also available on MCPServerFactory directly
         // for callers wiring the factory manually.
@@ -376,7 +376,7 @@ an explicit `strict` argument. Set `strict` to false for permissive conversion.
 
 ## Output Formatting
 
-By default, both `APCoreMCP` and the function-based `serve()` API leave tool output as raw JSON (`output_formatter=None`). To opt into Markdown formatting, install `apcore-toolkit` separately and pass `to_markdown` as the formatter.
+By default, both `APCoreMCP` and the function-based `serve()` API leave tool output as raw JSON (`output_formatter=None`). To opt into Markdown formatting, pass `to_markdown` from the bundled Toolkit as the formatter.
 
 **Behavior:**
 
@@ -390,8 +390,7 @@ By default, both `APCoreMCP` and the function-based `serve()` API leave tool out
     # Default: raw JSON (no formatter installed)
     mcp = APCoreMCP("./extensions")
 
-    # Opt into Markdown via apcore-toolkit (optional dependency)
-    # Install with: pip install apcore-surfaces
+    # Opt into Markdown via the Toolkit (bundled in apcore-surfaces)
     from apcore_surfaces.toolkit import to_markdown
     mcp = APCoreMCP("./extensions", output_formatter=to_markdown)
 
@@ -415,15 +414,13 @@ By default, both `APCoreMCP` and the function-based `serve()` API leave tool out
     ```
 
 !!! note
-    Pre-0.10.0 builds defaulted `APCoreMCP` to Markdown via apcore-toolkit auto-wiring. CHANGELOG 0.10.0 removed apcore-toolkit as a required dependency and changed the default to `None` (raw JSON). Users wanting Markdown should install apcore-toolkit explicitly and pass `to_markdown`.
+    Pre-0.10.0 builds defaulted `APCoreMCP` to Markdown via the Toolkit auto-wiring. CHANGELOG 0.10.0 changed the default to `None` (raw JSON). The Toolkit now ships inside `apcore-surfaces`, so opting in is just passing `to_markdown`.
 
     **As of v0.15.0**, Markdown-rendered tool *descriptions* are a first-class
     feature again — opt in via `rich_description=True` (Python),
     `richDescription: true` (TypeScript), or
-    `MCPServerFactory::with_rich_description(true)` (Rust). When apcore-toolkit
-    is installed (declared under `optionalDependencies` in TS / behind the
-    `[markdown]` extra in Python / linked at build time in Rust), tool
-    descriptions are rendered as canonical apcore-toolkit Markdown so LLMs
+    `MCPServerFactory::with_rich_description(true)` (Rust). Tool
+    descriptions are rendered as canonical Toolkit Markdown so LLMs
     pack more decision-relevant signal per token. The `output_formatter` /
     `outputFormatter` option above is unrelated — it targets module *output*,
     not tool description rendering.

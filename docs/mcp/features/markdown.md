@@ -1,5 +1,5 @@
 ---
-description: "Markdown Helpers feature spec: shared layer rendering rich Tool/function descriptions via apcore-toolkit render_module_markdown behind the rich_description option, with silent fallback if absent."
+description: "Markdown Helpers feature spec: shared layer rendering rich Tool/function descriptions via the Toolkit render_module_markdown behind the rich_description option, with silent fallback if absent."
 ---
 
 # Markdown Helpers
@@ -10,14 +10,14 @@ description: "Markdown Helpers feature spec: shared layer rendering rich Tool/fu
 
 ## Purpose
 
-The Markdown helpers provide a shared formatting layer that both the MCP Server Factory and the OpenAI Converter use to render rich, structured tool descriptions through apcore-toolkit's `render_module_markdown`. They expose a small public API per language so callers can opt into Markdown rendering via the `rich_description` / `richDescription` option without depending on apcore-toolkit's internal layout, and so they can prime the renderer cache once at startup (TypeScript) to keep `buildTool` synchronous.
+The Markdown helpers provide a shared formatting layer that both the MCP Server Factory and the OpenAI Converter use to render rich, structured tool descriptions through the Toolkit's `render_module_markdown`. They expose a small public API per language so callers can opt into Markdown rendering via the `rich_description` / `richDescription` option without depending on the Toolkit's internal layout, and so they can prime the renderer cache once at startup (TypeScript) to keep `buildTool` synchronous.
 
-The helpers are intentionally thin: every public symbol either calls into apcore-toolkit when it is available or falls back silently (returning `None`/`null` or the raw `descriptor.description`) when it is not. There is no error path — toolkit unavailability is treated as a deployment choice, not a failure.
+The helpers are intentionally thin: every public symbol either calls into the Toolkit when it is available or falls back silently (returning `None`/`null` or the raw `descriptor.description`) when it is not. There is no error path — toolkit unavailability is treated as a deployment choice, not a failure.
 
 ## Scope
 
 **Included:**
-- `is_available` / `isMarkdownAvailable` — detect at runtime whether apcore-toolkit's Markdown renderer is importable.
+- `is_available` / `isMarkdownAvailable` — detect at runtime whether the Toolkit's Markdown renderer is importable.
 - `render_module_markdown(descriptor)` (Python) / `render_module_markdown(descriptor, display: bool)` (Rust — the extra `display` flag selects the toolkit's display style) / `renderModuleMarkdownSync(descriptor)` (TS) — return rendered Markdown for a module, or `None`/`null` when the toolkit is unavailable or the render produced a non-text variant.
 - `descriptor_to_scanned_module(descriptor)` (Python+Rust) — internal-but-public adapter from `ModuleDescriptor` to `ScannedModule` (the toolkit input type).
 - `prime_markdown_toolkit()` / `primeMarkdownToolkit()` — pre-load the dynamically-imported renderer module so subsequent calls are synchronous. **TypeScript and Rust only.** Python has no such symbol (its toolkit import is synchronous and there is nothing to prime); do not write Python code that calls it.
@@ -33,21 +33,21 @@ The helpers are intentionally thin: every public symbol either calls into apcore
 > - **Python: `prime_markdown_toolkit` does not exist**, and `markdown.__all__` lists only
 >   `is_available`, `render_module_markdown`, `descriptor_to_scanned_module`.
 > - **Rust: `is_available()` returns `true` unconditionally.** `lib.rs` declares `pub mod markdown;`
->   with no `[features]` gate, so apcore-toolkit is a compile-time dependency — if the crate links,
+>   with no `[features]` gate, so the Toolkit is a compile-time dependency — if the crate links,
 >   the renderer is present. The "toolkit unavailable → `None`" row below cannot arise in Rust.
 > - Separately, the `rich_description` flag that makes any of this reach an MCP client is not
 >   exposed on `serve()` / `async_serve()` / the CLI in any SDK — only on `MCPServerFactory`
 >   directly. See PRD F-047 / F-049.
 
 **Excluded:**
-- Implementation of the Markdown renderer itself (lives in apcore-toolkit; this feature only adapts to it).
+- Implementation of the Markdown renderer itself (lives in the Toolkit; this feature only adapts to it).
 - Schema-level rendering (handled by `SchemaConverter` and `OpenAIConverter` separately).
 - Caching of rendered Markdown beyond the toolkit's own internal cache.
 
 ## Core Responsibilities
 
-1. **Toolkit Detection** — `is_available` checks whether apcore-toolkit's Markdown renderer can be imported in this process. Result MUST be cached after the first successful resolution; subsequent calls do not re-import. (Python memoizes with `lru_cache`; TypeScript caches the resolved dynamic import; Rust links the toolkit statically and returns a constant `true`.)
-2. **Renderer Adapter** — `render_module_markdown` builds the `ScannedModule` view (`descriptor_to_scanned_module`) and forwards to apcore-toolkit's `render_module(...)` when available.
+1. **Toolkit Detection** — `is_available` checks whether the Toolkit's Markdown renderer can be imported in this process. Result MUST be cached after the first successful resolution; subsequent calls do not re-import. (Python memoizes with `lru_cache`; TypeScript caches the resolved dynamic import; Rust links the toolkit statically and returns a constant `true`.)
+2. **Renderer Adapter** — `render_module_markdown` builds the `ScannedModule` view (`descriptor_to_scanned_module`) and forwards to the Toolkit's `render_module(...)` when available.
 3. **Prime-on-Startup (TS)** — `primeMarkdownToolkit()` resolves the dynamic `import("apcore-surfaces/toolkit/markdown")` Promise so that synchronous `renderModuleMarkdownSync(descriptor)` callers see a populated cache.
 
 ## Interfaces
@@ -59,18 +59,18 @@ The helpers are intentionally thin: every public symbol either calls into apcore
 - **str | None** (Python), **string | null** (TS), **Option<String>** (Rust) — rendered Markdown text, or absence when toolkit unavailable.
 
 ### Dependencies
-- **apcore-toolkit** (Python: `apcore-toolkit`; TypeScript: `apcore-toolkit`; Rust: `apcore-toolkit` crate) — provides the Markdown renderer.
+- **Toolkit** — bundled in `apcore-surfaces` for Python, TypeScript, and Rust; provides the Markdown renderer.
 
 ## Notes
 
-- The helper layer is the only place in apcore-mcp that touches `apcore-toolkit`. This keeps the optional dependency edge auditable and avoids leaking toolkit types into other modules.
+- The helper layer is the only place in the MCP surface that touches the Toolkit. This keeps the optional dependency edge auditable and avoids leaking toolkit types into other modules.
 - All public helpers MUST be safe to call when toolkit is not installed — never raise, never log at ERROR.
 
 ---
 
 ## Contract: is_available
 
-> Detect whether apcore-toolkit's Markdown renderer is importable in this process. Result is memoized for the lifetime of the process. Names per language: Python `is_available()`, TypeScript `isMarkdownAvailable()`, Rust `is_available()`.
+> Detect whether the Toolkit's Markdown renderer is importable in this process. Result is memoized for the lifetime of the process. Names per language: Python `is_available()`, TypeScript `isMarkdownAvailable()`, Rust `is_available()`.
 
 ### Inputs
 - (no parameters)
@@ -92,7 +92,7 @@ The helpers are intentionally thin: every public symbol either calls into apcore
 
 ## Contract: render_module_markdown
 
-> Render a structured Markdown description for an apcore module via apcore-toolkit. Returns `None`/`null` when toolkit is not installed. Names per language: Python `render_module_markdown(descriptor)`, TypeScript `renderModuleMarkdownSync(descriptor)` (sync) and `renderModuleMarkdown(descriptor)` (async — see Notes), Rust `render_module_markdown(descriptor)`.
+> Render a structured Markdown description for an apcore module via the Toolkit. Returns `None`/`null` when toolkit is not installed. Names per language: Python `render_module_markdown(descriptor)`, TypeScript `renderModuleMarkdownSync(descriptor)` (sync) and `renderModuleMarkdown(descriptor)` (async — see Notes), Rust `render_module_markdown(descriptor)`.
 
 ### Inputs
 - descriptor: ModuleDescriptor, required — the module's full descriptor (id, description, metadata, annotations, input_schema, output_schema)
@@ -146,7 +146,7 @@ Although `pub` / exported, this helper is intended for internal apcore-mcp use. 
 
 ## Contract: prime_markdown_toolkit
 
-> Pre-load the apcore-toolkit Markdown module so that subsequent synchronous render calls do not pay the dynamic-import cost. **Required call site (TypeScript):** application startup, before any synchronous `buildTool`/`convertDescriptor` invocation that uses `richDescription: true`. **Python and Rust:** the helper is exposed for API parity but is a no-op (toolkit imports are synchronous in those languages and resolve eagerly on first `is_available()` / `render_module_markdown()` call).
+> Pre-load the Toolkit Markdown module so that subsequent synchronous render calls do not pay the dynamic-import cost. **Required call site (TypeScript):** application startup, before any synchronous `buildTool`/`convertDescriptor` invocation that uses `richDescription: true`. **Python and Rust:** the helper is exposed for API parity but is a no-op (toolkit imports are synchronous in those languages and resolve eagerly on first `is_available()` / `render_module_markdown()` call).
 
 ### Inputs
 - (no parameters)

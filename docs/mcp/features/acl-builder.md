@@ -311,7 +311,7 @@ consistent and restores the documented error type.
 - **apcore >= 0.30.0** — `ACL`, `ACLRule`, `ACLRuleError`, `ACL.validate_rules`. **0.29.0** is the
   correctness floor for everything on this page: on 0.28.0 the shapes in the table above load
   silently and the deployment believes it has a rule it does not have. **0.30.0** is required
-  transitively (apcore-toolkit 0.11.1 pins it) and adds nothing this page depends on — its ACL-side
+  transitively (Toolkit 0.11.1 pins it) and adds nothing this page depends on — its ACL-side
   effect is documentation only, noted below.
 
 ## Notes

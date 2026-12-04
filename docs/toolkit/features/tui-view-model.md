@@ -6,20 +6,20 @@ description: "Tier-1 byte-equivalent TuiViewModel lifting module-list shape (col
 
 !!! success "Status: IMPLEMENTED (Phase 1 — toolkit)"
     `TuiViewModel` + `modules_to_view_model` / `format_view_model` ship in
-    `apcore-toolkit-{python,typescript,rust}`, asserted byte-identical
+    `apcore-surfaces`, asserted byte-identical
     across all three SDKs by the shared conformance corpus below. Phase 2
-    (`apcore-cli-*` adopting this as its `--format table` renderer,
+    (the CLI adopting this as its `--format table` renderer,
     replacing each SDK's local filter/sort/table code) is separate,
     tracked work — no CLI behaviour has changed yet.
 
     | | |
     |---|---|
-    | **Author** | apcore-toolkit maintainers |
+    | **Author** | the Toolkit maintainers |
     | **First drafted** | 2026-05-12 |
     | **Implemented** | 2026-09-04 |
     | **Tracking issue** | [aiperceivable/apcore-toolkit#14](https://github.com/aiperceivable/apcore-toolkit/issues/14) |
-    | **Depends on** | `apcore-toolkit/docs/features/formatting.md` (byte-equivalent contract precedent) |
-    | **Affects** | `apcore-cli-{python,typescript,rust}` (Phase 2, separate PR — not yet started) |
+    | **Depends on** | `docs/toolkit/features/formatting.md` (byte-equivalent contract precedent) |
+    | **Affects** | `apcore-surfaces` (Phase 2, separate PR — not yet started) |
 
 ---
 
@@ -27,7 +27,7 @@ description: "Tier-1 byte-equivalent TuiViewModel lifting module-list shape (col
 
 Lift the **shape** of a module-list view (columns, rows, filter intent, sort
 intent, color-by-tag rules) into the toolkit as a Tier-1 byte-equivalent
-data structure, so every downstream consumer — `apcore-cli-*`, `aisee-cli`,
+data structure, so every downstream consumer — the CLI, `aisee-cli`,
 future browser dashboards, MCP/A2A surfaces — produces identical column
 sets, identical filter semantics, and identical row order for the same
 `ScannedModule` input.
@@ -64,7 +64,7 @@ This proposal is intentionally narrow:
 Three independent table renderers exist in the apcore ecosystem (as of
 v0.7.0):
 
-| Aspect | `apcore-toolkit` `style="table-row"` | `apcore-cli-python` `format_module_list` | `apcore-cli-typescript` `formatTable` | `apcore-cli-rust` `format_module_list` |
+| Aspect | Toolkit `style="table-row"` | Python CLI `format_module_list` | TypeScript CLI `formatTable` | Rust CLI `format_module_list` |
 |---|---|---|---|---|
 | Columns | `id │ alias │ description │ tags` | `ID, Description, Tags` (+ optional `Deps`, `Exposure`) | `ID, Description, Tags` (+ optional `Deps`, `Exposure`) | `ID, Description, Tags` |
 | Grouped column rename | — | `ID` → `Command` (only in grouped mode) | — | — |
@@ -79,11 +79,11 @@ Three concrete consequences of this divergence already shipped to users:
 1. **Grouped-mode column-name surprise.** Users invoking
    `apcore-cli user list --format table` in grouped mode see a `Command`
    column header; the same command in flat mode shows `ID`. The same module
-   list in `apcore-cli-typescript` shows neither — it stays `ID` regardless.
+   list in the TypeScript CLI shows neither — it stays `ID` regardless.
 2. **Filter semantics differ across SDKs.** `--tag X --tag Y` is AND-filter
    in Python but is an intersect-or-union toss-up in the other two CLIs.
 3. **Display-overlay precedence drift.** The toolkit resolves
-   `display.alias > module_id`; `apcore-cli-python` resolves
+   `display.alias > module_id`; the Python CLI resolves
    `display.cli.alias > display.alias > canonical_id`. Two different answers
    from the same `ScannedModule` + binding overlay input.
 
@@ -99,12 +99,12 @@ zero; the maintenance saving has been substantial.
 `TuiViewModel` is the same kind of lift, applied one layer higher: the data
 *about* a table rather than the table bytes themselves.
 
-## Tier Model (refines ADR-09 in `apcore-cli/docs/tech-design.md`)
+## Tier Model (refines ADR-09 in `docs/cli/tech-design.md`)
 
 | Tier | Members | Conformance | Owner |
 |---|---|---|---|
-| **Tier 1** — Byte-equivalent toolkit-delegated | `csv`, `jsonl`, `markdown`, `skill`, **`view_model` (NEW)** | Byte-identical JSON across all SDKs, asserted by `conformance/fixtures/` corpus | `apcore-toolkit` |
-| **Tier 2** — SDK-native presentation | `table` (renders `view_model` via rich / hand-rolled / comfy-table); future `tui` (renders `view_model` via textual / ink / ratatui) | Behavioural equivalence only — pixels may differ | Each `apcore-cli-{lang}` |
+| **Tier 1** — Byte-equivalent toolkit-delegated | `csv`, `jsonl`, `markdown`, `skill`, **`view_model` (NEW)** | Byte-identical JSON across all SDKs, asserted by `conformance/fixtures/` corpus | Toolkit |
+| **Tier 2** — SDK-native presentation | `table` (renders `view_model` via rich / hand-rolled / comfy-table); future `tui` (renders `view_model` via textual / ink / ratatui) | Behavioural equivalence only — pixels may differ | Each SDK |
 | **Tier 3** — Trivial stdlib | `json` | Native JSON output | Each SDK |
 
 The promotion: a `--format table` invocation now goes through two stages —
@@ -719,7 +719,7 @@ N/A — data types are not called and do not return values.
 
 ## Conformance Corpus
 
-A shared corpus lives at `apcore-toolkit/conformance/fixtures/view_model.json`,
+A shared corpus lives at `conformance/fixtures/view_model.json`,
 following the same structure as the shipped `format_csv.json`,
 `format_jsonl.json`, and `display_resolve.json`: **one JSON document** with
 top-level `$schema`, `title`, `description`, and `version`, plus a `test_cases`
@@ -768,7 +768,7 @@ Each SDK's test suite runs the corpus; CI fails on any byte divergence.
 
 ### Phase 1 — Toolkit (done)
 
-In `apcore-toolkit-{python,typescript,rust}`:
+In the Toolkit:
 
 1. [x] Add `TuiViewModel` + supporting types.
 2. [x] Implement `modules_to_view_model` + `format_view_model`.
@@ -779,9 +779,9 @@ In `apcore-toolkit-{python,typescript,rust}`:
 
 No CLI behaviour changes in this phase.
 
-### Phase 2 — apcore-cli (separate PR per SDK)
+### Phase 2 — CLI (separate PR per SDK)
 
-In `apcore-cli-{python,typescript,rust}`:
+In the CLI SDKs:
 
 1. Add `render_view_model(vm)` returning the SDK's native renderable
    (`rich.Table` in Python; rendered string in TypeScript;
@@ -796,7 +796,7 @@ In `apcore-cli-{python,typescript,rust}`:
 
 This is a user-visible behaviour change (column name in grouped mode, filter
 semantics across SDKs converge) and warrants a minor version bump on
-apcore-cli.
+the CLI.
 
 ### Phase 3 — Future surfaces (deferred)
 
@@ -811,7 +811,7 @@ apcore-cli.
 ## Decisions
 
 *Recorded 2026-09-08, after verifying what actually shipped in
-`apcore-toolkit-{python,typescript,rust}` 0.11.1. Four of the five
+the Toolkit 0.11.1 across all three SDKs. Four of the five
 recommendations below were adopted as written; the fifth was not, and is now
 tracked as follow-up work rather than left implicit.*
 
@@ -932,9 +932,9 @@ and corpus rewrite.
 | Phase 1 | Conformance corpus | ~300 | Shared across SDKs |
 | Phase 1 | Spec doc updates (this file, `formatting.md`, README) | ~200 | |
 | **Phase 1 total** | | **~1700 LOC** | ~2.5× the v0.7.0 csv/jsonl effort |
-| Phase 2 | apcore-cli-python migration | ~-120 net (renderer +80, filter/sort -200) | |
-| Phase 2 | apcore-cli-typescript migration | ~-120 net | |
-| Phase 2 | apcore-cli-rust migration | ~-120 net | |
+| Phase 2 | Python CLI migration | ~-120 net (renderer +80, filter/sort -200) | |
+| Phase 2 | TypeScript CLI migration | ~-120 net | |
+| Phase 2 | Rust CLI migration | ~-120 net | |
 | **Phase 2 total** | | **~-360 net LOC** (less code overall) | |
 | Phase 3 | Interactive TUI per SDK | ~150 LOC each | Deferred until concrete demand |
 
@@ -944,5 +944,5 @@ and corpus rewrite.
   byte-equivalent tier this proposal mirrors.
 - [`scanning.md`](scanning.md) § Contract: ScannedModule — input data type.
 - [`display-overlay.md`](display-overlay.md) — resolution chain to align.
-- `apcore-cli/docs/tech-design.md` § ADR-09 — the tier model this proposal
+- `docs/cli/tech-design.md` § ADR-09 — the tier model this proposal
   refines.

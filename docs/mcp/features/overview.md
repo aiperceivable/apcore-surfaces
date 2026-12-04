@@ -1,5 +1,5 @@
 ---
-description: "Auto-generated index of all apcore-mcp feature specs with dependencies, release status, and the recommended implementation execution order from Schema Converter through the OpenAPI Backend to the Explorer UI."
+description: "Auto-generated index of all MCP surface feature specs with dependencies, release status, and the recommended implementation execution order from Schema Converter through the OpenAPI Backend to the Explorer UI."
 ---
 
 # Feature Map
@@ -29,10 +29,10 @@ description: "Auto-generated index of all apcore-mcp feature specs with dependen
 | [Approval Handler (Phase B)](./approval-phase-b.md) | Storage-backed async approval flow with `StorageBackedApprovalHandler`, `InMemoryApprovalStore`, and `__apcore_approval_check` meta-tool. | approval-handler, execution-router | released-v0.16.0 |
 | [Async Task Bridge](./async-task-bridge.md) | Routes async-hinted modules to apcore's AsyncTaskManager and exposes task meta-tools. | execution-router, error-mapper | released-v0.14.0 |
 | [Explorer UI](./explorer-ui.md) | Web dashboard for inspecting and testing tools. | mcp-server-factory, execution-router | released-v0.14.0 |
-| [Markdown](./markdown.md) | Renders `Tool.description` and OpenAI `function.description` as canonical apcore-toolkit Markdown for richer LLM tool-selection signal (`rich_description` / `richDescription` / `with_rich_description`). | apcore-toolkit 0.6+ (optional) | released-v0.15.0 |
+| [Markdown](./markdown.md) | Renders `Tool.description` and OpenAI `function.description` as canonical Toolkit Markdown for richer LLM tool-selection signal (`rich_description` / `richDescription` / `with_rich_description`). | Toolkit 0.6+ (optional) | released-v0.15.0 |
 | [System Management Extension](./system-management-extension.md) | Unofficial MCP extension (`com.aiperceivable/management`) advertising the `system.*` management surface in `initialize`, with an SDK reference for `server/discover` and legacy compatibility. | mcp-server-factory | released-v0.19.0 (Phase A) |
 | [ACL Builder](./acl-builder.md) | Builds an `apcore.ACL` from the `mcp.acl` Config Bus section; owns the Config-Bus-shaped validation, wraps apcore's §6.2.1 pattern-array rejections with a rule index, and reports tier-2 never-matches findings at startup. | apcore 0.30.0 | released-v0.20.0 |
-| [OpenAPI Backend](./openapi-backend.md) | Third backend source — turns an OpenAPI 3.0/3.1 document into MCP tools via apcore-toolkit's `OpenAPIScanner` + `HTTPProxyRegistryWriter`. | apcore-toolkit 0.13.0, schema-converter, annotation-mapper, mcp-server-factory | released-v0.20.0 |
+| [OpenAPI Backend](./openapi-backend.md) | Third backend source — turns an OpenAPI 3.0/3.1 document into MCP tools via the Toolkit's `OpenAPIScanner` + `HTTPProxyRegistryWriter`. | Toolkit 0.13.0, schema-converter, annotation-mapper, mcp-server-factory | released-v0.20.0 |
 
 ## Execution Order
 
@@ -56,4 +56,4 @@ The implementation should follow this sequence to ensure core logic is stable be
 ### Added in 0.20.0
 
 14. **ACL Builder** — Realigns `mcp.acl` validation to PROTOCOL_SPEC §6.2.1's normative order, wraps apcore's pattern-array rejections with a rule index, and adds the tier-2 startup diagnostic. Depends on nothing else in this list; ship it before the OpenAPI Backend, whose safety guidance leans on it.
-15. **OpenAPI Backend** — Composes apcore-toolkit's scanner and HTTP proxy writer into a `Registry`. Depends on the Schema Converter, Annotation Mapper and MCP Server Factory already being stable; introduces no new execution path.
+15. **OpenAPI Backend** — Composes the Toolkit's scanner and HTTP proxy writer into a `Registry`. Depends on the Schema Converter, Annotation Mapper and MCP Server Factory already being stable; introduces no new execution path.

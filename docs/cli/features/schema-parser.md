@@ -84,8 +84,8 @@ to these files.
 
 ### Cross-language notes
 
-- **Rust** (`schema_to_clap_args` in `apcore-cli-rust/src/schema_parser.rs`): returns `Err(SchemaParserError::ReservedPropertyName)` / `Err(SchemaParserError::FlagCollision)` rather than calling `process::exit` directly. The CLI dispatcher (`apcore-cli-rust/src/cli.rs`) maps both variants to `EXIT_SCHEMA_CIRCULAR_REF` (48) so the observable exit code matches Python and TypeScript.
-- **TypeScript** (`schemaToCliOptions` in `apcore-cli-typescript/src/schema-parser.ts`): calls `process.exit(EXIT_CODES.SCHEMA_CIRCULAR_REF)` (= 48) for both reserved-name and flag-collision, matching Python `sys.exit(48)`.
+- **Rust** (`schema_to_clap_args` in `rust/src/cli/schema_parser.rs`): returns `Err(SchemaParserError::ReservedPropertyName)` / `Err(SchemaParserError::FlagCollision)` rather than calling `process::exit` directly. The CLI dispatcher (`rust/src/cli/cli.rs`) maps both variants to `EXIT_SCHEMA_CIRCULAR_REF` (48) so the observable exit code matches Python and TypeScript.
+- **TypeScript** (`schemaToCliOptions` in `typescript/src/cli/schema-parser.ts`): calls `process.exit(EXIT_CODES.SCHEMA_CIRCULAR_REF)` (= 48) for both reserved-name and flag-collision, matching Python `sys.exit(48)`.
 - The `SCHEMA_CIRCULAR_REF` constant name is historical — exit code 48 is the protocol-spec slot for general schema-validity errors and is reused across circular-ref, missing-target, depth-exceeded, reserved-name, and flag-collision violations.
 
 ---

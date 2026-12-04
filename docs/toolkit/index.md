@@ -1,8 +1,8 @@
 <div align="center">
-  <img src="./assets/apcore-toolkit-logo.svg" alt="apcore-toolkit logo" width="200"/>
+  <img src="./assets/the Toolkit-logo.svg" alt="Toolkit logo" width="200"/>
 </div>
 
-# apcore-toolkit
+# Toolkit
 
 **The metadata half of APCore Surfaces: scan capabilities, normalise them into
 `ScannedModule` values, and render or register them for any surface.**
@@ -297,9 +297,9 @@ is versioned independently, and the Toolkit in each language ships inside that S
 | Project | Description |
 | --- | --- |
 | [apcore](https://apcore.apstack.org/) | Runtime, specification, and SDKs |
-| [apcore-mcp](../mcp/index.md) | MCP and OpenAI tools built on the Toolkit |
-| [apcore-a2a](../a2a/index.md) | A2A adapter built on the Toolkit |
-| [apcore-cli](../cli/index.md) | CLI adapter built on the Toolkit |
+| [MCP](../mcp/index.md) | MCP and OpenAI tools built on the Toolkit |
+| [A2A](../a2a/index.md) | A2A adapter built on the Toolkit |
+| [CLI](../cli/index.md) | CLI adapter built on the Toolkit |
 | [apcore-refinery](https://github.com/aiperceivable/apcore-refinery) | Production metadata enhancement |
 
 ## License

@@ -1,14 +1,14 @@
 ---
-description: "OpenAPI Backend feature spec: a third apcore-mcp backend source that turns an OpenAPI 3.0/3.1 document into MCP tools via apcore-toolkit's OpenAPIScanner and HTTPProxyRegistryWriter, including module_id/tool-name mapping, the annotation and approval gap, ACL target stability, the collision preflight, the path-typed spec key, and SSRF boundaries."
+description: "OpenAPI Backend feature spec: a third MCP backend source that turns an OpenAPI 3.0/3.1 document into MCP tools via the Toolkit's OpenAPIScanner and HTTPProxyRegistryWriter, including module_id/tool-name mapping, the annotation and approval gap, ACL target stability, the collision preflight, the path-typed spec key, and SSRF boundaries."
 ---
 
 # OpenAPI Backend
 
 > Feature spec for code-forge implementation planning.
-> Source: apcore-toolkit 0.11.0 OpenAPI Scanner (`docs/features/openapi-scanner.md` § Phase 3 —
+> Source: Toolkit 0.11.0 OpenAPI Scanner (`docs/features/openapi-scanner.md` § Phase 3 —
 > Consumers), extended to apcore-mcp.
 > Created: 2026-09-05
-> Revised: 2026-09-28 — apcore-toolkit 0.13.0 emits module IDs in apcore's Canonical ID alphabet;
+> Revised: 2026-09-28 — Toolkit 0.13.0 emits module IDs in apcore's Canonical ID alphabet;
 > the bridge's own module-ID projection is removed and its skip policy moves to the IDs `scan` returns.
 
 ## Purpose
@@ -18,7 +18,7 @@ that sentence: point the bridge at an **OpenAPI 3.0/3.1 document** and every ope
 an MCP tool, proxied over HTTP to the API that published the document — with no apcore project on
 the other end at all.
 
-The whole path already exists in shipped code. apcore-toolkit 0.11.0 added `OpenAPIScanner`, which
+The whole path already exists in shipped code. Toolkit 0.11.0 added `OpenAPIScanner`, which
 turns a document into `ScannedModule`s with a byte-identical `module_id` derivation across all three
 SDKs; `HTTPProxyRegistryWriter` has shipped since 0.7 and registers those modules as executable HTTP
 proxies. What is missing is the last link: a bridge entry point that composes the two into a
@@ -46,16 +46,16 @@ load_spec(url|path) → OpenAPIScanner.scan() → HTTPProxyRegistryWriter.write(
 
 **Excluded:**
 
-- The scanner and the writer themselves. Both live in apcore-toolkit; their behaviour, the
+- The scanner and the writer themselves. Both live in the Toolkit; their behaviour, the
   `module_id` derivation algorithm, and the `metadata` execution contract (`http_method` /
   `url_path`) are specified in
-  [`apcore-toolkit/docs/features/openapi-scanner.md`](../../toolkit/features/openapi-scanner.md)
+  [`docs/toolkit/features/openapi-scanner.md`](../../toolkit/features/openapi-scanner.md)
   and pinned by that repository's 33-case conformance corpus (`openapi_scan.json` 2.0.0) — as is,
-  since apcore-toolkit 0.13.0, the normalisation of every emitted `module_id` into apcore's
+  since Toolkit 0.13.0, the normalisation of every emitted `module_id` into apcore's
   Canonical ID alphabet. This spec does not restate them.
 - Swagger 2.0. `OpenAPIScanner.scan` refuses anything that is not `3.0.x` / `3.1.x`.
 - Obtaining credentials for the upstream API. The writer's `auth_header_factory` hook is where a
-  token arrives; producing one is the deployment's problem (apcore-toolkit's `device-auth.md` is a
+  token arrives; producing one is the deployment's problem (the Toolkit's `device-auth.md` is a
   proposal, not a shipped feature).
 - Generating source code. Static mode persists a reviewable `.binding.yaml`, not stubs.
 
@@ -103,7 +103,7 @@ load_spec(url|path) → OpenAPIScanner.scan() → HTTPProxyRegistryWriter.write(
 
 ## `module_id` → tool name
 
-The scanner decides a tool's name. Since **apcore-toolkit 0.13.0**, `OpenAPIScanner` emits every
+The scanner decides a tool's name. Since **Toolkit 0.13.0**, `OpenAPIScanner` emits every
 `module_id` in apcore's Canonical ID alphabet — `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$`, the pattern
 apcore's registry enforces at `Registry.register` and again at `Executor.call` — byte-identically
 across the three toolkits:
@@ -122,7 +122,7 @@ An ID that is already legal is never rewritten — FastAPI's generated
 becomes `pet_store.…` and a hook returning `MyThing` yields `my_thing`. It also normalises before its
 own `deduplicate_ids`, so a collision normalisation creates (`listPets` and `list-pets` both become
 `list_pets`) is resolved by the usual `_2` suffix and rename warning. The algorithm, its pinned
-regexes and its conformance corpus belong to apcore-toolkit —
+regexes and its conformance corpus belong to the Toolkit —
 [`openapi-scanner.md` § `module_id` Derivation](../../toolkit/features/openapi-scanner.md#module_id-derivation)
 — and this spec does not restate them.
 
@@ -131,12 +131,12 @@ installs no hook of its own; the caller's `transform_operation` / `transform_mod
 `derive_module_id` are forwarded verbatim.
 
 !!! note "Why the bridge used to project IDs, and why it no longer does"
-    Before apcore-toolkit 0.13.0 the scanner used `operationId` verbatim and sanitised it to
+    Before Toolkit 0.13.0 the scanner used `operationId` verbatim and sanitised it to
     `[A-Za-z0-9_.-]` — an alphabet no apcore registry accepts. Measured against apcore 0.30.0 and
-    apcore-toolkit 0.11.1, the canonical Swagger Petstore (`listPets`, `createPets`, `showPetById`)
-    scanned cleanly and registered **nothing**. apcore-mcp 0.20.0 through 0.22.x compensated with a
+    Toolkit 0.11.1, the canonical Swagger Petstore (`listPets`, `createPets`, `showPetById`)
+    scanned cleanly and registered **nothing**. MCP 0.20.0 through 0.22.x compensated with a
     projection of its own — lowercase, then `-` → `_`, run inside `transform_module` — and reported
-    the gap upstream. apcore-toolkit 0.13.0 closed it with a different rule: it splits camelCase
+    the gap upstream. Toolkit 0.13.0 closed it with a different rule: it splits camelCase
     into words where the projection only lowercased (`list_pets`, not `listpets`). Once the
     toolkit's output was already in the alphabet the projection was redundant, and it disagreed
     with the toolkit on every camelCase name, so it was removed and the IDs it produced changed —
@@ -235,7 +235,7 @@ and reason. An excluded operation does not block startup.
 For OpenAPI routes, only braces delimit path parameters. The preflight also
 checks that the proxy can encode the declared path and query parameters.
 
-This entry point requires apcore-toolkit 0.15.0 or later.
+This entry point requires Toolkit 0.15.0 or later.
 
 ## Governance
 
@@ -319,7 +319,7 @@ writes both; on an OpenAPI backend, **the upstream API's authors decide the left
 document that renames `deleteUser` to `removeUser` silently changes the module ID, and a
 `targets: ["delete_user"]` deny rule stops matching — which under `default_effect: allow` is a
 fail-open of exactly the shape apcore#112 closed inside the ACL itself. A change in the derivation
-moves IDs the same way without the document changing at all: apcore-toolkit 0.13.0 re-derived every
+moves IDs the same way without the document changing at all: Toolkit 0.13.0 re-derived every
 ID taken from a camelCase name (`listpets` → `list_pets`), and the guidance below is what makes such
 an upgrade fail closed rather than open.
 
@@ -359,8 +359,8 @@ an upgrade fail closed rather than open.
 **Dynamic (default).** The spec is fetched and scanned at every process start. Zero redeploy when
 the API changes; one fetch and parse per start; a network dependency in the startup path.
 
-**Static.** Scan once at build time into `.binding.yaml` (apcore-toolkit's `YAMLWriter`), load it at
-runtime with **apcore-toolkit's** `BindingLoader` and write it through the same
+**Static.** Scan once at build time into `.binding.yaml` (the Toolkit's `YAMLWriter`), load it at
+runtime with **the Toolkit's** `BindingLoader` and write it through the same
 `HTTPProxyRegistryWriter`. No network dependency at start, no parse cost, and the generated bindings
 are reviewable artifacts — an API contract change becomes visible to a human before it ships, and
 the module IDs an ACL rule depends on stop moving on their own.
@@ -415,7 +415,7 @@ mcp:
 | `acknowledge_unapproved_writes` | `false` | Records an explicit operator decision to run write-method operations with no approval path, suppressing the startup warning. The only thing that suppresses it besides having nothing to warn about |
 
 `timeout` bounds the startup spec fetch and nothing else. **Proxied calls are not configurable
-through `mcp.openapi`**: they take apcore-toolkit's own `HTTPProxyRegistryWriter` default of 60
+through `mcp.openapi`**: they take the Toolkit's own `HTTPProxyRegistryWriter` default of 60
 seconds in all three SDKs. Python and TypeScript get that by omitting the argument; Rust states it
 explicitly, because `HTTPProxyRegistryWriter::new` there takes the timeout positionally, has no
 default, and rejects a non-positive value. Reading `timeout` as the proxy budget instead was
@@ -541,7 +541,7 @@ exists to avoid.
 
 ### Dependencies
 
-- **apcore-toolkit >= 0.15.0** — `load_spec`, `OpenAPIScanner`, `derive_module_id`,
+- **the Toolkit >= 0.15.0** — `load_spec`, `OpenAPIScanner`, `derive_module_id`,
   `HTTPProxyRegistryWriter`. **0.13.0** is the correctness floor: it is the first release whose
   scanner emits module IDs in apcore's Canonical ID alphabet, and the bridge — which no longer
   projects IDs itself — registers what the scanner emits. Below it a camelCase or hyphenated
@@ -555,17 +555,17 @@ exists to avoid.
   `mcp.openapi.spec` resolves a relative path against.
 
 !!! note "Python needs a new extra; TypeScript and Rust do not"
-    apcore-toolkit is an optional extra in Python (`apcore-mcp[markdown]`) and an unconditional
-    dependency in TypeScript and Rust. This feature adds a Python extra:
+    The Toolkit ships inside `apcore-surfaces` in all three SDKs, so only the HTTP client is
+    optional. This feature adds a Python extra:
 
     ```toml
-    openapi = ["apcore-toolkit[http-proxy]>=0.14.0"]
+    openapi = ["httpx>=0.24"]
     ```
 
-    `[http-proxy]` pulls `httpx`, which both `load_spec` and the proxy need. YAML specs need no
-    extra — apcore already depends on `pyyaml`. Every import stays lazy, and the entry point MUST
-    fail with an actionable message (`install 'apcore-mcp[openapi]'`) rather than an `ImportError`
-    traceback, matching how the Markdown extra already degrades.
+    `httpx` is what both `load_spec` and the proxy need (`http-proxy` declares the same
+    dependency). YAML specs need no extra — apcore already depends on `pyyaml`. Every import
+    stays lazy, and the entry point MUST fail with an actionable message
+    (`install 'apcore-surfaces[mcp,openapi]'`) rather than an `ImportError` traceback.
 
 ---
 
@@ -601,7 +601,7 @@ exists to avoid.
   unknown host.
 - `ValueError` / `Error` / `ConfigError` — another backend source is configured and `prefix` is
   not. Fatal.
-- Missing toolkit (Python only) — raised with an actionable "install `apcore-mcp[openapi]`" message.
+- Missing toolkit (Python only) — raised with an actionable "install `apcore-surfaces[mcp,openapi]`" message.
 - `ValueError` / `Error` / `ConfigError` — one or more derived module IDs collide with IDs already
   in the target registry. Raised by the pre-write preflight, naming every colliding ID, before
   anything is written. Fatal and atomic.
@@ -665,11 +665,11 @@ exists to avoid.
 ## Conformance
 
 Shared fixture: `conformance/fixtures/openapi_backend.json`, contract_version **2.0**. **Driven by
-all three bridges** as of 0.20.0; 2.0 re-pins every expected ID to apcore-toolkit 0.13.0's output.
+all three bridges** as of 0.20.0; 2.0 re-pins every expected ID to Toolkit 0.13.0's output.
 
-The scanner's own behaviour is already pinned by apcore-toolkit's 33-case `openapi_scan.json`
+The scanner's own behaviour is already pinned by the Toolkit's 33-case `openapi_scan.json`
 corpus (2.0.0) and its Petstore end-to-end check; this fixture pins only what apcore-mcp adds on
-top. Its expectations were computed by running apcore-toolkit 0.13.0's real scanner, not derived by
+top. Its expectations were computed by running Toolkit 0.13.0's real scanner, not derived by
 reading the algorithm. Three sections, each with its own shape:
 
 **`test_cases` — document → modules (9)**
@@ -705,7 +705,7 @@ reading the algorithm. Three sections, each with its own shape:
 
 Deliberately **not** in the shared fixture: the wording of the toolkit's own scan errors and
 warnings, the normalisation algorithm itself, and the proxy's request shaping (body-vs-query
-partitioning, path-parameter encoding). All belong to apcore-toolkit's corpus, and pinning them here
+partitioning, path-parameter encoding). All belong to the Toolkit's corpus, and pinning them here
 would pin another repository's contract. Nor is a caller-hook case: the Rust bridge's
 `openapi_backend` exposes no `transform_module` / `derive_module_id`, and a shared case must run in
 all three. That a hook returning `MyThing` is normalised to `my_thing` rather than skipped is pinned
@@ -715,23 +715,23 @@ per language in Python and TypeScript.
 
 - **`loadSpec` is async in TypeScript** and synchronous in Python and Rust, so `openapiBackend`
   returns a `Promise` there and a value in the other two. The convenience constructor inherits this.
-- **Toolkit dependency shape** — Python extra (`apcore-mcp[openapi]`) vs. unconditional dependency
+- **Toolkit dependency shape** — Python extra (`apcore-surfaces[mcp,openapi]`) vs. unconditional dependency
   in TypeScript and Rust. Only Python has a "toolkit not installed" path, and it must be an
   actionable message rather than an `ImportError`.
 - **Rust `load_spec` has a two-function surface** — `load_spec(url)` for the zero-config case and
   `load_spec_with_options(url, LoadSpecOptions)` for headers and timeout. Python and TypeScript
   take keyword options on one function. The bridge's `openapi_backend` presents one surface in all
   three and routes to whichever the toolkit exposes.
-- **Registered `metadata` visibility is Rust-only.** apcore-toolkit-rust's `HTTPProxyRegistryWriter`
+- **Registered `metadata` visibility is Rust-only.** the Rust SDK's `HTTPProxyRegistryWriter`
   builds a full `ModuleDescriptor` (required by apcore-rust's `Registry::register` signature) and
   copies `ScannedModule.metadata` into it, so `get_definition(id).metadata` carries `http_method` /
-  `url_path` / `openapi.*` there. apcore-toolkit-python's and apcore-toolkit-typescript's writers
+  `url_path` / `openapi.*` there. the Python SDK's and the TypeScript SDK's writers
   both call the 2-arg `register(id, module)` form, which never attaches metadata to the registered
   descriptor at all — measured directly, not assumed: TypeScript's constructed module *does* carry a
   `metadata` property, but apcore-js's `Registry.register` never reads it off the instance, only an
   unused explicit parameter. The proxy itself still routes correctly in all three languages — it
   closes over the scanned values directly, independent of what the registry exposes. This is an
-  upstream (apcore-toolkit) inconsistency, not something this bridge can fix; `conformance/fixtures/
+  upstream (the Toolkit) inconsistency, not something this bridge can fix; `conformance/fixtures/
   openapi_backend.json`'s test cases assert module names and annotations only, not registered
   metadata, for exactly this reason.
 
@@ -743,7 +743,7 @@ per language in Python and TypeScript.
 - [Schema Converter](./schema-converter.md) — the scanner pre-resolves internal `$ref`s, so the
   converter sees a flat schema; an unresolvable ref reaches it as an empty one.
 - [Error Mapper](./error-mapper.md) — how an upstream HTTP error becomes an MCP error.
-- apcore-toolkit `docs/features/openapi-scanner.md` — the scanner's normative specification,
+- the [Toolkit OpenAPI Scanner](../../toolkit/features/openapi-scanner.md) — the scanner's normative specification,
   `module_id` derivation, `metadata` execution contract, and error model.
-- apcore-toolkit `docs/features/output-writers.md` § `metadata` — the `http_method` / `url_path`
+- the [Toolkit Output Writers](../../toolkit/features/output-writers.md) § `metadata` — the `http_method` / `url_path`
   contract and the uppercase requirement.

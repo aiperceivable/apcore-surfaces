@@ -5,18 +5,18 @@ description: "OpenAPIScanner lifting a whole OpenAPI document into ScannedModule
 # OpenAPI Scanner — V1
 
 !!! success "Status: IMPLEMENTED"
-    Ships in `apcore-toolkit-{python,typescript,rust}`: `derive_module_id`,
+    Ships in `apcore-surfaces`: `derive_module_id`,
     `OpenAPIScanner`, and `load_spec`, asserted byte-/structurally-identical
     across all three SDKs by the shared conformance corpus below. The two
     blocking `HTTPProxyRegistryWriter` defects (W1, W2 — see
     [Blocking prerequisites](#blocking-prerequisites-in-the-shipped-writers))
-    were fixed in `apcore-toolkit-rust` alongside this work. It is the
+    were fixed in the Rust SDK alongside this work. It is the
     relocated, re-scoped form of a proposal originally filed against
     `apcore-cli` as "OpenAPI Spec-Driven Command Discovery and Mapping".
 
     | | |
     |---|---|
-    | **Author** | apcore-toolkit maintainers |
+    | **Author** | the Toolkit maintainers |
     | **First drafted** | 2026-09-03 |
     | **Implemented** | 2026-09-04 |
     | **Revised** | 2026-09-28 — every emitted `module_id` is normalised into apcore's Canonical ID alphabet ([`module_id` Derivation](#module_id-derivation)); corpus `openapi_scan.json` 2.0.0 |
@@ -613,7 +613,7 @@ Rust.
 | W3 | Rust reads `metadata` only; Python/TypeScript also honour top-level `http_method`/`url_path` attributes, and TypeScript additionally accepts camelCase `metadata.httpMethod`/`metadata.urlPath` | Not triggered by this scanner (it writes snake_case metadata, the intersection all three read) — documented as intentional in `output-writers.md` rather than reconciled |
 | W4 | The legacy Rust writer accepts an absolute `url_path` | The [effective OpenAPI writer](output-writers.md#effective-openapi-forwarding) rejects absolute paths consistently across SDKs |
 
-!!! success "W1 and W2 fixed in `apcore-toolkit-rust` — W1 diagnosis corrected"
+!!! success "W1 and W2 fixed in the Rust SDK — W1 diagnosis corrected"
     Re-verifying against the actual code during implementation found the W1
     row above overstated the bug: Rust's path-parameter *extraction and
     substitution* (used to build the actual outgoing request) already went
@@ -1146,7 +1146,7 @@ Three independent pieces of work, none of which is scanner code.
    directly, removing the second, divergent regex literal. W2 (`HEAD`/
    `OPTIONS`/`TRACE` rejected before any network call) was confirmed
    exactly as described and fixed by adding the three missing method-match
-   arms. Both fixes shipped with regression tests in `apcore-toolkit-rust`.
+   arms. Both fixes shipped with regression tests in the Rust SDK.
 3. [x] **Reader asymmetry (W3, W4)** — documented as intentional rather
    than reconciled; see the "Cross-SDK reader asymmetry" note in
    `output-writers.md`. No shipped scanner (including this one) relies on
@@ -1155,7 +1155,7 @@ Three independent pieces of work, none of which is scanner code.
 
 ### Phase 2 — Toolkit implementation — done
 
-In `apcore-toolkit-{python,typescript,rust}`:
+In the Toolkit:
 
 1. [x] Implement `derive_module_id` as a standalone public function.
 2. [x] Implement `OpenAPIScanner` on top of the shipped extraction primitives.

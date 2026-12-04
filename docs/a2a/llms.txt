@@ -1,8 +1,8 @@
-# apcore-a2a
+# A2A
 
-> A2A 1.0 protocol adapter for APCore — exposes a module registry as a discoverable agent with skills, task streaming, push notifications, auth, and a client.
+> The A2A surface of `apcore-surfaces`: an A2A 1.0 protocol adapter for APCore — exposes a module registry as a discoverable agent with skills, task streaming, push notifications, auth, and a client.
 
-apcore-a2a projects APCore metadata into an A2A Agent Card and skills, runs the full task lifecycle, and routes every call through the Core executor so validation, ACL, and approval are unchanged.
+The `apcore-a2a` command and the `apcore_surfaces.a2a` library project APCore metadata into an A2A Agent Card and skills, runs the full task lifecycle, and routes every call through the Core executor so validation, ACL, and approval are unchanged.
 
 ## Start Here
 
@@ -42,9 +42,9 @@ apcore-a2a projects APCore metadata into an A2A Agent Card and skills, runs the 
 ## Ecosystem
 
 - [apcore](https://apcore.apstack.org/): The runtime exposed over A2A.
-- [apcore-mcp](https://surfaces.apstack.org/mcp/): MCP server and OpenAI tools bridge.
-- [apcore-cli](https://surfaces.apstack.org/cli/): Modules as command-line tools.
-- [apcore-toolkit](https://surfaces.apstack.org/toolkit/): Shared scanners, schema extraction, and formatters.
+- [MCP](https://surfaces.apstack.org/mcp/): MCP server and OpenAI tools bridge.
+- [CLI](https://surfaces.apstack.org/cli/): Modules as command-line tools.
+- [Toolkit](https://surfaces.apstack.org/toolkit/): Shared scanners, schema extraction, and formatters.
 - [APStack](https://www.apstack.org/): Ecosystem hub.
 
 ## Key Facts

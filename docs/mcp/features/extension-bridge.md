@@ -5,7 +5,7 @@ description: "Extension Bridge feature spec: wires apcore ExtensionManager into 
 # Extension Bridge
 
 > Feature spec for code-forge implementation planning.
-> Source: extracted from apcore-mcp/docs/tech-design-apcore-mcp.md (F-042)
+> Source: extracted from docs/mcp/tech-design-apcore-mcp.md (F-042)
 > Created: 2026-04-15
 
 > **Status (v0.17.x): this feature is UNIMPLEMENTED in all three SDKs.** Read the
@@ -53,7 +53,7 @@ The Extension Bridge is the integration seam between apcore's `ExtensionManager`
 
 1. **Wiring** — Ensures the caller-supplied `ExtensionManager`'s registrations are visible on the Executor before the factory installs its built-in middleware, so extensions observe a clean Executor baseline. In practice this is satisfied by apcore's own `Executor`/`ExtensionManager` integration (the manager applies extensions at registration time); a literal `apply()` call from the bridge is **not** required. See Status note above.
 2. **Adapter Hook Resolution** — Picks the effective `SchemaConverter`, `AnnotationMapper`, and `ErrorMapper` from explicit `serve()` kwargs, `ExtensionManager` registrations, or built-in defaults — in that order.
-3. **Load-Order Enforcement** — Guarantees that user middleware runs outside the built-in middleware stack, so apcore-mcp's safety-critical adapters (tracing, redaction, preflight) always sit closest to module execution.
+3. **Load-Order Enforcement** — Guarantees that user middleware runs outside the built-in middleware stack, so the MCP surface's safety-critical adapters (tracing, redaction, preflight) always sit closest to module execution.
 4. **Type Gatekeeping** — Relies on `ExtensionManager.register()` type checks for built-in extension points and performs an additional isinstance/duck-type guard on the three MCP-specific hooks before binding them to the factory.
 
 ## Interfaces

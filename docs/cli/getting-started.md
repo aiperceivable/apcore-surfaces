@@ -1,5 +1,5 @@
 ---
-description: "CLI quickstart: install the apcore-cli command, run example modules, discover and inspect them, and write your first module in under five minutes."
+description: "CLI quickstart: install the CLI surface and its apcore-cli command, run example modules, discover and inspect them, and write your first module in under five minutes."
 ---
 
 # CLI quickstart

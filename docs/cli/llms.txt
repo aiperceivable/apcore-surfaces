@@ -1,8 +1,8 @@
-# apcore-cli
+# CLI
 
-> CLI adapter for APCore — exposes modules as typed commands with schema-derived flags, structured output, approval gates, and stable exit codes.
+> The CLI surface of `apcore-surfaces`: a CLI adapter for APCore — exposes modules as typed commands with schema-derived flags, structured output, approval gates, and stable exit codes.
 
-apcore-cli projects a module registry into a command tree: dotted module IDs become nested subcommands, `input_schema` becomes flags, and every call runs through the Core executor so validation, ACL, approval, and audit are unchanged.
+The `apcore-cli` command and the `apcore_surfaces.cli` library project a module registry into a command tree: dotted module IDs become nested subcommands, `input_schema` becomes flags, and every call runs through the Core executor so validation, ACL, approval, and audit are unchanged.
 
 ## Start Here
 
@@ -45,9 +45,9 @@ apcore-cli projects a module registry into a command tree: dotted module IDs bec
 ## Ecosystem
 
 - [apcore](https://apcore.apstack.org/): The runtime the CLI projects.
-- [apcore-mcp](https://surfaces.apstack.org/mcp/): MCP server and OpenAI tools bridge.
-- [apcore-a2a](https://surfaces.apstack.org/a2a/): Agent-to-Agent protocol adapter.
-- [apcore-toolkit](https://surfaces.apstack.org/toolkit/): Shared scanners, schema extraction, and formatters.
+- [MCP](https://surfaces.apstack.org/mcp/): MCP server and OpenAI tools bridge.
+- [A2A](https://surfaces.apstack.org/a2a/): Agent-to-Agent protocol adapter.
+- [Toolkit](https://surfaces.apstack.org/toolkit/): Shared scanners, schema extraction, and formatters.
 - [APStack](https://www.apstack.org/): Ecosystem hub.
 
 ## Key Facts

@@ -4,7 +4,7 @@ description: "Layered Enhancer protocol filling metadata gaps static analysis mi
 
 # AI-Driven Metadata Enhancement
 
-This document specifies how `apcore-toolkit` fills metadata gaps that static analysis cannot resolve, through a layered enhancement architecture.
+This document specifies how the Toolkit fills metadata gaps that static analysis cannot resolve, through a layered enhancement architecture.
 
 ## 1. Goal
 

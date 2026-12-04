@@ -5,7 +5,7 @@ description: "Async Task Bridge feature spec: routes async-hinted modules to apc
 # Async Task Bridge
 
 > Feature spec for code-forge implementation planning.
-> Source: extracted from apcore-mcp/docs/tech-design-apcore-mcp.md (F-043)
+> Source: extracted from docs/mcp/tech-design-apcore-mcp.md (F-043)
 > Created: 2026-04-15
 
 ## Overview

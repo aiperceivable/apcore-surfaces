@@ -305,7 +305,7 @@ The full annotation set, including the flags not promoted to tags (`open_world`,
 ### 3. `SchemaConverter` — `adapters/schema.py`
 
 Converts apcore JSON Schemas for A2A DataPart usage. `$ref` resolution is
-delegated to the shared **apcore-toolkit** resolver (`deep_resolve_refs` /
+delegated to the shared **Toolkit** resolver (`deep_resolve_refs` /
 `deepResolveRefs`), the same helper used by apcore-mcp and apcore-cli.
 
 === "Python"
@@ -334,7 +334,7 @@ delegated to the shared **apcore-toolkit** resolver (`deep_resolve_refs` /
 === "TypeScript"
 
     ```typescript
-    // src/adapters/schema.ts — $ref inlining delegated to apcore-toolkit deepResolveRefs
+    // src/adapters/schema.ts — $ref inlining delegated to the Toolkit deepResolveRefs
     class SchemaConverter {
       // Convert input_schema: inline $refs, strip $defs, ensure root type=object.
       convertInputSchema(descriptor: ModuleDescriptor): JsonSchema
@@ -350,7 +350,7 @@ delegated to the shared **apcore-toolkit** resolver (`deep_resolve_refs` /
 === "Rust"
 
     ```rust
-    // src/adapters/schema.rs — $ref inlining delegated to apcore-toolkit deep_resolve_refs
+    // src/adapters/schema.rs — $ref inlining delegated to the Toolkit deep_resolve_refs
     impl SchemaConverter {
         pub fn new() -> Self
 

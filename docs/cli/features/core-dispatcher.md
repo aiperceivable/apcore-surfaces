@@ -170,7 +170,7 @@ the invocation. File input includes `@file` on object flags.
 ### Inputs
 - extensions_dir: str | None, optional — Override extensions directory path.
 - prog_name: str | None, optional — Override program name shown in help. Defaults to `os.path.basename(sys.argv[0])`.
-- commands_dir: str | None, optional — Convention-based commands directory (requires apcore-toolkit).
+- commands_dir: str | None, optional — Convention-based commands directory (requires the Toolkit).
 - binding_path: str | None, optional — Path to binding.yaml for display overlay.
 - registry: Registry | None, optional — Pre-populated registry; skips filesystem discovery when provided.
 - executor: Executor | None, optional — Pre-built executor; requires `registry` to also be set.

@@ -1,10 +1,10 @@
 ---
-description: "Getting-started guide for apcore-mcp: install in Python/TypeScript/Rust and launch an MCP server from an extensions directory via zero-code CLI or programmatic API."
+description: "Getting-started guide for the MCP surface: install apcore-surfaces in Python/TypeScript/Rust and launch an MCP server from an extensions directory via zero-code CLI or programmatic API."
 ---
 
 # MCP quickstart
 
-This guide installs **apcore-mcp**, launches a server in front of your modules, and
+This guide installs the MCP surface of `apcore-surfaces` and the `apcore-mcp` command, launches a server in front of your modules, and
 connects an MCP client. Python, TypeScript, and Rust are covered side by side.
 
 ## 1. Installation
@@ -80,7 +80,7 @@ Once running in HTTP mode with `--explorer`, visit `http://127.0.0.1:8000/explor
 
 ## 3. Programmatic Usage
 
-Integrate **apcore-mcp** directly into your application. The `APCoreMCP` class is the recommended entry point — one object, all capabilities.
+Integrate the MCP surface directly into your application. The `APCoreMCP` class is the recommended entry point — one object, all capabilities.
 
 === "Python"
 
@@ -232,7 +232,7 @@ Integrate **apcore-mcp** directly into your application. The `APCoreMCP` class i
 
 ## 4. MCP Client Configuration
 
-To use your tools in desktop AI applications, add **apcore-mcp** to their configuration files.
+To use your tools in desktop AI applications, add the `apcore-mcp` command to their configuration files.
 
 ### Claude Desktop
 

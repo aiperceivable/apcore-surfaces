@@ -1,5 +1,5 @@
 ---
-description: "Built-in Command Group (FE-13) relocating all apcore-cli commands under a reserved apcli namespace, with visibility modes (all/none/include/exclude) and disable_env opt-out."
+description: "Built-in Command Group (FE-13) relocating all CLI-provided commands under a reserved apcli namespace, with visibility modes (all/none/include/exclude) and disable_env opt-out."
 ---
 
 # Feature Spec: Built-in Command Group (`apcli`)
@@ -16,7 +16,7 @@ description: "Built-in Command Group (FE-13) relocating all apcore-cli commands 
 
 ## 1. Description
 
-The Built-in Command Group feature restructures the apcore-cli command surface by moving **all apcore-cli-provided commands** (`list`, `describe`, `exec`, `init`, `validate`, `health`, `usage`, `enable`, `disable`, `reload`, `config`, `completion`, `describe-pipeline`, etc.) under a single reserved group named **`apcli`**. The root level retains only universally recognized meta-commands and flags (`help`, `--help`, `--version`, `--all-options`, `--man`, `--log-level`), plus user business modules/groups discovered from the registry.
+The Built-in Command Group feature restructures the apcore-cli command surface by moving **all CLI-provided commands** (`list`, `describe`, `exec`, `init`, `validate`, `health`, `usage`, `enable`, `disable`, `reload`, `config`, `completion`, `describe-pipeline`, etc.) under a single reserved group named **`apcli`**. The root level retains only universally recognized meta-commands and flags (`help`, `--help`, `--version`, `--all-options`, `--man`, `--log-level`), plus user business modules/groups discovered from the registry.
 
 This addresses two problems with the pre-v0.7 design:
 
@@ -27,7 +27,7 @@ The feature introduces an `apcli` configuration key with three visibility modes 
 
 A secondary concern is **respecting integrator intent against user-environment overrides**. The feature supports the industry-standard precedence (parameters > env var > config file > default, per Terraform/AWS CLI/dbt/Claude Code conventions) but adds a `disableEnv` opt-out in the `apcli` configuration. Integrators with strong product opinions — who do not want end users to circumvent a hidden `apcli` via `APCORE_CLI_APCLI=show` — can set `disableEnv: true` to sever that mechanism at the library boundary.
 
-As a net simplification, the `BUILTIN_COMMANDS` reserved-names list and the per-command `builtins: {...}` override surface are **retired**. Because every apcore-cli-provided command now lives under the `apcli.*` namespace, business modules at the root level can never collide with built-ins — the collision problem is eliminated at the structural level rather than at config-validation time.
+As a net simplification, the `BUILTIN_COMMANDS` reserved-names list and the per-command `builtins: {...}` override surface are **retired**. Because every CLI-provided command now lives under the `apcli.*` namespace, business modules at the root level can never collide with built-ins — the collision problem is eliminated at the structural level rather than at config-validation time.
 
 ### 1.1 Visibility at a Glance
 
@@ -48,7 +48,7 @@ Hiding is an output filter; registered subcommands remain reachable via `<cli> a
 
 | Req ID | SRS Ref | Description |
 |--------|---------|-------------|
-| FR-13-01 | FR-DISP-009 | All apcore-cli-provided commands (except `help` and the five meta-flags) register under the `apcli` group. |
+| FR-13-01 | FR-DISP-009 | All CLI-provided commands (except `help` and the five meta-flags) register under the `apcli` group. |
 | FR-13-02 | FR-DISP-009 | Root `--help` shows only `help`, business modules/groups, and (conditionally) `apcli`. |
 | FR-13-03 | FR-DISP-009 (AC-2) | Hidden `apcli` group remains invocable: `<cli> apcli list` executes successfully even when `apcli` is not listed in `--help`. |
 | FR-13-04 | FR-DISP-009 | `apcli` config accepts: boolean shorthand (`true`/`false`), or object form with `mode`/`include`/`exclude`/`disableEnv` fields. |
@@ -102,8 +102,8 @@ Hiding is an output filter; registered subcommands remain reachable via `<cli> a
 | Entry | Type | Description |
 |-------|------|-------------|
 | `--extensions-dir` | Flag | Path to extensions directory (filesystem discovery). |
-| `--commands-dir` | Flag | Path to convention-based commands directory (apcore-toolkit). |
-| `--binding` | Flag | Path to `binding.yaml` for display overlay (apcore-toolkit). |
+| `--commands-dir` | Flag | Path to convention-based commands directory (the Toolkit). |
+| `--binding` | Flag | Path to `binding.yaml` for display overlay (the Toolkit). |
 
 Rationale: these three flags only have meaning when apcore-cli performs its own filesystem discovery. In embedded mode — where the integrator has pre-built the `registry` and passes it programmatically — the flags are inert (do nothing) and pollute `--help --all-options` output. Omitting them entirely in embedded mode results in cleaner help and an explicit "unknown option" error if a user attempts them.
 
@@ -194,14 +194,14 @@ Downstream branded CLIs that embed apcore-cli often prefer their built-ins under
 |-----|-----|
 | Python | `create_cli(builtin_group_name="apcli", ...)` (default `"apcli"`) |
 | TypeScript | `createCli({ builtinGroupName: "apcli", ... })` (default `"apcli"`). Note: `createCli` also accepts 3 positional arguments `(extensionsDirOrOpts?, progName?, verbose?)` where the first can be a `CreateCliOptions` object containing `builtinGroupName`; callers should prefer the options-object form for clarity. |
-| Rust | Documented parity gap until embedding API is rebuilt; see `apcore-cli-rust/src/lib.rs:148-167` |
+| Rust | Documented parity gap until embedding API is rebuilt; see `rust/src/cli/builtin_group.rs` |
 
 **Validation**: the resolved name MUST match `/^[a-z][a-z0-9_-]*$/` (non-empty, lowercase, leading letter, alphanumeric + `_` / `-`). Invalid values cause exit code 2 with a user-facing error message before any commands register.
 
 **What renames**: the click/commander/clap sub-group node (so `apcli health` becomes `<resolved_name> health`); the `RESERVED_GROUP_NAMES` collision check (so a business module cannot claim the resolved name); listing/help filtering (so the renamed group is the one excluded from registry-driven `listCommands` output).
 
 **What does NOT rename** (intentional cross-SDK invariants):
-- Env var `APCORE_CLI_APCLI` — this is an apcore-cli-internal toggle, exposed to devops/CI rather than to end users. Stable across SDK versions and rename overrides.
+- Env var `APCORE_CLI_APCLI` — this is a CLI-internal toggle, exposed to devops/CI rather than to end users. Stable across SDK versions and rename overrides.
 - Config keys `apcli.mode` / `apcli.include` / `apcli.exclude` / `apcli.disable_env` — same rationale; the keyspace identity is the apcore-cli project, not the runtime group name.
 - Spec / documentation / test names — examples in this document continue to use `apcli` as the canonical default. Implementations MUST preserve all behavior described here when the resolved name is `apcli`; the rename feature is purely a presentation-layer relabel.
 
@@ -383,7 +383,7 @@ resolve_visibility(self):
 
 ```python
 class ApcliGroup:
-    """Built-in command group configuration for apcore-cli-provided commands.
+    """Built-in command group configuration for CLI-provided commands.
 
     Encapsulates visibility resolution and subcommand filtering for the
     `apcli` group. Instantiated once by create_cli() and attached to the
