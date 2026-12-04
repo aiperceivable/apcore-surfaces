@@ -3522,7 +3522,7 @@ These capabilities exist in the Python, TypeScript, and/or Rust SDK implementati
 | Term                    | Definition                                                                                      |
 |-------------------------|-------------------------------------------------------------------------------------------------|
 | **apcore**              | Schema-driven module development framework providing Registry, Executor, and schema validation  |
-| **apcore-python**       | Python SDK implementation of apcore (v0.17.0). Source: `/Users/tercel/WorkSpace/aiperceivable/apcore-python/` |
+| **apcore-python**       | Python SDK implementation of apcore. Source: `apcore` on PyPI, https://github.com/apstack/apcore |
 | **MCP**                 | Model Context Protocol -- Anthropic's open protocol for AI assistant tool integration            |
 | **MCP Server**          | Process exposing tools/resources/prompts to MCP clients via the MCP protocol                    |
 | **MCP Client**          | AI assistant app connecting to MCP Servers (Claude Desktop, Cursor, Windsurf)                   |
@@ -3551,7 +3551,7 @@ These capabilities exist in the Python, TypeScript, and/or Rust SDK implementati
 |------------------------------|--------------------------------------------------------------------------|
 | `docs/prd-apcore-mcp.md`    | Product Requirements Document for apcore-mcp v1.0                        |
 | `ideas/apcore-mcp.md`       | Validated idea document with schema mapping tables                       |
-| apcore-python source         | `/Users/tercel/WorkSpace/aiperceivable/apcore-python/src/apcore/`          |
+| apcore-python source         | `python/src/apcore/` in https://github.com/apstack/apcore                   |
 | apcore Registry              | `apcore/registry/registry.py` -- Central module registry                 |
 | apcore Executor              | `apcore/executor.py` -- Execution pipeline with ACL, validation          |
 | apcore Errors                | `apcore/errors.py` -- Full error hierarchy                               |

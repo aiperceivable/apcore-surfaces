@@ -259,7 +259,7 @@ where SDKs will diverge if it is not pinned exactly. Implementations MUST
 follow it byte-for-byte.
 
 Every `module_id` the scanner emits MUST be expressed in apcore's Canonical ID
-alphabet ([PROTOCOL_SPEC §2.7](https://github.com/aiperceivable/apcore/blob/main/docs/spec/protocol-spec.md#27-id-formal-grammar):
+alphabet ([PROTOCOL_SPEC §2.7](https://github.com/apstack/apcore/blob/main/docs/spec/protocol-spec.md#27-id-formal-grammar):
 `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$`), because every apcore registry rejects
 anything else at registration. The one case normalisation cannot repair is
 reported, not hidden — see [What normalisation will not repair](#what-normalisation-will-not-repair).
@@ -316,7 +316,7 @@ candidate satisfies the structural grammar. The registry checks the length
 and reserved namespaces, and scanners handle collisions with `deduplicate_ids`.
 
 For converting a bare name to one segment, Core's
-[`canonicalize_name`](https://github.com/aiperceivable/apcore/blob/main/PROTOCOL_SPEC.md#221-bare-name-canonicalization)
+[`canonicalize_name`](https://github.com/apstack/apcore/blob/main/PROTOCOL_SPEC.md#221-bare-name-canonicalization)
 applies its single-segment contract. It treats dots as name punctuation and
 reports a diagnostic on non-ASCII input. The Toolkit API applies the
 scanner's established ASCII projection to a dotted module ID, with each

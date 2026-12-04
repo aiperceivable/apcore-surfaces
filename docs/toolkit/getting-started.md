@@ -2,9 +2,12 @@
 description: "Install apcore-toolkit (Python/TypeScript/Rust) and build a custom scanner to extract metadata and generate AI-perceivable outputs."
 ---
 
-# Getting Started with apcore-toolkit
+# Toolkit quickstart
 
-The Toolkit bundled in `apcore-surfaces` extracts metadata from your code and produces outputs for agents. See the [SDK installation guide](../getting-started.md) for Core and import names.
+The Toolkit extracts metadata from your code and produces outputs for agents. This page
+builds a scanner, filters its results, writes bindings and wrappers, and optionally fills
+metadata gaps with a local model. See [Install and first run](../getting-started.md) for the
+package and import names.
 
 ## Prerequisites
 
@@ -323,5 +326,7 @@ See the [AI Enhancement Guide](ai-enhancement.md) for the full `Enhancer` protoc
 
 - **[Features Overview](features/overview.md)** — Deep dive into all toolkit capabilities.
 - **[AI Enhancement Guide](ai-enhancement.md)** — Enhancer protocol, built-in AIEnhancer, and apcore-refinery.
-- **[Changelog](https://github.com/aiperceivable/apcore-toolkit/releases)** — See what's new in the latest release.
-- **[apcore Documentation](https://aiperceivable.github.io/apcore/)** — Learn more about the core framework.
+- **[Changelog](changelog.md)** — What changed in each release.
+- **[apcore documentation](https://apcore.apstack.org/)** — The runtime and protocol the Toolkit describes.
+- **[Cross-SDK Conformance](reference/conformance.md)** — The fixtures every SDK must satisfy.
+- **[Troubleshooting](../troubleshooting.md)** — Common install and import errors.

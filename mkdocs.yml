@@ -1,75 +1,125 @@
 site_name: APCore Surfaces
+site_description: Toolkit, MCP, A2A, and CLI integrations for the APCore runtime — Python, TypeScript, and Rust.
 site_url: https://surfaces.apstack.org/
 repo_url: https://github.com/apstack/apcore-surfaces
 repo_name: apstack/apcore-surfaces
 edit_uri: edit/main/docs/
+copyright: >-
+  Part of the <a href="https://www.apstack.org/" target="_blank" rel="noopener">APStack</a> ecosystem &middot;
+  <a href="https://apcore.apstack.org/" target="_blank" rel="noopener">APCore Runtime</a> &middot;
+  Licensed under <a href="https://github.com/apstack/apcore-surfaces/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a>
+
 theme:
   name: material
   logo: assets/favicon.svg
   favicon: assets/favicon.svg
+  font:
+    text: Inter
+    code: JetBrains Mono
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
   features:
-  - navigation.sections
-  - navigation.top
-  - content.code.copy
-  - toc.follow
+    - navigation.sections
+    - navigation.indexes
+    - navigation.tracking
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - toc.follow
+
 exclude_docs: mcp/history/
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/apstack/apcore-surfaces
+      name: APCore Surfaces on GitHub
+    - icon: fontawesome/solid/globe
+      link: https://www.apstack.org/
+      name: APStack ecosystem
+    - icon: fontawesome/solid/cube
+      link: https://apcore.apstack.org/
+      name: APCore runtime documentation
+
 nav:
-- Home: https://surfaces.apstack.org/
-- Install and use APCore Surfaces: getting-started.md
-- Migration:
-    - Upgrade to the unified SDK: migration/unified-sdk.md
-    - Release the SDKs: migration/releasing.md
+- Home: index.html
+- Start Here:
+  - Install and first run: getting-started.md
+  - How APCore Surfaces works: concepts.md
+  - Choose your surface: choose-surface.md
+  - Glossary: glossary.md
 - Toolkit:
-  - Home: toolkit/index.md
-  - Getting Started: toolkit/getting-started.md
+  - Overview: toolkit/index.md
+  - Quickstart: toolkit/getting-started.md
   - Scope & Boundaries: toolkit/scope.md
-  - Features:
-    - Overview: toolkit/features/overview.md
-    - Core Model & Scanning:
-      - ScannedModule & BaseScanner: toolkit/features/scanning.md
-      - Convention Scanner: toolkit/features/convention-scanning.md
-      - OpenAPI Scanner: toolkit/features/openapi-scanner.md
-    - Schema & Metadata:
-      - OpenAPI Schema Extraction: toolkit/features/openapi.md
-      - Schema Utilities: toolkit/features/pydantic.md
-      - Display Overlay: toolkit/features/display-overlay.md
-      - AI Enhancement: toolkit/ai-enhancement.md
-    - Artifacts & Runtime:
-      - Output Writers: toolkit/features/output-writers.md
-      - Binding Loader: toolkit/features/binding-loader.md
-      - Prometheus HTTP Listener: toolkit/features/prometheus-server.md
-    - Presentation & Interchange:
-      - Surface Formatting: toolkit/features/formatting.md
-      - TUI View Model: toolkit/features/tui-view-model.md
+  - Feature Map: toolkit/features/overview.md
+  - Scanning:
+    - ScannedModule & BaseScanner: toolkit/features/scanning.md
+    - Convention Scanner: toolkit/features/convention-scanning.md
+    - OpenAPI Scanner: toolkit/features/openapi-scanner.md
+  - Schemas & Metadata:
+    - OpenAPI Schema Extraction: toolkit/features/openapi.md
+    - Schema Utilities: toolkit/features/pydantic.md
+    - Display Overlay: toolkit/features/display-overlay.md
+    - AI Enhancement: toolkit/ai-enhancement.md
+  - Artifacts & Runtime:
+    - Output Writers: toolkit/features/output-writers.md
+    - Binding Loader: toolkit/features/binding-loader.md
+    - Prometheus HTTP Listener: toolkit/features/prometheus-server.md
+  - Presentation & Interchange:
+    - Surface Formatting: toolkit/features/formatting.md
+    - TUI View Model: toolkit/features/tui-view-model.md
   - Proposals:
     - Device Authorization Flow: toolkit/features/device-auth.md
-  - Reference:
-    - Cross-SDK Conformance: toolkit/reference/conformance.md
   - Changelog: toolkit/changelog.md
 - MCP:
-  - Home: mcp/index.md
-  - Getting Started: mcp/getting-started.md
+  - Overview: mcp/index.md
+  - Quickstart: mcp/getting-started.md
   - Configuration: mcp/configuration.md
-  - Features:
-    - Overview: mcp/features/overview.md
+  - Feature Map: mcp/features/overview.md
+  - Tools & Schemas:
     - Schema Converter: mcp/features/schema-converter.md
     - Annotation Mapper: mcp/features/annotation-mapper.md
+    - OpenAI Converter: mcp/features/openai-converter.md
+    - Markdown Descriptions: mcp/features/markdown.md
+  - Execution:
     - Execution Router: mcp/features/execution-router.md
     - Error Mapper: mcp/features/error-mapper.md
+    - Async Task Bridge: mcp/features/async-task-bridge.md
+  - Server & Transport:
     - MCP Server Factory: mcp/features/mcp-server-factory.md
-    - OpenAI Converter: mcp/features/openai-converter.md
-    - Extension Bridge: mcp/features/extension-bridge.md
     - Transport Manager: mcp/features/transport-manager.md
     - Registry Listener: mcp/features/registry-listener.md
+    - Extension Bridge: mcp/features/extension-bridge.md
+  - Security & Approval:
     - JWT Authenticator: mcp/features/jwt-authenticator.md
     - Approval Handler: mcp/features/approval-handler.md
     - Approval Handler (Phase B): mcp/features/approval-phase-b.md
-    - Async Task Bridge: mcp/features/async-task-bridge.md
-    - Explorer UI: mcp/features/explorer-ui.md
-    - Markdown: mcp/features/markdown.md
-    - System Management Extension: mcp/features/system-management-extension.md
     - ACL Builder: mcp/features/acl-builder.md
+    - System Management Extension: mcp/features/system-management-extension.md
+  - Backends & UI:
     - OpenAPI Backend: mcp/features/openapi-backend.md
+    - Explorer UI: mcp/features/explorer-ui.md
   - Specifications:
     - Product Requirements: mcp/prd-apcore-mcp.md
     - Software Requirements: mcp/srs-apcore-mcp.md
@@ -77,53 +127,70 @@ nav:
     - Test Plan: mcp/test-plan-apcore-mcp.md
     - Examples Standard: mcp/examples-spec.md
 - A2A:
-  - Home: a2a/index.md
-  - Getting Started: a2a/getting-started.md
-  - Changelog: a2a/changelog.md
-  - Features:
-    - Overview: a2a/features/overview.md
+  - Overview: a2a/index.md
+  - Quickstart: a2a/getting-started.md
+  - Feature Map: a2a/features/overview.md
+  - Skills & Discovery:
     - Adapters: a2a/features/adapters.md
-    - Storage: a2a/features/storage.md
+    - Public API: a2a/features/public-api.md
+  - Server & Runtime:
     - Server Core: a2a/features/server-core.md
+    - Storage: a2a/features/storage.md
+    - Ops: a2a/features/ops.md
+  - Streaming & Tasks:
     - Streaming: a2a/features/streaming.md
     - Push Notifications: a2a/features/push-notifications.md
-    - Auth: a2a/features/auth.md
+  - Clients & UI:
     - Client: a2a/features/client.md
-    - Public API: a2a/features/public-api.md
-    - CLI: a2a/features/cli.md
     - Explorer: a2a/features/explorer.md
-    - Ops: a2a/features/ops.md
+    - Command Line: a2a/features/cli.md
+  - Security:
+    - Auth: a2a/features/auth.md
+  - Backends:
     - OpenAPI Backend: a2a/features/openapi-backend.md
   - Specifications:
     - Product Requirements (PRD): a2a/spec/prd.md
     - Technical Design: a2a/spec/tech-design.md
     - Software Requirements (SRS): a2a/spec/srs.md
     - Test Plan: a2a/spec/test-plan.md
+  - Changelog: a2a/changelog.md
 - CLI:
-  - Home: cli/index.md
-  - Getting Started: cli/getting-started.md
+  - Overview: cli/index.md
+  - Quickstart: cli/getting-started.md
+  - Command Reference: cli/reference.md
+  - Feature Map: cli/features/overview.md
+  - Command Model:
+    - Core Dispatcher: cli/features/core-dispatcher.md
+    - Schema Parser: cli/features/schema-parser.md
+    - Grouped Commands: cli/features/grouped-commands.md
+    - Built-in Command Group: cli/features/builtin-group.md
+    - Init Command: cli/features/init-command.md
+  - Discovery & Output:
+    - Discovery: cli/features/discovery.md
+    - Output Formatter: cli/features/output-formatter.md
+    - Shell Integration: cli/features/shell-integration.md
+  - Safety & Governance:
+    - Approval Gate: cli/features/approval-gate.md
+    - Security Manager: cli/features/security.md
+    - Exposure Filtering: cli/features/exposure-filtering.md
+    - ACL Governance: cli/features/acl-governance.md
+  - Configuration & Integration:
+    - Config Resolver: cli/features/config-resolver.md
+    - OpenAPI Import: cli/features/openapi-import.md
+    - Usability Enhancements: cli/features/usability-enhancements.md
   - Specifications:
     - Project Manifest: cli/project-apcore-cli.md
     - Software Requirements: cli/srs.md
     - Technical Design: cli/tech-design.md
-  - Features:
-    - Overview: cli/features/overview.md
-    - Core Dispatcher: cli/features/core-dispatcher.md
-    - Schema Parser: cli/features/schema-parser.md
-    - Approval Gate: cli/features/approval-gate.md
-    - Discovery: cli/features/discovery.md
-    - Config Resolver: cli/features/config-resolver.md
-    - Output Formatter: cli/features/output-formatter.md
-    - Security Manager: cli/features/security.md
-    - Shell Integration: cli/features/shell-integration.md
-    - Grouped Commands: cli/features/grouped-commands.md
-    - Init Command: cli/features/init-command.md
-    - Usability Enhancements: cli/features/usability-enhancements.md
-    - Exposure Filtering: cli/features/exposure-filtering.md
-    - Built-in Command Group: cli/features/builtin-group.md
-    - ACL Governance: cli/features/acl-governance.md
-    - OpenAPI Import: cli/features/openapi-import.md
+- Reference:
+  - Packages & Imports: reference/packages.md
+  - Cross-SDK Conformance: toolkit/reference/conformance.md
+  - Troubleshooting & FAQ: troubleshooting.md
+- Migration:
+  - Upgrade to the unified SDK: migration/unified-sdk.md
+  - Release the SDKs: migration/releasing.md
 - Changelog: changelog.md
+
 markdown_extensions:
 - tables
 - admonition
@@ -134,6 +201,9 @@ markdown_extensions:
 - pymdownx.inlinehilite
 - pymdownx.tabbed:
     alternate_style: true
+- pymdownx.emoji:
+    emoji_index: !!python/name:material.extensions.emoji.twemoji
+    emoji_generator: !!python/name:material.extensions.emoji.to_svg
 - toc:
     permalink: true
 - attr_list

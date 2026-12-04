@@ -2,10 +2,14 @@
 description: "Auto-generated index of all apcore-mcp feature specs with dependencies, release status, and the recommended implementation execution order from Schema Converter through the OpenAPI Backend to the Explorer UI."
 ---
 
-# Feature Overview
+# Feature Map
 
-> Auto-generated index of feature specs for apcore-mcp.
-> Updated: 2026-09-05
+> Implementation map of the MCP adapter: every component, its dependencies, and its status.
+
+!!! tip "Looking for usage instead?"
+    Start with the [MCP quickstart](../getting-started.md) and
+    [Configuration](../configuration.md). This page and the feature specs below are for
+    people changing the adapter, not for people using it.
 
 ## Features
 

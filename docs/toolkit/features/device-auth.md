@@ -1513,7 +1513,7 @@ proxy writer knowing anything about OAuth.
 ## Conformance Corpus
 
 The fixture lives at
-[`conformance/fixtures/device_auth.json`](https://github.com/aiperceivable/apcore-toolkit/blob/main/conformance/fixtures/device_auth.json)
+[`conformance/fixtures/device_auth.json`](https://github.com/apstack/apcore-surfaces/blob/main/conformance/toolkit/fixtures/device_auth.json)
 and follows the structure used by `format_csv.json` and `display_resolve.json`
 (a single JSON document with `$schema`, `title`, `description`, `version`, and
 a `test_cases` array). It ships **65 cases** — the 55 enumerated below, plus ten added during review and

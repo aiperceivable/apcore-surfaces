@@ -23,7 +23,7 @@ Both class-based modules and binding.yaml modules load into the same Registry an
 
 ```bash
 # From the project root
-pip install -e '.[a2a]'
+pip install -e './python[a2a]'
 
 PYTHONPATH=./python/examples/a2a/binding_demo python python/examples/a2a/run.py
 ```

@@ -6,6 +6,17 @@
 - [Rust](rust/CHANGELOG.md)
 - [TypeScript](typescript/CHANGELOG.md)
 
+## Documentation
+
+- Reorganise the documentation portal around a single entry path: install and first run,
+  how the surfaces work, how to choose one, and a glossary.
+- Add a cross-surface reference for packages and imports, plus a troubleshooting and FAQ
+  page.
+- Give every surface an overview page for orientation and a separate reference page where
+  one is needed (CLI command reference).
+- Point links at the unified repository, the APStack organisation, and the current
+  documentation site.
+
 ## Repository changes
 
 - Consolidate the Toolkit, MCP, A2A, and CLI repositories, with shared conformance fixtures and one source for A2A Explorer.

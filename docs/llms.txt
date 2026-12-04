@@ -2,12 +2,21 @@
 
 > Official metadata toolkit and protocol adapters (MCP, A2A, CLI) for the APCore runtime across Python, TypeScript, and Rust.
 
+## Start Here
+
+- [Install and first run](https://surfaces.apstack.org/getting-started/): Install `apcore-surfaces` in Python, TypeScript, or Rust and verify the commands.
+- [How APCore Surfaces works](https://surfaces.apstack.org/concepts/): Modules, registries, executors, surfaces, and why governance stays in Core.
+- [Choose your surface](https://surfaces.apstack.org/choose-surface/): MCP for AI clients, A2A for agents, CLI for terminals, Toolkit for adapter authors.
+- [Glossary](https://surfaces.apstack.org/glossary/): Every protocol and runtime term used in these docs.
+- [Packages and imports](https://surfaces.apstack.org/reference/packages/): Package names, extras, Cargo features, subpath exports, and entry points.
+- [Troubleshooting & FAQ](https://surfaces.apstack.org/troubleshooting/): Install, discovery, approval, connection, and build problems.
+
 ## Surface Documentation
 
 - [apcore-toolkit](https://surfaces.apstack.org/toolkit/): Shared scanner, schema extraction, display overlay, AI enhancement, and portable formatting pipeline.
-- [apcore-mcp](https://surfaces.apstack.org/mcp/): Automatic MCP Server (`stdio` and Streamable HTTP) and OpenAI Tools bridge for APCore modules.
-- [apcore-a2a](https://surfaces.apstack.org/a2a/): Automatic A2A 1.0 protocol server, Agent Card generator, streaming task lifecycle, and client.
-- [apcore-cli](https://surfaces.apstack.org/cli/): CLI adapter projecting APCore modules into typed command-line tools with approval gates and shell completions.
+- [apcore-mcp](https://surfaces.apstack.org/mcp/): MCP server (`stdio`, Streamable HTTP, SSE) and OpenAI tools bridge for APCore modules.
+- [apcore-a2a](https://surfaces.apstack.org/a2a/): A2A 1.0 agent server, Agent Card generation, task lifecycle streaming, and client.
+- [apcore-cli](https://surfaces.apstack.org/cli/): CLI adapter projecting APCore modules into typed commands with approval gates and shell completions.
 
 ## Per-Surface LLM Indexes
 
@@ -16,7 +25,13 @@
 - [A2A llms.txt](https://surfaces.apstack.org/a2a/llms.txt) · [A2A llms-full.txt](https://surfaces.apstack.org/a2a/llms-full.txt)
 - [CLI llms.txt](https://surfaces.apstack.org/cli/llms.txt) · [CLI llms-full.txt](https://surfaces.apstack.org/cli/llms-full.txt)
 
+## Upgrading
+
+- [Upgrade to the unified SDK](https://surfaces.apstack.org/migration/unified-sdk/): Replace the separate `apcore-toolkit`, `apcore-mcp`, `apcore-a2a`, and `apcore-cli` packages.
+- [Release the SDKs](https://surfaces.apstack.org/migration/releasing/): Single-language and coordinated release process.
+
 ## Related
 
 - [APCore Runtime & Specification](https://apcore.apstack.org/): Protocol-neutral runtime, specification, and Python/TypeScript/Rust SDKs.
-- [GitHub Repository](https://github.com/apstack/apcore-surfaces): Source code, shared conformance fixtures, and issue tracker.
+- [APStack](https://www.apstack.org/): Ecosystem hub — apcore (perception), apflow (orchestration), and adapters.
+- [GitHub Repository](https://github.com/apstack/apcore-surfaces): Source, shared conformance fixtures, and issue tracker.

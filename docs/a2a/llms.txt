@@ -1,46 +1,56 @@
 # apcore-a2a
 
-> Automatic Agent-to-Agent (A2A) protocol adapter for apcore — exposes apcore modules as A2A-discoverable agents with streaming, push notifications, and auth.
+> A2A 1.0 protocol adapter for APCore — exposes a module registry as a discoverable agent with skills, task streaming, push notifications, auth, and a client.
 
-apcore-a2a serves apcore modules over the A2A protocol: it provides the server core, agent discovery, streaming responses, push notifications, authentication, and a client, so other agents can find and call apcore-backed capabilities.
+apcore-a2a projects APCore metadata into an A2A Agent Card and skills, runs the full task lifecycle, and routes every call through the Core executor so validation, ACL, and approval are unchanged.
 
 ## Start Here
 
-- [Home](https://surfaces.apstack.org/a2a/): What apcore-a2a does and how it exposes apcore modules over A2A.
-- [Getting Started](https://surfaces.apstack.org/a2a/getting-started/): Run an A2A server in front of your apcore modules.
-- [Changelog](https://surfaces.apstack.org/a2a/changelog/): Notable changes across releases.
+- [Overview](https://surfaces.apstack.org/a2a/): What the adapter does and when to use it.
+- [Quickstart](https://surfaces.apstack.org/a2a/getting-started/): Serve an agent, call it, and secure it.
+- [Choose your surface](https://surfaces.apstack.org/choose-surface/): A2A versus MCP versus CLI.
 
 ## Features
 
-- [Features Overview](https://surfaces.apstack.org/a2a/features/overview/): Map of the adapter, server, streaming, and client components.
-- [Adapters](https://surfaces.apstack.org/a2a/features/adapters/): Adapts apcore modules into A2A agent capabilities.
-- [Server Core](https://surfaces.apstack.org/a2a/features/server-core/): The core A2A server runtime and request handling.
-- [Streaming](https://surfaces.apstack.org/a2a/features/streaming/): Streamed responses for long-running agent calls.
-- [Push Notifications](https://surfaces.apstack.org/a2a/features/push-notifications/): Asynchronous task updates via push notifications.
-- [Auth](https://surfaces.apstack.org/a2a/features/auth/): Authentication for A2A callers.
-- [Client](https://surfaces.apstack.org/a2a/features/client/): Client for calling A2A agents from apcore.
-- [Public API](https://surfaces.apstack.org/a2a/features/public-api/): The stable public surface of the adapter.
-- [CLI](https://surfaces.apstack.org/a2a/features/cli/): Command-line entry point for running the A2A server.
+- [Feature Map](https://surfaces.apstack.org/a2a/features/overview/): Map of adapter, server, streaming, and client components.
+- [Adapters](https://surfaces.apstack.org/a2a/features/adapters/): Modules into skills, and Agent Card visibility rules.
+- [Public API](https://surfaces.apstack.org/a2a/features/public-api/): The stable surface of the adapter.
+- [Server Core](https://surfaces.apstack.org/a2a/features/server-core/): Request handling and the task lifecycle.
+- [Storage](https://surfaces.apstack.org/a2a/features/storage/): The `TaskStore` protocol and pluggable backends.
+- [Ops](https://surfaces.apstack.org/a2a/features/ops/): `/health`, `/metrics`, and logging.
+- [Streaming](https://surfaces.apstack.org/a2a/features/streaming/): SSE status and artifact updates.
+- [Push Notifications](https://surfaces.apstack.org/a2a/features/push-notifications/): Webhook task updates with retry.
+- [Auth](https://surfaces.apstack.org/a2a/features/auth/): JWT/Bearer authentication bridged to APCore ACL.
+- [Client](https://surfaces.apstack.org/a2a/features/client/): Call A2A agents from your application.
+- [Explorer](https://surfaces.apstack.org/a2a/features/explorer/): Browser UI for discovering and testing skills.
+- [Command Line](https://surfaces.apstack.org/a2a/features/cli/): Run the server without writing code.
+- [OpenAPI Backend](https://surfaces.apstack.org/a2a/features/openapi-backend/): Serve an OpenAPI document as skills.
 
 ## Specifications
 
-- [Product Requirements (PRD)](https://surfaces.apstack.org/a2a/spec/prd/): Goals, scope, and requirements for the A2A adapter.
+- [Product Requirements (PRD)](https://surfaces.apstack.org/a2a/spec/prd/): Goals, scope, and requirements.
 - [Technical Design](https://surfaces.apstack.org/a2a/spec/tech-design/): Architecture and component design.
-- [Software Requirements (SRS)](https://surfaces.apstack.org/a2a/spec/srs/): Detailed functional and non-functional requirements.
+- [Software Requirements (SRS)](https://surfaces.apstack.org/a2a/spec/srs/): Functional and non-functional requirements.
+- [Test Plan](https://surfaces.apstack.org/a2a/spec/test-plan/): Test strategy and coverage.
+
+## Reference
+
+- [Packages and imports](https://surfaces.apstack.org/reference/packages/): Extras, features, and entry points.
+- [Troubleshooting & FAQ](https://surfaces.apstack.org/troubleshooting/): Agent Card, streaming, and authentication problems.
+- [Changelog](https://surfaces.apstack.org/a2a/changelog/): Notable changes across releases.
 
 ## Ecosystem
 
-- [apcore](https://apcore.apstack.org/): The core module standard exposed over A2A.
-- [apcore-mcp](https://surfaces.apstack.org/mcp/): MCP server & OpenAI tools bridge for apcore.
-- [apcore-cli](https://surfaces.apstack.org/cli/): Expose apcore modules as command-line tools.
-- [apcore-toolkit](https://surfaces.apstack.org/toolkit/): Shared scanner, schema extraction, and output toolkit for adapters.
-- [apflow](https://apflow.aiperceivable.com/): Orchestration layer for long-running, multi-step agent task workflows.
-- [APStack (ecosystem hub)](https://apstack.org/): Overview of the full ecosystem — apcore (perception), apflow (orchestration), and adapters.
+- [apcore](https://apcore.apstack.org/): The runtime exposed over A2A.
+- [apcore-mcp](https://surfaces.apstack.org/mcp/): MCP server and OpenAI tools bridge.
+- [apcore-cli](https://surfaces.apstack.org/cli/): Modules as command-line tools.
+- [apcore-toolkit](https://surfaces.apstack.org/toolkit/): Shared scanners, schema extraction, and formatters.
+- [APStack](https://www.apstack.org/): Ecosystem hub.
 
 ## Key Facts
 
-- Exposes apcore modules over the A2A (Agent-to-Agent) protocol.
-- Provides server core, agent discovery, streaming, push notifications, and auth.
-- Includes both a server and a client.
-- Part of the AI-Perceivable ecosystem alongside the MCP and CLI adapters.
-- Open source. Source: https://github.com/apstack/apcore-surfaces/tree/main/a2a
+- Serves APCore modules as A2A 1.0 skills with an auto-generated Agent Card.
+- Full task state machine, SSE streaming, cancellation, and webhook push notifications.
+- Includes a server, a client, an Explorer UI, and an OpenAPI backend.
+- Governance is inherited from Core; the public card only advertises skills an anonymous caller may invoke.
+- Source: `python/src/apcore_surfaces/a2a`, `typescript/src/a2a`, `rust/src/a2a` in https://github.com/apstack/apcore-surfaces.

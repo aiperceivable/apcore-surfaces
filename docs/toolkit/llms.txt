@@ -1,43 +1,51 @@
 # apcore-toolkit
 
-> Shared scanner, schema extraction, and output toolkit that apcore framework adapters build on — the common plumbing behind apcore-mcp, apcore-cli, and the framework integrations.
+> Shared scanner, schema extraction, and output toolkit that APCore adapters and framework integrations build on — the metadata half of apcore-mcp, apcore-cli, apcore-a2a, and the framework bindings.
 
-apcore-toolkit provides reusable building blocks for adapters: smart scanning to discover modules, schema extraction (including from OpenAPI and Pydantic), binding loaders, and output writers/formatting. It is a library for adapter authors rather than an end-user runtime.
+The Toolkit is a library, not a protocol server. It turns framework routes, convention-based functions, or OpenAPI 3.0/3.1 documents into portable `ScannedModule` values, then refines, presents, exports, or registers them. It ships in the Python, TypeScript, and Rust `apcore-surfaces` packages.
 
 ## Start Here
 
-- [Home](https://surfaces.apstack.org/toolkit/): What the toolkit provides and which adapters depend on it.
-- [Getting Started](https://surfaces.apstack.org/toolkit/getting-started/): Use the toolkit to build or extend an apcore adapter.
-- [Scope & Boundaries](https://surfaces.apstack.org/toolkit/scope/): What the toolkit is responsible for and what it deliberately leaves to adapters.
+- [Overview](https://surfaces.apstack.org/toolkit/): What the Toolkit provides, when to use it, and which adapters depend on it.
+- [Quickstart](https://surfaces.apstack.org/toolkit/getting-started/): Build a custom scanner and write its output.
+- [Scope & Boundaries](https://surfaces.apstack.org/toolkit/scope/): What the Toolkit owns and what it deliberately leaves to adapters.
+- [How APCore Surfaces works](https://surfaces.apstack.org/concepts/): Where the metadata pipeline sits relative to runtime governance.
 
 ## Features
 
-- [Features Overview](https://surfaces.apstack.org/toolkit/features/overview/): Map of scanning, schema, binding, and output components.
-- [Smart Scanning](https://surfaces.apstack.org/toolkit/features/scanning/): Discovers modules and bindings across a project.
-- [OpenAPI Integration](https://surfaces.apstack.org/toolkit/features/openapi/): Extracts schemas from OpenAPI definitions.
-- [Schema Utilities](https://surfaces.apstack.org/toolkit/features/pydantic/): Pydantic-based schema extraction and conversion helpers.
-- [Output Writers](https://surfaces.apstack.org/toolkit/features/output-writers/): Render adapter output in different formats.
-- [Binding Loader](https://surfaces.apstack.org/toolkit/features/binding-loader/): Loads decorator/YAML bindings into module definitions.
-- [Convention Scanning](https://surfaces.apstack.org/toolkit/features/convention-scanning/): Convention-based discovery of modules.
+- [Feature Map](https://surfaces.apstack.org/toolkit/features/overview/): Index of scanning, schema, binding, and output components.
+- [ScannedModule & BaseScanner](https://surfaces.apstack.org/toolkit/features/scanning/): The canonical model and the framework scanner abstraction.
+- [Convention Scanner](https://surfaces.apstack.org/toolkit/features/convention-scanning/): Python-only scanning of plain functions.
+- [OpenAPI Scanner](https://surfaces.apstack.org/toolkit/features/openapi-scanner/): One module per operation, with deterministic IDs across all three SDKs.
+- [OpenAPI Schema Extraction](https://surfaces.apstack.org/toolkit/features/openapi/): Extract and resolve schemas from OpenAPI operation objects.
+- [Schema Utilities](https://surfaces.apstack.org/toolkit/features/pydantic/): Pydantic-oriented helpers and target resolution.
+- [Display Overlay](https://surfaces.apstack.org/toolkit/features/display-overlay/): Per-surface names, descriptions, and tags.
+- [AI Enhancement](https://surfaces.apstack.org/toolkit/ai-enhancement/): Pluggable `Enhancer` protocol and the built-in `AIEnhancer`.
+- [Output Writers](https://surfaces.apstack.org/toolkit/features/output-writers/): YAML bindings, language wrappers, registry registration, HTTP proxies.
+- [Binding Loader](https://surfaces.apstack.org/toolkit/features/binding-loader/): Load bindings back into `ScannedModule` values.
+- [Prometheus HTTP Listener](https://surfaces.apstack.org/toolkit/features/prometheus-server/): Serve Core metrics, health, and readiness.
+- [Surface Formatting](https://surfaces.apstack.org/toolkit/features/formatting/): Markdown, SKILL.md, CSV, and JSONL contracts.
+- [TUI View Model](https://surfaces.apstack.org/toolkit/features/tui-view-model/): Byte-equivalent module-list shape for table renderers.
+- [Device Authorization Flow](https://surfaces.apstack.org/toolkit/features/device-auth/): RFC 8628 client (proposal).
 
-## More
+## Reference
 
-- [AI Enhancement](https://surfaces.apstack.org/toolkit/ai-enhancement/): How the toolkit enriches modules for better AI perception.
+- [Packages and imports](https://surfaces.apstack.org/reference/packages/): Extras, Cargo features, and import paths.
+- [Cross-SDK Conformance](https://surfaces.apstack.org/toolkit/reference/conformance/): Shared fixtures, tiers, and ownership rules.
 - [Changelog](https://surfaces.apstack.org/toolkit/changelog/): Notable changes across releases.
 
 ## Ecosystem
 
-- [apcore](https://apcore.apstack.org/): The core module standard the toolkit supports.
-- [apcore-mcp](https://surfaces.apstack.org/mcp/): MCP bridge built on the toolkit.
-- [apcore-cli](https://surfaces.apstack.org/cli/): CLI adapter built on the toolkit.
-- [apcore-a2a](https://surfaces.apstack.org/a2a/): Agent-to-Agent (A2A) protocol adapter built on the toolkit.
-- [apflow](https://apflow.aiperceivable.com/): Orchestration layer for long-running, multi-step agent task workflows.
-- [APStack (ecosystem hub)](https://apstack.org/): Overview of the full ecosystem — apcore (perception), apflow (orchestration), and adapters.
+- [apcore](https://apcore.apstack.org/): The runtime and protocol the Toolkit describes.
+- [apcore-mcp](https://surfaces.apstack.org/mcp/): MCP bridge built on the Toolkit.
+- [apcore-a2a](https://surfaces.apstack.org/a2a/): A2A adapter built on the Toolkit.
+- [apcore-cli](https://surfaces.apstack.org/cli/): CLI adapter built on the Toolkit.
+- [apcore-refinery](https://github.com/aiperceivable/apcore-refinery): Production metadata enhancement.
+- [APStack](https://www.apstack.org/): Ecosystem hub.
 
 ## Key Facts
 
-- Shared library for building apcore framework adapters.
-- Provides scanning, schema extraction (OpenAPI/Pydantic), binding loading, and output writers.
-- Used by apcore-mcp, apcore-cli, and framework integrations.
-- For adapter authors, not an end-user runtime.
-- Open source. Source: https://github.com/apstack/apcore-surfaces/tree/main/toolkit
+- Library for adapter and framework authors; no transport, no server.
+- Provides scanning, OpenAPI extraction, display overlays, writers, and byte-equivalent formatters.
+- `ConventionScanner` is intentionally Python-only; TypeScript and Rust use bindings or their own scanners.
+- Available in `python/`, `typescript/`, and `rust/` inside https://github.com/apstack/apcore-surfaces.

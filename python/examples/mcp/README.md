@@ -23,7 +23,7 @@ Both class-based modules and binding.yaml modules load into the same Registry an
 
 ```bash
 # From the project root
-pip install -e '.[mcp]'
+pip install -e './python[mcp]'
 
 PYTHONPATH=./python/examples/mcp/binding_demo python python/examples/mcp/run.py
 ```

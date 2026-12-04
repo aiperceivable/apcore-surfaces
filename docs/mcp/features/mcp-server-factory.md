@@ -352,7 +352,7 @@ uses a custom output formatter.
 The capability depends on the preview tool and its Core validation handler. It applies to servers
 with or without management resources, and conveys no information about the loaded ACL or the
 caller's permissions. Ordinary MCP clients can continue calling tools without using the extension.
-See [issue #114](https://github.com/aiperceivable/apcore-surfaces/issues/114).
+See [issue #114](https://github.com/apstack/apcore-surfaces/issues/114).
 
 ## Error Handling
 

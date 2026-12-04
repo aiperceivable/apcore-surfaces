@@ -6,7 +6,7 @@
 
 ```bash
 # From the project root
-pip install -e '.[cli]'
+pip install -e './python[cli]'
 export APCORE_EXTENSIONS_ROOT=python/examples/cli/extensions
 
 # Run a module

@@ -6,7 +6,7 @@ description: "Python-only ConventionScanner discovers plain functions in a comma
 
 The `ConventionScanner` discovers plain Python functions as apcore modules from a `commands/` directory -- zero decorators, zero imports required. Each public function becomes a `ScannedModule` with schema inferred from type annotations and description extracted from docstrings.
 
-**Cross-reference**: [apcore PROTOCOL_SPEC — Convention-based Module Discovery](https://github.com/aiperceivable/apcore/blob/main/PROTOCOL_SPEC.md) (Convention-based Module Discovery section)
+**Cross-reference**: [apcore PROTOCOL_SPEC — Convention-based Module Discovery](https://github.com/apstack/apcore/blob/main/PROTOCOL_SPEC.md) (Convention-based Module Discovery section)
 
 ## Overview
 
@@ -82,7 +82,7 @@ The **prefix** is determined by:
 
 ## Schema Inference from Type Hints
 
-The scanner builds JSON Schema `input_schema` and `output_schema` from function signatures and type annotations (subset of the [apcore PROTOCOL_SPEC](https://github.com/aiperceivable/apcore/blob/main/PROTOCOL_SPEC.md) "Schema Inference" rules).
+The scanner builds JSON Schema `input_schema` and `output_schema` from function signatures and type annotations (subset of the [apcore PROTOCOL_SPEC](https://github.com/apstack/apcore/blob/main/PROTOCOL_SPEC.md) "Schema Inference" rules).
 
 ### Input Schema
 

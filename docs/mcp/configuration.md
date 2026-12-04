@@ -8,14 +8,16 @@ This page provides a detailed reference for all configuration options available 
 
 ## CLI Arguments
 
-The CLI allows you to launch an MCP server by pointing to an extensions directory or, from 0.20.0, at an OpenAPI document.
+The CLI launches an MCP server from an extensions directory, an OpenAPI document, or both.
 
-!!! note "New in 0.20.0"
-    `--from-openapi`, every `--openapi-*` flag and the `mcp.openapi` Config Bus section ship in
-    0.20.0, as does the `mcp.acl` pattern-array closure noted in the Config Bus table. They
-    required apcore >= 0.30.0 and apcore-toolkit >= 0.11.1 then; the current floors are apcore
-    >= 0.32.0 and apcore-toolkit >= 0.14.0. The scanner emits module IDs in apcore's alphabet
-    since toolkit 0.13.0 (see [OpenAPI Backend § `module_id` → tool name](features/openapi-backend.md#module_id-tool-name)).
+!!! note "Versions in this reference"
+    `apcore-surfaces` `0.1.0` bundles the MCP adapter with Core `0.34.1` and the matching
+    Toolkit in each language. The `--from-openapi` flags and the `mcp.openapi` Config Bus
+    section are part of that package; the `mcp.acl` pattern-array closure is described in
+    the Config Bus table. Module IDs emitted by the OpenAPI scanner are already in apcore's
+    canonical alphabet — see
+    [OpenAPI Backend § `module_id` → tool name](features/openapi-backend.md#module_id-tool-name).
+    Check [Packages and imports](../reference/packages.md) for the current version pairing.
 
 In Python and TypeScript, use an extensions directory, an OpenAPI document, or both. When combining them, pass `--openapi-prefix` to separate the module IDs. A duplicate ID stops startup. See [OpenAPI backend collisions](features/openapi-backend.md#id-collisions-are-a-startup-failure). The Rust CLI requires `--from-openapi` or `mcp.openapi.spec` in the Config Bus. An embedded host can supply its own `Registry` or `Executor` as the sole backend. Combining that explicit backend with either CLI source is a configuration error.
 

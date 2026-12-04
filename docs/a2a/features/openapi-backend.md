@@ -15,7 +15,7 @@ description: "OpenAPI Backend feature spec: a fourth apcore-a2a backend source t
 | Blocks | None |
 
 > Source: apcore-toolkit 0.11.0 OpenAPI Scanner
-> ([`openapi-scanner.md`](https://github.com/aiperceivable/apcore-toolkit/blob/main/docs/features/openapi-scanner.md)
+> ([`openapi-scanner.md`](../../toolkit/features/openapi-scanner.md)
 > § Phase 3 — Consumers), extended to apcore-a2a. apcore-cli shipped the same scanner as
 > **FE-15a OpenAPI Import** in its 0.12.0, and apcore-mcp as the **OpenAPI Backend** in its 0.20.0.
 > This is the third and last consumer in the ecosystem.
@@ -128,7 +128,7 @@ diagnostic name the ID that actually reaches the Agent Card.
 apcore's `Registry` accepts only `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$`, enforced at `register`
 and again at `Executor.call`. Since **apcore-toolkit 0.13.0** the scanner emits every `module_id`
 in that alphabet itself
-([`openapi-scanner.md` § `module_id` Derivation](https://github.com/aiperceivable/apcore-toolkit/blob/main/docs/features/openapi-scanner.md#module_id-derivation)):
+([`openapi-scanner.md` § `module_id` Derivation](../../toolkit/features/openapi-scanner.md#module_id-derivation)):
 camelCase is split into snake_case words (`listPets` → `list_pets`, `/pets/{petId}` →
 `pets.pet_id.get`), `-` and every other character outside the alphabet becomes `_`, a legal ID is
 never rewritten, and the normalisation is applied to the **final** ID — after `base_path_prefix`

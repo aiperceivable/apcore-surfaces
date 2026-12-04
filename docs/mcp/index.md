@@ -4,242 +4,220 @@
 
 # apcore-mcp
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Python Version](https://img.shields.io/badge/python-3.11%2B-blue)](https://github.com/apstack/apcore-surfaces/tree/main/python/src/apcore_surfaces/mcp)
-[![TypeScript Version](https://img.shields.io/badge/TypeScript-Node_20.10%2B-blue)](https://github.com/apstack/apcore-surfaces/tree/main/typescript/src/mcp)
-[![Rust Version](https://img.shields.io/badge/Rust-1.88%2B-blue)](https://github.com/apstack/apcore-surfaces/tree/main/rust/src/mcp)
+**Expose your APCore modules to AI clients as Model Context Protocol tools — and to
+OpenAI-compatible function callers from the same registry.**
 
-> **Build once, invoke by Code or AI.**
-> Same modules, same pipeline — an AI caller gets no shortcut.
-
-**apcore-mcp** turns any [apcore](https://github.com/aiperceivable/apcore)-based project into an [MCP Server](https://modelcontextprotocol.io/) and [OpenAI tool](https://platform.openai.com/docs/guides/function-calling) provider — with **zero code changes** to your existing project.
+`apcore-mcp` reads what your modules already declare (schemas, descriptions, annotations)
+and serves it as a standards-compliant MCP server: `stdio` for desktop clients,
+Streamable HTTP or SSE for remote ones. No changes to your modules, and no second copy of
+your validation or approval logic.
 
 ```
 ┌──────────────────┐
-│  django-apcore   │  ← your existing apcore project (unchanged)
+│  django-apcore   │  ← your APCore project (unchanged)
 │  nestjs-apcore   │
-│  tiptap-apcore   │
-│  ...             │
+│  fastapi-apcore  │
 └────────┬─────────┘
-         │  extensions directory
+         │ registry
          ▼
 ┌──────────────────┐
-│    apcore-mcp    │  ← just install & point to extensions dir
+│    apcore-mcp    │  ← install and point it at the registry
 └───┬──────────┬───┘
     │          │
     ▼          ▼
-  MCP       OpenAI
- Server      Tools
+  MCP        OpenAI
+ Server       Tools
 ```
+
+**Use MCP when** the caller is an AI application — Claude Desktop, Cursor, Windsurf, or
+your own agent loop — that manages its own conversation and approval UX. Compare with
+[A2A](../a2a/index.md) and the [CLI](../cli/index.md) in
+[Choose your surface](../choose-surface.md).
 
 ---
 
-## Installation
+## Install
 
-=== "🐍 Python"
+=== "Python"
 
     ```bash
     pip install 'apcore-surfaces[mcp]'
     ```
-    *Requires Python 3.11+ and Core 0.34.1.*
 
-=== "📘 TypeScript"
+    Requires Python 3.11+ and Core 0.34.1.
+
+=== "TypeScript"
 
     ```bash
     npm install apcore-surfaces
     ```
-    *Requires Node.js 20.10+ and Core 0.34.1.*
 
-=== "🦀 Rust"
+    Requires Node.js 20.10+ and Core 0.34.1.
+
+=== "Rust"
 
     ```bash
     cargo add apcore-surfaces --features mcp
-    ```
-    *Requires Rust 1.88+ and Core 0.34.1.*
-
----
-
-## Quick Start
-
-### 1. Serve your modules via MCP
-
-=== "🐍 Python"
-
-    ```python
-    from apcore_surfaces.mcp import APCoreMCP
-
-    mcp = APCoreMCP("./extensions")
-
-    # Launch as MCP Server over stdio
-    mcp.serve()
-
-    # Or with HTTP + Explorer UI
-    mcp.serve(transport="streamable-http", port=8000, explorer=True)
+    # or install the server binary
+    cargo install apcore-surfaces --locked --features mcp --bin apcore-mcp
     ```
 
-=== "📘 TypeScript"
+    Requires Rust 1.88+ and Core 0.34.1.
 
-    ```typescript
-    import { serve } from "apcore-surfaces/mcp";
+## Startup
 
-    // Launch MCP server over stdio
-    await serve("./extensions");
+### Zero-code, from the command line
 
-    // Launch over Streamable HTTP with Explorer UI
-    await serve("./extensions", {
-      transport: "streamable-http",
-      port: 8000,
-      explorer: true,
-    });
-    ```
-
-=== "🦀 Rust"
-
-    ```rust
-    use apcore::{APCore, ModulePack};
-    use apcore_surfaces::mcp::APCoreMCP;
-
-    fn serve_pack(core: &APCore, pack: &ModulePack) -> Result<(), Box<dyn std::error::Error>> {
-        pack.register(core)?;
-        APCoreMCP::builder().backend(core.executor_arc()).build()?.serve()?;
-        Ok(())
-    }
-    ```
-
-    The [`ModulePack`](getting-started.md#3-programmatic-usage) API requires
-    the Core `macros` feature. The Rust CLI
-    serves OpenAPI backends through `--from-openapi` and rejects `--extensions-dir`.
-
-=== "💻 CLI"
+=== "Python"
 
     ```bash
-    # stdio (default)
+    # stdio — the default for desktop clients
     apcore-mcp --extensions-dir ./extensions
 
-    # Streamable HTTP with Explorer UI
-    apcore-mcp --extensions-dir ./extensions --transport streamable-http --port 8000 --explorer
+    # Streamable HTTP with the Explorer UI
+    apcore-mcp --extensions-dir ./extensions \
+      --transport streamable-http --port 8000 --explorer --allow-execute
     ```
 
-    The commands above use the Python or TypeScript CLI. With the Rust CLI, use
-    `apcore-mcp --from-openapi ./openapi.yaml`.
+=== "TypeScript"
 
-### 2. Export as OpenAI Tools
+    ```bash
+    npm exec -- apcore-mcp --extensions-dir ./extensions
+    npm exec -- apcore-mcp --extensions-dir ./extensions \
+      --transport streamable-http --port 8000 --explorer --allow-execute
+    ```
 
-=== "🐍 Python"
+=== "Rust"
+
+    ```bash
+    # The standalone Rust binary serves OpenAPI backends and rejects --extensions-dir.
+    apcore-mcp --from-openapi ./openapi.yaml
+    ```
+
+    To serve native Rust modules, build the server in code (next section).
+
+With `--explorer`, open `http://127.0.0.1:8000/explorer/` to browse and invoke tools.
+
+### Programmatic
+
+The `APCoreMCP` object is one entry point for serving, exporting, and configuring.
+
+=== "Python"
 
     ```python
     from apcore_surfaces.mcp import APCoreMCP
 
-    mcp = APCoreMCP("./extensions")
-    tools = mcp.to_openai_tools()
+    mcp = APCoreMCP("./extensions")        # discovers modules automatically
+
+    mcp.serve()                            # stdio
+    # mcp.serve(transport="streamable-http", port=8000, explorer=True)
+
+    tools = mcp.to_openai_tools()           # OpenAI function-calling definitions
     ```
 
-=== "📘 TypeScript"
+=== "TypeScript"
 
     ```typescript
     import { APCoreMCP } from "apcore-surfaces/mcp";
 
     const mcp = new APCoreMCP("./extensions");
+
+    await mcp.serve();
+    // await mcp.serve({ transport: "streamable-http", port: 8000, explorer: true });
+
     const tools = mcp.toOpenaiTools();
     ```
 
-=== "🦀 Rust"
+=== "Rust"
 
     ```rust
     use apcore_surfaces::mcp::APCoreMCP;
 
     let mcp = APCoreMCP::builder()
-        .backend(executor)
+        .backend(executor)                 // Arc<Executor> from your APCore instance
         .build()?;
-    //                          embed_annotations, strict
-    let tools = mcp.to_openai_tools(false,             true)?;
+
+    mcp.serve()?;                          // spawns its own Tokio runtime
+    let tools = mcp.to_openai_tools(false, true)?;   // (embed_annotations, strict)
     ```
 
-Python and TypeScript default to strict OpenAI schemas. Rust's positional API
-requires an explicit `strict` argument. Use `strict=False` in Python or
-`{ strict: false }` in TypeScript to request permissive schemas.
+Python and TypeScript default to strict OpenAI schemas. Rust takes `strict` explicitly.
 
----
+!!! tip "Start from a working example"
+    Each SDK ships runnable demos: `python/examples/mcp`, `typescript/examples/mcp`, and
+    `rust/examples/mcp`. The Python one includes a binding-only demo where plain business
+    code is exposed with no apcore imports at all.
 
-## Key Features
+## Connect a client
 
-- **🚀 Zero Intrusion**: Your apcore project needs no code changes, no imports, and no extra dependencies.
-- **🔍 Auto-discovery**: Point to an extensions directory, and everything is automatically discovered and exposed *(Python and TypeScript; the Rust bridge needs a `Registry` you build in code — see the Quick Start note)*.
-- **🌐 Triple Transport**: Supports `stdio` (for local LLMs), `Streamable HTTP`, and `SSE`.
-- **🛠️ Tool Explorer**: Browser-based UI to browse schemas and test tools interactively (like Swagger UI for MCP).
-- **🛡️ Security**: Built-in JWT authentication, PEM key support, and runtime approval elicitation.
-- **🤖 AI Optimized**: Enriched metadata (`x-when-to-use`), error sanitization with AI guidance, and strict mode for OpenAI.
-- **🔄 Dynamic**: Reflects module registrations/unregistrations at runtime without restarting.
-- **📄 OpenAPI Backend**: Point the bridge at an `openapi.json` and every operation becomes an MCP tool, proxied over HTTP — no apcore project required *(0.20+; the first backend source with full Rust parity)*.
+Add the server to your MCP client configuration. Use an **absolute** path for the
+extensions directory.
 
----
+```json
+{
+  "mcpServers": {
+    "apcore": {
+      "command": "apcore-mcp",
+      "args": ["--extensions-dir", "/absolute/path/to/extensions"]
+    }
+  }
+}
+```
 
-## Architecture
+For Cursor, Claude Code, and Windsurf, put the same block in the project's `.mcp.json`.
+For Rust OpenAPI backends, replace the arguments with
+`["--from-openapi", "/absolute/path/to/openapi.yaml"]`.
 
-apcore-mcp acts as a protocol-specific adapter on top of the apcore Registry, mapping its metadata to MCP and OpenAI standards:
+## What you get
 
-| apcore Concept | MCP Mapping | OpenAI Mapping |
-|----------------|-------------|----------------|
-| `module_id` | Tool name, **verbatim** — dots and all (`image.resize`); overridable via `display.mcp.alias` | `name` (dash-normalized: `image-resize`) |
+- **Tools from modules** — `module_id` becomes the tool name verbatim (dots included);
+  `display.mcp.alias` overrides it per module.
+- **Schema fidelity** — MCP input schemas preserve optionality, nullability, defaults,
+  references, and free-form objects; OpenAI strict projection is a separate path.
+- **Annotations as hints** — `readonly`, `destructive`, `idempotent`, and friends map to
+  `ToolAnnotations`.
+- **Governance unchanged** — every call runs through the Core executor, so ACL, approval,
+  and audit behave exactly as they do in code. JWT identities bridge to apcore ACL.
+- **Long-running work** — the async task bridge turns minutes-long modules into
+  submit/status/cancel meta-tools, and multi-round input is available for tools that need
+  more information before dispatch.
+- **OpenAPI backends** — point the server at an OpenAPI 3.0/3.1 document and every
+  operation becomes a tool proxied over HTTP, with no APCore project required.
+- **Explorer UI** — a browser console for schemas and manual calls, for development only.
+
+## Mapping
+
+| apcore concept | MCP | OpenAI |
+| --- | --- | --- |
+| `module_id` | Tool name, verbatim (`image.resize`); `display.mcp.alias` overrides | `name` (dash-normalized: `image-resize`) |
 | `description` | Tool description | `description` |
 | `input_schema` | `inputSchema` | `parameters` |
-| `annotations` | `ToolAnnotations` hints | Description suffixes (optional) |
+| `annotations` | `ToolAnnotations` hints | Optional description suffixes |
 | `metadata` | `_meta` fields | — |
 
----
+## Documentation map
 
+| I want to… | Read |
+| --- | --- |
+| Serve modules to Claude Desktop in five minutes | [MCP quickstart](getting-started.md) |
+| Configure transports, auth, exposure | [Configuration](configuration.md) |
+| Understand the request pipeline | [Execution Router](features/execution-router.md) |
+| Add approval or JWT auth | [Approval Handler](features/approval-handler.md), [JWT Authenticator](features/jwt-authenticator.md) |
+| Serve an OpenAPI document | [OpenAPI Backend](features/openapi-backend.md) |
+| Export OpenAI tool definitions | [OpenAI Converter](features/openai-converter.md) |
+| Read the design record | [Technical Design](tech-design-apcore-mcp.md), [SRS](srs-apcore-mcp.md) |
 
-## MCP input contract
+The full feature list is in the [Feature Map](features/overview.md).
 
-MCP input schemas preserve the module runtime's optionality, nullable values,
-defaults, references and free-form object behavior across Python, TypeScript and
-Rust. Arguments pass through unchanged. OpenAI strict schema projection remains
-specific to OpenAI tool exports. See the [factory contract](features/mcp-server-factory.md#mcp-input-schema-contract).
+## Related
 
-## Features & Specifications
-
-The project is architected as a set of modular features, each with its own specification to ensure consistency across languages:
-
-- **[Feature Overview](features/overview.md)** — Implementation roadmap & dependencies
-- [Schema Converter](features/schema-converter.md) — Reference resolution for AI protocols
-- [Annotation Mapper](features/annotation-mapper.md) — Behavioral hint translation
-- [Execution Router](features/execution-router.md) — Dispatcher for the 11-step pipeline
-- [Error Mapper](features/error-mapper.md) — Protocol-compliant error feedback
-- [MCP Server Factory](features/mcp-server-factory.md) — Core server builder
-- [OpenAI Converter](features/openai-converter.md) — Tool exporter for OpenAI
-- [Extension Bridge](features/extension-bridge.md) — Wires apcore ExtensionManager into MCP pipeline
-- [Transport Manager](features/transport-manager.md) — Stdio/HTTP connectivity
-- [Registry Listener](features/registry-listener.md) — Hot-reloading capabilities
-- [JWT Authenticator](features/jwt-authenticator.md) — Bearer token security
-- [Approval Handler](features/approval-handler.md) — Human-in-the-loop elicitation
-- [Async Task Bridge](features/async-task-bridge.md) — Routes async-hinted modules to apcore's AsyncTaskManager
-- [Explorer UI](features/explorer-ui.md) — Interactive dev dashboard
-- [Markdown](features/markdown.md) — Rich Markdown tool descriptions via apcore-toolkit
-- [System Management Extension](features/system-management-extension.md) — `com.aiperceivable/management` MCP extension (Phase A)
-- [ACL Builder](features/acl-builder.md) — `mcp.acl` → `apcore.ACL`, with apcore 0.29.0's pattern-array shape closure
-- [OpenAPI Backend](features/openapi-backend.md) — Serve any OpenAPI 3.0/3.1 API as MCP tools
-
----
-
-## Documentation
-
-- **[Full Documentation Site](https://aiperceivable.github.io/apcore-mcp/)**
-- **[Getting Started Guide](getting-started.md)** — Installation and basic setup
-- [PRD](prd-apcore-mcp.md)
-- [SRS](srs-apcore-mcp.md)
-- [Tech Design](tech-design-apcore-mcp.md)
-
----
-
-## Implementations
-
-| Language | Repository | Package | Status |
-|----------|-----------|---------|--------|
-| Python | [apcore-mcp-python](https://github.com/apstack/apcore-surfaces/tree/main/python/src/apcore_surfaces/mcp) | `pip install 'apcore-surfaces[mcp]'` | ✅ Available |
-| TypeScript | [apcore-mcp-typescript](https://github.com/apstack/apcore-surfaces/tree/main/typescript/src/mcp) | `npm install apcore-surfaces` | ✅ Available |
-| Rust | [apcore-mcp-rust](https://github.com/apstack/apcore-surfaces/tree/main/rust/src/mcp) | `cargo add apcore-surfaces --features mcp` | ✅ Available |
-| Go | apcore-mcp-go | — | Planned |
+| Project | Description |
+| --- | --- |
+| [apcore](https://apcore.apstack.org/) | Runtime, specification, and SDKs |
+| [apcore-a2a](../a2a/index.md) | Agent-to-Agent protocol adapter |
+| [apcore-cli](../cli/index.md) | Modules as command-line tools |
+| [apcore-toolkit](../toolkit/index.md) | Shared scanners, schema extraction, and formatters |
 
 ## License
 
-This project is licensed under the **Apache License 2.0**. See the [LICENSE](https://github.com/apstack/apcore-surfaces/blob/main/mcp/LICENSE) file for details.
+Apache-2.0. See the [LICENSE](https://github.com/apstack/apcore-surfaces/blob/main/LICENSE).

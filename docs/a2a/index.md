@@ -1,93 +1,66 @@
 <div align="center">
-  <img src="./assets/apcore-a2a-logo.svg" alt="apcore logo" width="200"/>
+  <img src="./assets/apcore-a2a-logo.svg" alt="apcore-a2a logo" width="200"/>
 </div>
 
 # apcore-a2a
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![A2A Protocol](https://img.shields.io/badge/A2A-1.0-blue.svg)](https://google.github.io/A2A/)
-[![Python Version](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Node_20.10%2B-blue)](https://github.com/apstack/apcore-surfaces/tree/main/typescript/src/a2a)
-[![Rust](https://img.shields.io/badge/Rust-1.88%2B-orange.svg)](https://github.com/apstack/apcore-surfaces/tree/main/rust/src/a2a)
+**Serve your APCore modules as an A2A 1.0 agent: a discovery Agent Card, skills generated
+from module metadata, and the full task lifecycle — without hand-written JSON-RPC.**
 
-> **Build once, invoke by Code or AI.**
-> Every call validated, authorized, and evidenced.
+`apcore-a2a` reads your registry and publishes it over the
+[Agent-to-Agent protocol](https://google.github.io/A2A/). Another agent can discover your
+capabilities, invoke them, stream progress, cancel work, and receive webhook updates.
+There is also a client, so your service can call other agents with the same types.
 
-**apcore-a2a** is an automatic [A2A (Agent-to-Agent)](https://google.github.io/A2A/) protocol adapter for the [apcore](https://github.com/aiperceivable/apcore) ecosystem. It allows you to expose any apcore Module Registry as a fully functional, standards-compliant **A2A 1.0** agent with zero manual effort.
-
-It solves a common problem: **you've built AI capabilities with apcore modules, but you need them to talk to other AI agents over a standard protocol.** apcore-a2a reads your existing module metadata (schemas, descriptions, examples) and exposes them as a standards-compliant A2A server — no hand-written Agent Cards, no JSON-RPC boilerplate, no manual task lifecycle management.
-
-### 🚀 Official SDKs
-
-All three SDKs implement the same A2A 1.0 contract defined in this repository's [specs]().
-
-- **Python SDK**: [aiperceivable/apcore-a2a-python](https://github.com/apstack/apcore-surfaces/tree/main/python/src/apcore_surfaces/a2a)
-- **TypeScript SDK**: [aiperceivable/apcore-a2a-typescript](https://github.com/apstack/apcore-surfaces/tree/main/typescript/src/a2a)
-- **Rust SDK**: [aiperceivable/apcore-a2a-rust](https://github.com/apstack/apcore-surfaces/tree/main/rust/src/a2a)
+**Use A2A when** the caller is another agent or another product's agent runtime that
+discovers capabilities over HTTP. Compare with [MCP](../mcp/index.md) and the
+[CLI](../cli/index.md) in [Choose your surface](../choose-surface.md).
 
 ---
 
-By reading the existing apcore metadata—including `input_schema`, `output_schema`, descriptions, behavioral annotations (readonly, cacheable, paginated, etc.), and AI metadata conventions (x-preconditions, x-cost-per-call, etc.)—apcore-a2a eliminates the need to hand-write Agent Cards, JSON-RPC endpoints, and task lifecycle logic.
-
-## Key Features
-
-- **🚀 One-Call Server**: Launch a compliant A2A server using `serve(registry)`.
-- **📇 Auto Agent Card**: Generates `/.well-known/agent-card.json` (A2A 1.0; `/.well-known/agent.json` alias for 0.3 clients) automatically from your module metadata.
-- **🛠️ Skill Mapping**: Converts apcore modules into A2A Skills, preserving schemas and examples; `metadata["display"]["a2a"]` overrides surface-facing fields (§5.13).
-- **🔄 Task Lifecycle**: Full implementation of the A2A task state machine (submitted, working, completed, failed, canceled, input-required).
-- **📡 Streaming & SSE**: Native support for `message/stream` with real-time status and artifact updates, plus cooperative cancellation (`tasks/cancel`).
-- **🔗 A2A Client**: A built-in `A2AClient` to discover and invoke other A2A agents.
-- **📘 OpenAPI Backend**: Point the adapter at an OpenAPI 3.0/3.1 document and every operation becomes an A2A Skill, proxied over HTTP — no apcore project required on the other end.
-- **🛡️ Enterprise Ready**: JWT/Bearer authentication bridged directly to apcore's ACL (Identity) system; configurable CORS.
-- **🔔 Push Notifications**: Webhook-based task state updates with retry.
-- **🔍 Explorer UI**: Built-in browser UI for discovering and testing skills.
-- **📊 Observability**: `/health` and `/metrics` endpoints with structured logging; optional apcore `system.*` modules.
-- **🧩 Pluggable Storage**: Swap in Redis/PostgreSQL via the `TaskStore` protocol.
-
----
-
-## Installation
+## Install
 
 === "Python"
+
     ```bash
     pip install 'apcore-surfaces[a2a]'
     ```
-    *Requires Python 3.11+ and Core 0.34.1.*
+
+    Requires Python 3.11+ and Core 0.34.1.
 
 === "TypeScript"
+
     ```bash
     npm install apcore-surfaces
     ```
-    *Requires Node.js 20.10+ and Core 0.34.1.*
+
+    Requires Node.js 20.10+ and Core 0.34.1.
 
 === "Rust"
+
     ```bash
     cargo add apcore-surfaces --features a2a
+    cargo install apcore-surfaces --locked --features a2a --bin apcore-a2a
     ```
-    *Requires Rust 1.88+ and Core 0.34.1.*
 
----
+    Requires Rust 1.88+ and Core 0.34.1.
 
-## Quick Start
-
-### 1. Serve your modules as an A2A Agent
-
-If you already have apcore modules, you can expose them as an A2A agent in just a few lines:
+## Serve an agent
 
 === "Python"
+
     ```python
     from apcore import Registry
     from apcore_surfaces.a2a import serve
 
-    # 1. Initialize your registry and discover modules
     registry = Registry(extensions_dir="./extensions")
     registry.discover()
 
-    # 2. Start the A2A server
-    serve(registry, name="My Assistant Agent", host="0.0.0.0", port=8000)
+    serve(registry, name="My Agent", port=8000)   # blocks until shutdown
     ```
 
 === "TypeScript"
+
     ```typescript
     import { Registry } from "apcore-js/full";
     import { serve } from "apcore-surfaces/a2a";
@@ -95,75 +68,85 @@ If you already have apcore modules, you can expose them as an A2A agent in just 
     const registry = new Registry({ extensionsDir: "./extensions" });
     await registry.discover();
 
-    serve(registry, {
-      name: "My Assistant Agent",
-      port: 8000,
-    });
+    serve(registry, { name: "My Agent", port: 8000 });
     ```
 
 === "Rust"
+
     ```rust
-    use apcore_surfaces::a2a::{async_serve, APCoreA2AConfig, BackendSource};
+    use apcore_surfaces::a2a::{serve, APCoreA2AConfig, BackendSource};
 
     #[tokio::main]
     async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let config = APCoreA2AConfig {
-            name: "My Assistant Agent".into(),
-            url: "http://0.0.0.0:8000".into(),
+            name: "My Agent".into(),
+            url: "http://0.0.0.0:8000".into(),   // bind address comes from `url`
             ..Default::default()
         };
-        async_serve(BackendSource::from("./extensions"), config).await?;
+        serve(BackendSource::ExtensionsDir("./extensions".into()), config).await?;
         Ok(())
     }
     ```
 
-### 2. Call a remote A2A Agent
+The agent is now discoverable at `http://localhost:8000/.well-known/agent-card.json`
+(with `/.well-known/agent.json` as an alias for 0.3 clients).
 
-Use the `A2AClient` to interact with any A2A-compliant agent:
+### From the command line
+
+```bash
+# Python / TypeScript
+apcore-a2a serve --extensions-dir ./extensions --name "CLI Agent" --port 8000
+
+# Rust
+apcore-a2a --extensions-dir ./extensions --name "CLI Agent" --port 8000
+```
+
+Add `--explorer` for the browser UI and `--push-notifications` to enable webhook
+delivery.
+
+## Call another agent
 
 === "Python"
+
     ```python
     import asyncio
     from apcore_surfaces.a2a import A2AClient
 
     async def main():
         async with A2AClient("http://remote-agent:8000") as client:
-            # Discover skills
             card = await client.discover()
-            print(f"Connected to {card['name']} with {len(card['skills'])} skills")
+            print(f"{card['name']} exposes {len(card['skills'])} skills")
 
-            # Send a message
-            task = await client.send_message({
-                "role": "user",
-                "parts": [{"text": "Hello, how can you help?"}]
-            }, metadata={"skillId": "general.chat"})
+            task = await client.send_message(
+                {"role": "user", "parts": [{"text": "Hello, how can you help?"}]},
+                metadata={"skillId": "general.chat"},
+            )
+            print(task["status"]["state"])
 
-            print(f"Task status: {task['status']['state']}")
-
-    if __name__ == "__main__":
-        asyncio.run(main())
+    asyncio.run(main())
     ```
 
 === "TypeScript"
+
     ```typescript
     import { A2AClient } from "apcore-surfaces/a2a";
 
     const client = new A2AClient("http://remote-agent:8000");
 
-    // Discover skills
     const card = await client.discover();
-    console.log(`Connected to ${card.name}`);
+    console.log(card.name);
 
-    // Send a message
     const task = await client.sendMessage(
       { role: "user", parts: [{ text: "Hello, how can you help?" }] },
-      { metadata: { skillId: "general.chat" } }
+      { metadata: { skillId: "general.chat" } },
     );
+    console.log(task.status.state);
 
-    console.log(`Task status: ${task.status.state}`);
+    client.close();
     ```
 
 === "Rust"
+
     ```rust
     use apcore_surfaces::a2a::A2AClient;
     use serde_json::json;
@@ -182,38 +165,64 @@ Use the `A2AClient` to interact with any A2A-compliant agent:
             None, // optional contextId
         )
         .await?;
-    println!("Task status: {}", task["status"]["state"]);
+    println!("{}", task["status"]["state"]);
     ```
 
----
+## What you get
 
-## Architecture
+- **Agent Card from metadata** — name, capabilities, and skills derived from the registry;
+  `metadata["display"]["a2a"]` overrides surface-facing fields per skill.
+- **One module, one skill** — schemas, examples, and descriptions carry over unchanged.
+- **Full task lifecycle** — `submitted`, `working`, `completed`, `failed`, `canceled`,
+  `input-required`, plus cooperative cancellation.
+- **Streaming and push** — `message/stream` over SSE with status and artifact updates;
+  webhook notifications with retry for out-of-band progress.
+- **Governance inherited** — ACL and approval come from Core; JWT/Bearer identities bridge
+  to apcore's identity system. The public Agent Card only advertises skills an anonymous
+  caller may invoke without approval.
+- **OpenAPI backends** — point the adapter at an OpenAPI 3.0/3.1 document and each
+  operation becomes a skill proxied over HTTP.
+- **Explorer and ops** — a browser UI for testing skills, plus `/health` and `/metrics`.
+- **Pluggable storage** — swap the in-memory task store for Redis or PostgreSQL through the
+  `TaskStore` protocol.
 
-apcore-a2a acts as a thin, protocol-specific layer on top of apcore (Python, TypeScript, and Rust). It maps A2A concepts to apcore primitives:
+## Mapping
 
-| A2A Concept | apcore Mapping |
-|-------------|----------------|
-| **Agent Card** | Derived from Registry configuration |
-| **Skill id** | `module_id` |
-| **Skill name** | `metadata["display"]["a2a"]["alias"]` or humanized `module_id` |
-| **Skill desc** | `metadata["display"]["a2a"]["description"]` or `module.description` |
-| **Skill tags** | `metadata["display"]["tags"]` or `module.tags` |
-| **Task** | Managed execution of `Executor.call_async()` |
-| **Streaming** | Wrapped `Executor.stream()` via SSE |
-| **Security** | Bridged to apcore's `Identity` context |
+| A2A concept | apcore |
+| --- | --- |
+| Agent Card | Derived from registry configuration |
+| Skill `id` | `module_id` |
+| Skill name | `metadata["display"]["a2a"]["alias"]` or humanized `module_id` |
+| Skill description | `metadata["display"]["a2a"]["description"]` or `description` |
+| Skill tags | `metadata["display"]["tags"]` or `tags` |
+| Task | Governed execution of a module call |
+| Streaming | Executor streaming wrapped in SSE events |
+| Security | apcore identity context |
 
----
+## Documentation map
 
-## Documentation
+| I want to… | Read |
+| --- | --- |
+| Serve and call an agent in five minutes | [A2A quickstart](getting-started.md) |
+| Understand skills and card visibility | [Adapters](features/adapters.md) |
+| Stream progress to callers | [Streaming](features/streaming.md) |
+| Send webhook updates | [Push Notifications](features/push-notifications.md) |
+| Protect the agent | [Auth](features/auth.md) |
+| Serve an OpenAPI document | [OpenAPI Backend](features/openapi-backend.md) |
+| Deploy and observe | [Ops](features/ops.md) |
+| Read the design record | [Technical Design](spec/tech-design.md), [SRS](spec/srs.md) |
 
-- **[Full Documentation Site](https://aiperceivable.github.io/apcore-a2a/)**
-- **[Getting Started Guide](getting-started.md)** — Install, serve, and call agents
-- [Feature Specs Overview](features/overview.md) — All feature specifications
-- [OpenAPI Backend](features/openapi-backend.md) — Serve an OpenAPI document as A2A Skills
-- [Specifications (PRD, TDD, SRS)](spec/srs.md)
+The full feature list is in the [Feature Map](features/overview.md).
 
----
+## Related
+
+| Project | Description |
+| --- | --- |
+| [apcore](https://apcore.apstack.org/) | Runtime, specification, and SDKs |
+| [apcore-mcp](../mcp/index.md) | Model Context Protocol and OpenAI tools |
+| [apcore-cli](../cli/index.md) | Modules as command-line tools |
+| [apcore-toolkit](../toolkit/index.md) | Shared scanners, schema extraction, and formatters |
 
 ## License
 
-This project is licensed under the **Apache License 2.0**. See the [LICENSE](https://github.com/apstack/apcore-surfaces/blob/main/a2a/LICENSE) file for details.
+Apache-2.0. See the [LICENSE](https://github.com/apstack/apcore-surfaces/blob/main/LICENSE).

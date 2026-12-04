@@ -2,9 +2,10 @@
 description: "Getting-started guide for apcore-mcp: install in Python/TypeScript/Rust and launch an MCP server from an extensions directory via zero-code CLI or programmatic API."
 ---
 
-# Getting Started
+# MCP quickstart
 
-This guide covers how to set up and use **apcore-mcp** to expose your apcore-based modules to AI agents as MCP tools or OpenAI tools.
+This guide installs **apcore-mcp**, launches a server in front of your modules, and
+connects an MCP client. Python, TypeScript, and Rust are covered side by side.
 
 ## 1. Installation
 
@@ -106,19 +107,6 @@ Integrate **apcore-mcp** directly into your application. The `APCoreMCP` class i
     mcp = APCoreMCP("./extensions", output_formatter=to_markdown)
     ```
 
-    With the Core `macros` feature, register a compiled pack in your `APCore`
-    instance and pass its executor to MCP:
-
-    ```rust
-    // NOTES is a ModulePack built from compiled #[apcore::module] declarations.
-    NOTES.register(&core)?;
-    let mcp = APCoreMCP::builder().backend(core.executor_arc()).build()?;
-    mcp.serve()?;
-    ```
-
-    See the [Core Golden Path](https://github.com/aiperceivable/apcore/blob/main/examples/rust/golden-path/verify.rs)
-    for the pack declaration and execution with approval and policy enabled.
-
     You can also pass an existing Registry or Executor:
 
     ```python
@@ -213,6 +201,19 @@ Integrate **apcore-mcp** directly into your application. The `APCoreMCP` class i
     let tools = mcp.to_openai_tools(false, true)?;
     ```
 
+    With the Core `macros` feature, register a compiled pack in your `APCore`
+    instance and pass its executor to MCP:
+
+    ```rust
+    // NOTES is a ModulePack built from compiled #[apcore::module] declarations.
+    NOTES.register(&core)?;
+    let mcp = APCoreMCP::builder().backend(core.executor_arc()).build()?;
+    mcp.serve()?;
+    ```
+
+    See the [Core Golden Path](https://github.com/apstack/apcore/blob/main/examples/rust/golden-path/verify.rs)
+    for the pack declaration, plus execution with approval and policy enabled.
+
     You can also pass an existing Registry or Executor:
 
     ```rust
@@ -291,8 +292,10 @@ Add a `.mcp.json` or equivalent in your project root:
 }
 ```
 
-## Next Steps
+## Next steps
 
-- Explore the [Technical Design](tech-design-apcore-mcp.md) for architecture details.
-- See how [Approval Mechanisms](tech-design-apcore-mcp.md#612-approval-handler-f-028) work for sensitive tools.
-- Learn about [JWT Authentication](tech-design-apcore-mcp.md#611-jwt-authentication-f-027) for remote access.
+- [Configuration](configuration.md) — every CLI flag and Config Bus key.
+- [Feature Map](features/overview.md) — the components behind the server.
+- [Approval Handler](features/approval-handler.md) — human-in-the-loop for sensitive tools.
+- [JWT Authenticator](features/jwt-authenticator.md) — remote access bridged to apcore identity.
+- [Troubleshooting](../troubleshooting.md) — clients that connect but see no tools.

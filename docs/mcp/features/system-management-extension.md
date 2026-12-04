@@ -5,8 +5,8 @@ description: "com.aiperceivable/management MCP extension (Phase A, unofficial): 
 # System Management Extension (`com.aiperceivable/management`)
 
 > Feature spec for code-forge implementation planning.
-> Phase A: [#110](https://github.com/aiperceivable/apcore-surfaces/issues/110).
-> Phases B and C: [#113](https://github.com/aiperceivable/apcore-surfaces/issues/113).
+> Phase A: [#110](https://github.com/apstack/apcore-surfaces/issues/110).
+> Phases B and C: [#113](https://github.com/apstack/apcore-surfaces/issues/113).
 > Depends on: [`system.* module projection`](./mcp-server-factory.md#system-module-projection-resources-vs-tools) (aiperceivable/apcore-mcp#15).
 > Status: Phase A — unofficial extension. Not submitted to `modelcontextprotocol/modelcontextprotocol`.
 > Created: 2026-09-01
@@ -43,7 +43,7 @@ An adapter **MUST NOT** let declaring or omitting this extension change what a c
   lose access to anything: every `system.*` resource and tool **MUST** remain reachable through
   ordinary `resources/list` / `resources/read` / `tools/list` / `tools/call`, subject only to
   Activation (§6.6.3 layer 1), ACL (layer 2) and Approval (layer 3) as defined by
-  [PROTOCOL_SPEC §6.6.3](https://github.com/aiperceivable/apcore/blob/main/docs/spec/protocol-spec.md#663-defense-in-depth-model).
+  [PROTOCOL_SPEC §6.6.3](https://github.com/apstack/apcore/blob/main/docs/spec/protocol-spec.md#663-defense-in-depth-model).
 - An adapter **MUST NOT** introduce a permission switch keyed off whether the *caller* declared this
   extension. PROTOCOL_SPEC §6.6.3 prohibits adapters from inventing permission mechanisms beyond
   Activation / ACL / Approval; a capability-gated access difference would be exactly that — a shadow
@@ -87,14 +87,14 @@ An adapter **MUST NOT** advertise the extension at all — the whole `"com.aiper
 `sys_modules.enabled = false`, the default). An empty `surfaces` array is never sent; the key is
 either present with ≥1 element or not present.
 
-This mirrors [`GovernanceState`](https://github.com/aiperceivable/apcore) (`Executor.governanceState()`
+This mirrors [`GovernanceState`](https://github.com/apstack/apcore) (`Executor.governanceState()`
 / `governance_state()`), specifically `controlModulesRegistered` for `"control"` and a per-prefix scan
 of the registry for `"health"` / `"usage"` / `"manifest"` (`GovernanceState.readModulesRegistered` is
 their disjunction and is not fine-grained enough on its own to populate `surfaces`).
 
 ### `protocolVersion`
 
-The [PROTOCOL_SPEC](https://github.com/aiperceivable/apcore/blob/main/docs/spec/protocol-spec.md) version this
+The [PROTOCOL_SPEC](https://github.com/apstack/apcore/blob/main/docs/spec/protocol-spec.md) version this
 adapter's `system.*` projection targets. Phase A and the reference use the shared fixture value
 `1.30.0`. A client MAY use it to interpret the resource URI and tool annotation conventions.
 This setting is independent of the MCP connection revision and the installed Core package version.

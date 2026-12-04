@@ -1,17 +1,28 @@
 ---
-description: "Getting-started guide for apcore-cli: pip install, running the Python SDK example modules, discovering modules, and building your own, in under five minutes."
+description: "CLI quickstart: install the apcore-cli command, run example modules, discover and inspect them, and write your first module in under five minutes."
 ---
 
-# Getting Started
+# CLI quickstart
 
-This guide uses the Python SDK to run and inspect example modules with the `apcore-cli` command. See the [SDK installation guide](../getting-started.md#run-the-commands) to install and run the same command with Rust or TypeScript.
+This walkthrough uses the Python SDK and its example modules. The same steps work with
+TypeScript and Rust — the command name and flags are identical; only the install and the
+example entry point differ.
+
+| Language | Install | Example modules |
+| --- | --- | --- |
+| Python | `pip install 'apcore-surfaces[cli]'` | `python/examples/cli/extensions` |
+| TypeScript | `npm install apcore-surfaces`, then `npm exec -- apcore-cli …` | `typescript/examples/cli/extensions` |
+| Rust | `cargo install apcore-surfaces --locked --features cli --bin apcore-cli` | `rust/examples/cli/extensions` |
+
+See [Packages and imports](../reference/packages.md) for every entry point.
 
 ---
 
 ## Prerequisites
 
 - **Python 3.11+**
-- An [apcore](https://github.com/aiperceivable/apcore) project with an extensions directory, or the example modules from the Python SDK
+- An [apcore](https://apcore.apstack.org/) project with an extensions directory, or the
+example modules from this repository
 
 ---
 
@@ -52,24 +63,14 @@ apcore-cli math add --a 5 --b 10
 
 ## Discover modules
 
-The TypeScript CLI uses `display.cli.summary` for command menus and the table from `apcli list`. If a module supplies no summary, the CLI uses the first sentence or line of its CLI description. It wraps long table cells and help text at the terminal width. A module's `--help` and table-form `apcli describe` show the full `display.cli.description`.
-
-```yaml
-display:
-  cli:
-    summary: Add two numbers
-    description: Add two numbers and return their sum. Supports decimal inputs.
-```
-
-> **v0.8 reminder:** built-in commands live under the `apcli` group (`<cli> apcli <sub>`); root-level shims (e.g. `apcore-cli list`) were removed in v0.8.0. In standalone mode `apcli` is visible by default; embedded hosts can hide or filter it (see [features/builtin-group.md](features/builtin-group.md)). User business modules (e.g. `apcore-cli math add`) remain unprefixed.
-
 ### List all modules
 
 ```bash
 apcore-cli apcli list
 ```
 
-In an interactive terminal you get a formatted table; when piped, output switches to JSON automatically.
+In an interactive terminal you get a formatted table; when piped, output switches to JSON
+automatically. Add `--format json` to force a machine-readable format.
 
 ### Filter by tag
 
@@ -251,12 +252,31 @@ Generate and install completion scripts for your shell:
 | `46` | Approval denied or timed out |
 | `47` | Configuration error |
 
-For the full exit code reference, see the [Tech Design](tech-design.md) Section 8.9.
+For the full exit code table, see the [CLI reference](reference.md#exit-codes).
+
+---
+
+## Customise what callers see
+
+`display.cli` controls the name, group, summary, and help text of each command, and
+works the same in all three SDKs:
+
+```yaml
+display:
+  cli:
+    summary: Add two numbers
+    description: Add two numbers and return their sum. Supports decimal inputs.
+```
+
+`summary` is the one-line entry in `apcli list`; `description` is the `--help` text.
+Without a summary, the CLI falls back to the first sentence of the description.
 
 ---
 
 ## Next steps
 
-- [Config Resolver](features/config-resolver.md) — Full configuration reference
-- [Tech Design](tech-design.md) -- Architecture and design decisions
-- [Feature Specs](features/overview.md) -- Detailed specs for each component
+- [CLI reference](reference.md) — every flag, environment variable, and exit code
+- [Exposure Filtering](features/exposure-filtering.md) — hide modules from the command tree
+- [Approval Gate](features/approval-gate.md) — prompts, bypasses, and timeouts
+- [Config Resolver](features/config-resolver.md) — the 4-tier configuration model
+- [Troubleshooting](../troubleshooting.md) — when a command exits with an unexpected code

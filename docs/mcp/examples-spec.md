@@ -15,7 +15,7 @@ description: "Cross-language standard mandating the 5 runnable demo modules (tex
 
 > **Companion contract.** This document standardises the *examples* every apcore-mcp implementation
 > ships. The other half of the compliance surface is the shared behavioural fixtures in
-> [`conformance/fixtures/`](https://github.com/aiperceivable/apcore-mcp/tree/main/conformance) —
+> [`conformance/fixtures/`](https://github.com/apstack/apcore-surfaces/tree/main/conformance/mcp) —
 > five JSON files that all three SDKs load and assert against. See that directory's `README.md` for
 > what each fixture pins.
 

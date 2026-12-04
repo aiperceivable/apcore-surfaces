@@ -2,9 +2,10 @@
 description: "Getting started guide: install apcore-a2a, serve your first A2A agent, and call remote agents, with parallel Python, TypeScript, and Rust code examples and prerequisites."
 ---
 
-# Getting Started
+# A2A quickstart
 
-This guide walks you through installing **apcore-a2a**, serving your first A2A agent, and calling remote agents — in Python, TypeScript, and Rust.
+This guide installs **apcore-a2a**, serves your first agent, calls a remote agent, and
+adds authentication — in Python, TypeScript, and Rust.
 
 ## Prerequisites
 
@@ -80,7 +81,7 @@ Point `apcore-a2a` at an OpenAPI 3.0/3.1 document to expose its operations as A2
     of calling an operation, so apcore-toolkit never infers `requires_approval` — a
     `POST /charges` that moves money is annotated exactly like a `POST /echo`.
 
-    Since 0.6.0 the public Agent Card subtracts only skills an anonymous caller may not
+    The public Agent Card subtracts only skills an anonymous caller may not
     invoke and skills carrying an approval requirement. A scanned write operation is
     neither, so **it is advertised on `/.well-known/agent-card.json`, which is served
     without authentication**. apcore-a2a warns about this at startup; the warning is not
@@ -108,7 +109,7 @@ Point `apcore-a2a` at an OpenAPI 3.0/3.1 document to expose its operations as A2
     A prefixed catch-all deny holds no matter what the upstream API renames. An allow-list
     of operation names fails *closed* when an ID changes, which is the safe direction.
 
-Each skill's ID is the module ID apcore-toolkit (>= 0.13) derives, already in apcore's ID
+Each skill's ID is the module ID the Toolkit derives, already in apcore's ID
 alphabet — `operationId: listPets` under `prefix: petstore` becomes `petstore.list_pets` — so write
 ACL rules against that form, not against the `operationId` as the document spells it.
 
@@ -541,7 +542,9 @@ Protect your agent with JWT/Bearer authentication.
     )?;
     ```
 
-Launch an A2A agent directly from the command line.
+## Step 6: Serve from the command line
+
+Launch an A2A agent without writing code.
 
 === "Python"
 

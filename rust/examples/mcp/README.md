@@ -153,6 +153,6 @@ binding's `target` is matched in `module_for_target()` and dispatched
 through a thin `Module` impl that delegates to the plain function. The
 binding YAML still drives metadata (description, tags, annotations).
 
-Cross-reference: equivalent Python examples at
-`apcore-mcp-python/examples/{extensions,binding_demo}/`; TypeScript at
-`apcore-mcp-typescript/examples/{extensions,binding_demo}/`. [B-006, B-007]
+Cross-reference: the equivalent Python examples are in
+`python/examples/mcp/{extensions,binding_demo}/` and the TypeScript ones in
+`typescript/examples/mcp/{extensions,binding_demo}/`. [B-006, B-007]

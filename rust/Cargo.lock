@@ -2268,9 +2268,9 @@ checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 
 [[package]]
 name = "mcp-embedded-ui"
-version = "0.5.0"
+version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "305a8d31747100d1886fa709acaee2645fd99f1bc15575cca6f9b1a076ca7b34"
+checksum = "2969c1bc0c333d0460f00b3e80b91e14a0f23ebbdb6c4be408ee6b4eec4f8f44"
 dependencies = [
  "async-trait",
  "axum",

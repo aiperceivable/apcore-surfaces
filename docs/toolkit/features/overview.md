@@ -2,7 +2,9 @@
 description: "Pipeline-oriented index of apcore-toolkit capabilities: discovery, schema and metadata refinement, artifacts, runtime registration, presentation, and cross-SDK conformance."
 ---
 
-# Features Overview
+# Feature Map
+
+> Every Toolkit capability, grouped by pipeline stage.
 
 `apcore-toolkit` is a cross-language metadata pipeline for turning framework routes, convention-based functions, or OpenAPI documents into portable `ScannedModule` values, then refining, presenting, exporting, or registering them. Available for **Python**, **TypeScript**, and **Rust**.
 

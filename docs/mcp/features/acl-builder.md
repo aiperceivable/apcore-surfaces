@@ -119,7 +119,7 @@ Two mechanics make the `conditions` blocks load-bearing rather than decorative:
 
 apcore 0.29.0 closes the shape of a `callers` / `targets` array at **every entry point** —
 file loading, direct construction and runtime insertion alike (PROTOCOL_SPEC §6.2.1, spec
-v1.31.0, [apcore#112](https://github.com/aiperceivable/apcore/issues/112)). This is the single
+v1.31.0, [apcore#112](https://github.com/apstack/apcore/issues/112)). This is the single
 largest change the 0.29.0 floor brings to `mcp.acl`, and it is **breaking for any deployment
 carrying one of the affected shapes**.
 

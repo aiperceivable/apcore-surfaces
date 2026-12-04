@@ -1,45 +1,59 @@
 # apcore-cli
 
-> The CLI adapter for apcore — exposes apcore modules as high-performance, AI-perceivable command-line tools with schema-driven arguments and built-in safety gates.
+> CLI adapter for APCore — exposes modules as typed commands with schema-derived flags, structured output, approval gates, and stable exit codes.
 
-apcore-cli turns registered apcore modules into structured CLI commands: it parses module schemas into arguments, discovers modules automatically, formats output, and enforces approval and security policies at the command boundary.
+apcore-cli projects a module registry into a command tree: dotted module IDs become nested subcommands, `input_schema` becomes flags, and every call runs through the Core executor so validation, ACL, approval, and audit are unchanged.
 
 ## Start Here
 
-- [Home](https://surfaces.apstack.org/cli/): What apcore-cli does and how modules become command-line tools.
-- [Getting Started](https://surfaces.apstack.org/cli/getting-started/): Install the CLI and run your first apcore module as a command.
+- [Overview](https://surfaces.apstack.org/cli/): What the CLI does, when to use it, and how to embed it.
+- [Quickstart](https://surfaces.apstack.org/cli/getting-started/): Run, inspect, and write modules.
+- [Command Reference](https://surfaces.apstack.org/cli/reference/): Global options, `apcli` commands, execution flags, exit codes, configuration.
+- [Choose your surface](https://surfaces.apstack.org/choose-surface/): CLI versus MCP versus A2A.
 
 ## Features
 
-- [Features Overview](https://surfaces.apstack.org/cli/features/overview/): Map of the dispatcher, parser, discovery, and security components.
-- [Core Dispatcher](https://surfaces.apstack.org/cli/features/core-dispatcher/): Routes parsed commands to the apcore executor.
-- [Schema Parser](https://surfaces.apstack.org/cli/features/schema-parser/): Converts module schemas into typed CLI arguments and options.
-- [Discovery](https://surfaces.apstack.org/cli/features/discovery/): Automatically discovers available modules and exposes them as commands.
-- [Approval Gate](https://surfaces.apstack.org/cli/features/approval-gate/): Requires confirmation for sensitive operations before execution.
-- [Security Manager](https://surfaces.apstack.org/cli/features/security/): Enforces access and safety policies at the command boundary.
-- [Shell Integration](https://surfaces.apstack.org/cli/features/shell-integration/): Completions and shell ergonomics for apcore commands.
-- [Init Command](https://surfaces.apstack.org/cli/features/init-command/): Scaffolds CLI configuration for a project.
-- [Exposure Filtering](https://surfaces.apstack.org/cli/features/exposure-filtering/): Controls which modules are surfaced as commands.
+- [Feature Map](https://surfaces.apstack.org/cli/features/overview/): Map of the dispatcher, parser, discovery, and security components.
+- [Core Dispatcher](https://surfaces.apstack.org/cli/features/core-dispatcher/): Routing parsed commands to the executor.
+- [Schema Parser](https://surfaces.apstack.org/cli/features/schema-parser/): JSON Schema into typed options, including `$ref` and composition.
+- [Grouped Commands](https://surfaces.apstack.org/cli/features/grouped-commands/): Nested subcommands from dotted module IDs.
+- [Built-in Command Group](https://surfaces.apstack.org/cli/features/builtin-group/): The reserved `apcli` group and its visibility modes.
+- [Init Command](https://surfaces.apstack.org/cli/features/init-command/): Module scaffolding.
+- [Discovery](https://surfaces.apstack.org/cli/features/discovery/): `list`, `describe`, and `validate`.
+- [Output Formatter](https://surfaces.apstack.org/cli/features/output-formatter/): `json`, `table`, `csv`, `yaml`, `jsonl`, `markdown`.
+- [Shell Integration](https://surfaces.apstack.org/cli/features/shell-integration/): Completions and man pages.
+- [Approval Gate](https://surfaces.apstack.org/cli/features/approval-gate/): TTY-aware approval with bypass and timeout.
+- [Security Manager](https://surfaces.apstack.org/cli/features/security/): Auth, encryption, audit, sandbox.
+- [Exposure Filtering](https://surfaces.apstack.org/cli/features/exposure-filtering/): Which modules appear as commands.
+- [ACL Governance](https://surfaces.apstack.org/cli/features/acl-governance/): ACL loading and audit at the command boundary.
+- [Config Resolver](https://surfaces.apstack.org/cli/features/config-resolver/): 4-tier configuration precedence.
+- [OpenAPI Import](https://surfaces.apstack.org/cli/features/openapi-import/): Scan and generate binding artifacts from an OpenAPI document.
+- [Usability Enhancements](https://surfaces.apstack.org/cli/features/usability-enhancements/): Help, truncation, and ergonomics.
 
 ## Specifications
 
-- [Project Manifest](https://surfaces.apstack.org/cli/project-apcore-cli/): Scope and manifest for the CLI adapter.
+- [Project Manifest](https://surfaces.apstack.org/cli/project-apcore-cli/): Scope and manifest.
 - [Software Requirements](https://surfaces.apstack.org/cli/srs/): Functional and non-functional requirements.
-- [Technical Design](https://surfaces.apstack.org/cli/tech-design/): Architecture and component design of the CLI.
+- [Technical Design](https://surfaces.apstack.org/cli/tech-design/): Architecture and design decisions.
+
+## Reference
+
+- [Packages and imports](https://surfaces.apstack.org/reference/packages/): Extras, features, and entry points.
+- [Troubleshooting & FAQ](https://surfaces.apstack.org/troubleshooting/): Exit codes, missing modules, approval behaviour.
+- [Upgrade to the unified SDK](https://surfaces.apstack.org/migration/unified-sdk/): Package and feature migration.
 
 ## Ecosystem
 
-- [apcore](https://apcore.apstack.org/): The core schema-enforced module standard exposed as commands.
-- [apcore-mcp](https://surfaces.apstack.org/mcp/): MCP server & OpenAI tools bridge for apcore modules.
-- [apcore-a2a](https://surfaces.apstack.org/a2a/): Agent-to-Agent (A2A) protocol adapter.
-- [apcore-toolkit](https://surfaces.apstack.org/toolkit/): Shared scanner, schema extraction, and output toolkit for adapters.
-- [apflow](https://apflow.aiperceivable.com/): Orchestration layer for long-running, multi-step agent task workflows.
-- [APStack (ecosystem hub)](https://apstack.org/): Overview of the full ecosystem — apcore (perception), apflow (orchestration), and adapters.
+- [apcore](https://apcore.apstack.org/): The runtime the CLI projects.
+- [apcore-mcp](https://surfaces.apstack.org/mcp/): MCP server and OpenAI tools bridge.
+- [apcore-a2a](https://surfaces.apstack.org/a2a/): Agent-to-Agent protocol adapter.
+- [apcore-toolkit](https://surfaces.apstack.org/toolkit/): Shared scanners, schema extraction, and formatters.
+- [APStack](https://www.apstack.org/): Ecosystem hub.
 
 ## Key Facts
 
-- Exposes apcore modules as command-line tools.
-- Schema-driven argument parsing with automatic module discovery.
-- Built-in approval gate and security manager for safe execution.
-- Part of the AI-Perceivable ecosystem alongside the MCP and A2A adapters.
-- Open source. Source: https://github.com/apstack/apcore-surfaces/tree/main/cli
+- Exposes APCore modules as command-line tools with schema-derived arguments.
+- Built-ins live under the reserved `apcli` group; business modules stay unprefixed.
+- `csv` and `jsonl` output is byte-identical across Python, TypeScript, and Rust.
+- Approval fails closed outside a TTY; `--yes` or `APCORE_CLI_AUTO_APPROVE=1` bypasses it.
+- Source: `python/src/apcore_surfaces/cli`, `typescript/src/cli`, `rust/src/cli` in https://github.com/apstack/apcore-surfaces.

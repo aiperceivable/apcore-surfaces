@@ -2,9 +2,13 @@
 description: "Index of apcore-a2a feature specs: feature map, priorities, and dependency graph across adapters, storage, server-core, streaming, auth, client, public-api, cli, explorer, and ops."
 ---
 
-# apcore-a2a Feature Specs Overview
+# Feature Map
 
-This directory contains implementation-level feature specifications for **apcore-a2a** — the automatic A2A protocol adapter for the apcore module registry.
+> Implementation map of the A2A adapter: components, priorities, and dependencies.
+
+!!! tip "Looking for usage instead?"
+    Start with the [A2A quickstart](../getting-started.md). This page and the feature
+    specs below are for people changing the adapter, not for people using it.
 
 ## Feature Map
 

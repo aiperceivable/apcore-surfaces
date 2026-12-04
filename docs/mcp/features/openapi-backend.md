@@ -49,7 +49,7 @@ load_spec(url|path) → OpenAPIScanner.scan() → HTTPProxyRegistryWriter.write(
 - The scanner and the writer themselves. Both live in apcore-toolkit; their behaviour, the
   `module_id` derivation algorithm, and the `metadata` execution contract (`http_method` /
   `url_path`) are specified in
-  [`apcore-toolkit/docs/features/openapi-scanner.md`](https://github.com/aiperceivable/apcore-toolkit/blob/main/docs/features/openapi-scanner.md)
+  [`apcore-toolkit/docs/features/openapi-scanner.md`](../../toolkit/features/openapi-scanner.md)
   and pinned by that repository's 33-case conformance corpus (`openapi_scan.json` 2.0.0) — as is,
   since apcore-toolkit 0.13.0, the normalisation of every emitted `module_id` into apcore's
   Canonical ID alphabet. This spec does not restate them.
@@ -123,7 +123,7 @@ becomes `pet_store.…` and a hook returning `MyThing` yields `my_thing`. It als
 own `deduplicate_ids`, so a collision normalisation creates (`listPets` and `list-pets` both become
 `list_pets`) is resolved by the usual `_2` suffix and rename warning. The algorithm, its pinned
 regexes and its conformance corpus belong to apcore-toolkit —
-[`openapi-scanner.md` § `module_id` Derivation](https://github.com/aiperceivable/apcore-toolkit/blob/main/docs/features/openapi-scanner.md#module_id-derivation)
+[`openapi-scanner.md` § `module_id` Derivation](../../toolkit/features/openapi-scanner.md#module_id-derivation)
 — and this spec does not restate them.
 
 **The bridge registers the scanner's IDs as emitted.** It applies no projection of its own and

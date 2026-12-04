@@ -5024,7 +5024,7 @@ See Section 1.4 for all referenced documents and specifications.
 
 ### 10.3 apcore API Surface Used by apcore-mcp
 
-The following apcore-python APIs are consumed by apcore-mcp. Verified against source code at `/Users/tercel/WorkSpace/aiperceivable/apcore-python/src/apcore/`.
+The following apcore-python APIs are consumed by apcore-mcp. Verified against the `apcore` package source (https://github.com/apstack/apcore).
 
 ```python
 # Registry (apcore.registry.registry.Registry)

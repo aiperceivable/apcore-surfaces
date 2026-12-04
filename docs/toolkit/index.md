@@ -1,71 +1,63 @@
 <div align="center">
-  <img src="./assets/apcore-toolkit-logo.svg" alt="apcore logo" width="200"/>
+  <img src="./assets/apcore-toolkit-logo.svg" alt="apcore-toolkit logo" width="200"/>
 </div>
 
 # apcore-toolkit
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Python Version](https://img.shields.io/badge/python-3.11%2B-blue)](https://github.com/apstack/apcore-surfaces/tree/main/python/src/apcore_surfaces/toolkit)
-[![Python SDK](https://img.shields.io/badge/python_sdk-0.1.0-green)](https://github.com/apstack/apcore-surfaces/tree/main/python/src/apcore_surfaces/toolkit)
-[![TypeScript Version](https://img.shields.io/badge/typescript-5.0%2B-blue)](https://github.com/apstack/apcore-surfaces/tree/main/typescript/src/toolkit)
-[![TypeScript SDK](https://img.shields.io/badge/typescript_sdk-0.1.0-green)](https://github.com/apstack/apcore-surfaces/tree/main/typescript/src/toolkit)
-[![Rust Version](https://img.shields.io/badge/rust-1.88%2B-blue)](https://github.com/apstack/apcore-surfaces/tree/main/rust/src/toolkit)
-[![Rust SDK](https://img.shields.io/badge/rust_sdk-0.1.0-green)](https://github.com/apstack/apcore-surfaces/tree/main/rust/src/toolkit)
-[![apcore](https://img.shields.io/badge/apcore-0.34.1-orange)](https://github.com/aiperceivable/apcore)
+**The metadata half of APCore Surfaces: scan capabilities, normalise them into
+`ScannedModule` values, and render or register them for any surface.**
 
-**apcore-toolkit** is a cross-language metadata pipeline for the [apcore](https://github.com/aiperceivable/apcore) ecosystem. It turns framework routes, convention-based functions, or complete OpenAPI 3.0/3.1 documents into portable `ScannedModule` values, then refines, presents, exports, or registers them for downstream surfaces.
+The Toolkit is a library, not a protocol server. It is what MCP, A2A, CLI, and the
+framework integrations use to answer one question: *what capabilities exist, and how
+should each one be described to a caller?* If you are building your own adapter, start
+here instead of reimplementing scanners and formatters.
 
-Available in:
-- [🐍 Python](https://github.com/apstack/apcore-surfaces/tree/main/python/src/apcore_surfaces/toolkit)
-- [📘 TypeScript](https://github.com/apstack/apcore-surfaces/tree/main/typescript/src/toolkit)
-- [🦀 Rust](https://github.com/apstack/apcore-surfaces/tree/main/rust/src/toolkit)
+**Use the Toolkit when** you need metadata work — scanning a framework's routes, turning
+an OpenAPI document into modules, generating bindings, or producing identical bytes in
+several languages. **Use an adapter instead** when you need a transport. See
+[Choose your surface](../choose-surface.md).
 
 ---
 
-## Key Features
+## Install
 
-- **🚀 Multi-Language Support**: Implementation available for [🐍 Python](https://github.com/apstack/apcore-surfaces/tree/main/python/src/apcore_surfaces/toolkit), [📘 TypeScript](https://github.com/apstack/apcore-surfaces/tree/main/typescript/src/toolkit), and [🦀 Rust](https://github.com/apstack/apcore-surfaces/tree/main/rust/src/toolkit).
-- **🔍 Smart Scanning**: Abstract base classes for framework scanners with filtering and deduplication.
-- **📄 OpenAPI Scanning**: Scan a whole OpenAPI 3.x document into one module per operation with byte-identical module-ID derivation across Python, TypeScript, and Rust.
-- **📦 Output & Runtime Registration**: Writers for YAML bindings, language-specific wrappers, direct Registry registration, and HTTP-proxied remote APIs.
-- **🛠️ Schema & Metadata Utilities**: Extract and resolve schemas, apply display overlays, and optionally enrich metadata with AI.
-- **🤖 AI Enhancement**: Built-in `AIEnhancer` with local SLM support, pluggable `Enhancer` protocol, and [apcore-refinery](https://github.com/aiperceivable/apcore-refinery) for production use.
-- **📝 Portable Presentation Contracts**: Convert modules to LLM-ready Markdown, SKILL.md, CLI table rows, canonical CSV/JSONL, or a byte-equivalent TUI view model.
-- **📈 Standalone Prometheus HTTP Listener**: Serve Core's `render_prometheus_metrics` output on `/metrics`, `/healthz`, and `/readyz` via `create_prometheus_server` / `createPrometheusServer` / `PrometheusServer`.
-- **✅ Cross-SDK Conformance**: Shared fixtures keep Python, TypeScript, and Rust behaviour aligned where downstream consumers depend on identical output.
-- **📊 Byte-Equivalent Tabular Formatters** _(v0.7.0)_: `format_csv` / `format_jsonl` produce identical bytes across Python / TypeScript / Rust, asserted via a shared conformance corpus. Replaces per-SDK reimplementations that had diverged on header derivation, line endings, and nested-value serialization.
-
----
-
-## Installation
-
-=== "🐍 Python"
+=== "Python"
 
     ```bash
     pip install apcore-surfaces
     ```
-    Requires Python 3.11+ and apcore 0.34.1.
 
-=== "📘 TypeScript"
+    Requires Python 3.11+ and Core 0.34.1. The base install is the Toolkit; add
+    `[mcp]`, `[a2a]`, or `[cli]` for the adapters.
+
+=== "TypeScript"
 
     ```bash
     npm install apcore-surfaces
     ```
-    Requires Node.js 20.10+ and apcore-js 0.34.1.
 
-=== "🦀 Rust"
+    Requires Node.js 20.10+ and Core 0.34.1. Browser and worker code should import from
+    `apcore-surfaces/toolkit/browser`.
+
+=== "Rust"
 
     ```toml
     [dependencies]
     apcore-surfaces = "0.1"
     ```
-    Requires Rust 1.88+ and apcore 0.34.1.
+
+    Requires Rust 1.88+ and Core 0.34.1. Enable `http-proxy` for
+    `HTTPProxyRegistryWriter`, `device-auth` for the device authorization client, and
+    `prometheus-server` for the metrics listener.
 
 ---
 
-## Quick Example
+## Quick example
 
-=== "🐍 Python"
+Subclass `BaseScanner` and return `ScannedModule` values. Everything downstream — YAML
+bindings, wrapper code, registry registration, Markdown — consumes that list.
+
+=== "Python"
 
     ```python
     from apcore_surfaces.toolkit import BaseScanner, ScannedModule
@@ -82,11 +74,13 @@ Available in:
                 )
             ]
 
-    scanner = MyScanner()
-    modules = scanner.scan()
+        def get_source_name(self):
+            return "my-framework"
+
+    modules = MyScanner().scan()
     ```
 
-=== "📘 TypeScript"
+=== "TypeScript"
 
     ```typescript
     import { BaseScanner, ScannedModule, createScannedModule } from "apcore-surfaces/toolkit";
@@ -103,13 +97,16 @@ Available in:
           }),
         ];
       }
+
+      getSourceName(): string {
+        return "my-framework";
+      }
     }
 
-    const scanner = new MyScanner();
-    const modules = scanner.scan();
+    const modules = new MyScanner().scan();
     ```
 
-=== "🦀 Rust"
+=== "Rust"
 
     ```rust
     use apcore_surfaces::toolkit::{BaseScanner, ScannedModule};
@@ -137,23 +134,70 @@ Available in:
         }
         fn source_name(&self) -> &str { "my-framework" }
     }
-
-    #[tokio::main]
-    async fn main() -> Result<(), Box<dyn std::error::Error>> {
-        let scanner = MyScanner;
-        let modules = scanner.scan(&()).await?;
-        println!("{} modules", modules.len());
-        Ok(())
-    }
     ```
+
+From there, pick an output:
+
+| Output | Component | Use when |
+| --- | --- | --- |
+| `.binding.yaml` files | `YAMLWriter` / `BindingLoader` | You want declarative modules loaded by Core |
+| Python / TypeScript / Rust wrappers | `PythonWriter`, `TypeScriptWriter`, `RustWriter` | You want generated code in your repository |
+| Direct registration | `RegistryWriter` | You already own the process |
+| HTTP proxy modules | `HTTPProxyRegistryWriter` | The capability is a remote HTTP API |
+| Markdown / SKILL.md / CSV / JSONL / TUI view model | `format_*`, `modules_to_view_model` | You need identical bytes across SDKs |
+
+The [Toolkit quickstart](getting-started.md) walks through each one.
 
 ---
 
-## Byte-Equivalent Tabular Formats (v0.7.0)
+## Core modules
 
-`format_csv` and `format_jsonl` emit identical bytes across Python / TypeScript / Rust for the same input. Consumers (apcore-cli, apcore-mcp, apcore-a2a, downstream CLIs) MUST delegate to these formatters rather than reimplementing — a shared conformance corpus at `conformance/fixtures/format_csv.json` and `format_jsonl.json` is run by every SDK to assert byte-identity.
+| Module | Description |
+| --- | --- |
+| `ScannedModule` | Canonical model for a discovered capability |
+| `BaseScanner` | Abstract base/trait for framework scanners |
+| `YAMLWriter` | Generates `.binding.yaml` files for `apcore.BindingLoader` |
+| `BindingLoader` | Parses `.binding.yaml` files back into `ScannedModule` values (the pure-data inverse of `YAMLWriter`); loose/strict modes, caller-supplied `pattern` honouring apcore's `bindings.pattern`, round-trip with `display`, `annotations`, and `metadata` |
+| `PythonWriter` | Generates `@module`-decorated Python wrapper files |
+| `TypeScriptWriter` | Generates `@module`-decorated TypeScript wrapper files |
+| `RustWriter` | Rust only: generates a `.rs` handler stub per module |
+| `RegistryWriter` | Registers modules directly into an `apcore.Registry` |
+| `HTTPProxyRegistryWriter` | Registers HTTP proxy modules that forward to a running API (Rust needs the `http-proxy` feature) |
+| `DisplayResolver` | Resolves the sparse `display` overlay into `metadata["display"]` |
+| `ConventionScanner` | Scans a `commands/` directory of plain Python functions into modules (Python only) |
+| `OpenAPIScanner` / `derive_module_id` / `load_spec` | Turns an OpenAPI 3.0/3.1 document into one `ScannedModule` per operation, with identical IDs across SDKs |
+| `enrich_schema_descriptions` | Merges docstring parameter descriptions into JSON Schema properties |
+| `Enhancer` / `AIEnhancer` | Pluggable metadata enrichment and its built-in implementation |
+| `WriteResult` / `WriteError` | Writer outcome type and error |
+| `Verifier` / `VerifyResult` | Pluggable output verification |
+| `to_markdown`, `format_module(s)`, `format_csv`, `format_jsonl` | Portable presentation contracts |
+| `TuiViewModel` / `modules_to_view_model` / `format_view_model` | Byte-equivalent module-list view shape for table renderers |
 
-=== "🐍 Python"
+### Language availability
+
+Most components ship in all three SDKs. The deliberate exception is the convention
+scanner, which depends on Python-specific introspection.
+
+| Component | Python | TypeScript | Rust | Why |
+| --- | --- | --- | --- | --- |
+| `BaseScanner` | ✅ | ✅ | ✅ | Generic framework-scanner abstraction |
+| `ConventionScanner` | ✅ | ❌ | ❌ | Walks `pydantic.BaseModel` subclasses and infers schema from type annotations. TypeScript has no pydantic equivalent; Rust framework adapters (`axum-apcore`, `actix-apcore`) own their own scanners. |
+| `RustWriter` | ❌ | ❌ | ✅ | Generates Rust handler stubs; no equivalent output in the other languages |
+
+**TypeScript replacement for convention scanning**: declare endpoint metadata in
+`.binding.yaml` and load it with `BindingLoader`. Framework-specific adapters (Express,
+Fastify, Hono) should implement `BaseScanner` against their native route registry.
+
+---
+
+## Byte-equivalent formats
+
+`format_csv` and `format_jsonl` emit identical bytes in Python, TypeScript, and Rust. All
+adapters delegate to them rather than reimplementing, and the shared fixtures
+`conformance/toolkit/fixtures/format_csv.json` and `format_jsonl.json` are run by every
+SDK.
+
+=== "Python"
 
     ```python
     from apcore_surfaces.toolkit import format_csv, format_jsonl
@@ -168,7 +212,7 @@ Available in:
     # 2,Second,82,later-only field\r\n
     ```
 
-=== "📘 TypeScript"
+=== "TypeScript"
 
     ```typescript
     import { formatCsv, formatJsonl } from "apcore-surfaces/toolkit";
@@ -180,7 +224,7 @@ Available in:
     process.stdout.write(formatCsv(rows));
     ```
 
-=== "🦀 Rust"
+=== "Rust"
 
     ```rust
     use apcore_surfaces::toolkit::format_csv;
@@ -194,112 +238,70 @@ Available in:
     print!("{}", format_csv(&rows, false));
     ```
 
-Key contract guarantees:
+Contract guarantees:
 
-- **CSV header = union of keys across all rows** (insertion-order). Rows missing a key emit an empty cell — no silent data loss when rows are heterogeneous.
-- **Nested values = canonical compact JSON** in the cell (matching `JSON.stringify`). No Python repr `{'k': 'v'}`, no `[object Object]`.
-- **RFC 4180 CRLF** terminator for CSV; LF for JSONL (JSONL convention).
-- **Whole-number floats** render as integers (matching JS `JSON.stringify(1.0) === "1"`); NaN/Infinity → empty cell / `null`.
-- **Insertion-order keys** in JSONL output (Python `dict`, JS object order, Rust `serde_json` `preserve_order`).
-- **Optional UTF-8 BOM** on CSV via `bom=True` for Excel-locale users; default off for pipeline consumers.
+- **CSV header = union of keys across all rows**, in insertion order. A missing key
+  emits an empty cell, so heterogeneous rows never lose data.
+- **Nested values = canonical compact JSON** inside the cell — no Python `repr`, no
+  `[object Object]`.
+- **RFC 4180 CRLF** for CSV; **LF** for JSONL.
+- **Whole-number floats render as integers**; `NaN`/`Infinity` become an empty cell or
+  `null`.
+- **Insertion-order keys** in JSONL.
+- **Optional UTF-8 BOM** on CSV (`bom=True`) for spreadsheet tools; off by default.
 
-See [`docs/features/formatting.md`](features/formatting.md) and [`docs/reference/conformance.md`](reference/conformance.md) for the full presentation and compatibility contracts.
+YAML byte-equivalence is intentionally out of scope: each language's YAML library emits
+different styles for the same input.
 
-> **YAML byte-equivalence is deferred.** Each idiomatic YAML library (PyYAML, js-yaml, serde_yaml_ng) emits different forms even for identical input; a custom canonical emitter is a planned follow-up. YAML output today is SDK-native and may differ across languages.
+### Who owns which format
 
-### Format ownership across the ecosystem
+| Format | Owner | Reason |
+| --- | --- | --- |
+| `json` | each consumer | Single-language stdlib; no cross-SDK byte requirement |
+| `table` | each consumer | Terminal renderer specific (`rich`, `cli-table3`, `comfy-table`) |
+| `yaml` | each consumer | Deferred, see above |
+| `csv` | **Toolkit** (`format_csv`) | RFC 4180 + canonical JSON cells + CRLF |
+| `jsonl` | **Toolkit** (`format_jsonl`) | Canonical compact JSON + LF + `NaN` → `null` |
+| `markdown` | **Toolkit** (`format_module(s)`) | LLM-ready prose with prompt-injection guards |
+| `skill` | **Toolkit** (`format_module(s)`) | Markdown body plus vendor-neutral YAML frontmatter |
 
-| Format | Lives in | Owner reasoning |
-|---|---|---|
-| `json` | each consumer (`apcore-cli`, `apcore-mcp`, …) | Single-language stdlib (`JSON.stringify` / `json.dumps`); no cross-SDK byte-equivalence requirement |
-| `table` | each consumer | Terminal-rendering library specific (`rich`, `cli-table3`, `comfy-table`) — presentation is the whole point |
-| `yaml` | each consumer + their YAML lib | See deferred note above — not yet byte-equivalent |
-| `csv` | **apcore-toolkit** (`format_csv`) | RFC 4180 + canonical compact JSON for nested cells + CRLF terminator — divergence between SDKs was a real bug pre-v0.7.0 |
-| `jsonl` | **apcore-toolkit** (`format_jsonl`) | Canonical compact JSON per row + LF terminator + NaN/Inf → null — same byte-equivalence requirement |
-| `markdown` | **apcore-toolkit** (`format_module(s)`) | Surface-aware LLM-ready prose; annotation summary + example dropping + prompt-injection guards are part of the cross-SDK contract |
-| `skill` | **apcore-toolkit** (`format_module(s)`) | Same body as `markdown` wrapped in vendor-neutral YAML frontmatter; loadable by Claude Code / Gemini CLI without per-vendor branching |
-
-**Decision rule for contributors adding a new format**: ask *"do two
-consumers — one written in Python and one in Rust — need to produce
-identical bytes?"*. If **yes** → contribute the implementation to
-`apcore-toolkit` and add a conformance fixture under
-`conformance/fixtures/`. If **no** → the format is presentation-local
-and belongs in the consuming CLI / bridge / app.
-
-The mirror table also lives in
-[`apcore-cli/docs/features/output-formatter.md`](https://github.com/aiperceivable/apcore-cli/blob/main/docs/features/output-formatter.md)
-§ 4.1.
+**Rule for contributors adding a format**: ask whether a Python consumer and a Rust
+consumer must produce identical bytes. If yes, implement it in the Toolkit and add a
+fixture under `conformance/toolkit/fixtures/`. If no, it belongs in the consuming
+program. The same table appears in
+[Output Formatter](../cli/features/output-formatter.md).
 
 ---
 
-## Core Modules
+## Version compatibility
 
-| Module | Description |
-|--------|-------------|
-| `ScannedModule` | Canonical model representing a discovered capability |
-| `BaseScanner` | Abstract base class for framework scanners |
-| `YAMLWriter` | Generates `.binding.yaml` files for `apcore.BindingLoader` |
-| `BindingLoader` | Parses `.binding.yaml` files back into `ScannedModule` objects (pure-data inverse of `YAMLWriter`); loose/strict modes; caller-supplied `pattern` honouring apcore's `bindings.pattern`; round-trip with `display`, `annotations`, `metadata` |
-| `PythonWriter` | Generates `@module`-decorated Python wrapper files |
-| `TypeScriptWriter` | Generates `@module`-decorated TypeScript wrapper files |
-| `RegistryWriter` | Registers modules directly into an `apcore.Registry` |
-| `HTTPProxyRegistryWriter` | Registers HTTP proxy modules that forward requests to a running API (Python, TypeScript, and Rust — TypeScript uses global `fetch` available in Node 20.10+; Rust requires the `http-proxy` Cargo feature) |
-| `to_markdown` | Converts arbitrary dicts to Markdown with depth control and table heuristics |
-| `format_csv` _(v0.7.0)_ | Byte-equivalent RFC 4180 CSV emitter. Header = union of keys across all rows; canonical compact JSON for nested cells; CRLF terminator; optional UTF-8 BOM. |
-| `format_jsonl` _(v0.7.0)_ | Byte-equivalent JSON Lines emitter. Canonical compact JSON per row, LF terminator, insertion-order preserved, NaN/Inf → null. |
-| `enrich_schema_descriptions` | Merges docstring parameter descriptions into JSON Schema properties |
-| `Enhancer` | Protocol/interface for pluggable metadata enrichment (see [AI Enhancement](ai-enhancement.md)) |
-| `AIEnhancer` | Built-in `Enhancer` implementation using OpenAI-compatible local APIs |
-| `WriteResult` | Dataclass representing the outcome of a writer operation |
-| `WriteError` | Exception raised when a writer fails due to I/O or other errors |
-| `Verifier` / `VerifyResult` | Protocol and result type for pluggable output verification |
-| `DisplayResolver` | Sparse binding.yaml display overlay — resolves surface-facing alias, description, guidance, tags into `metadata["display"]` |
-| `ConventionScanner` | Scans a `commands/` directory of plain Python files for public functions and converts them to `ScannedModule` instances with schema inferred from type annotations |
-| `OpenAPIScanner` / `derive_module_id` / `load_spec` _(v0.11.0)_ | Turns a whole OpenAPI 3.0/3.1 document into one `ScannedModule` per operation, with byte-identical module-ID derivation across all three SDKs. See [`docs/features/openapi-scanner.md`](features/openapi-scanner.md). |
-| `TuiViewModel` / `modules_to_view_model` / `format_view_model` _(v0.11.0)_ | Byte-equivalent module-list view shape (columns, rows, filter/sort/color-by-tag semantics) shared by all three SDKs' table renderers. See [`docs/features/tui-view-model.md`](features/tui-view-model.md). |
-| `RustWriter` | Rust-only: generates a `.rs` handler stub (`todo!(...)` body) per module, providing structural parity with `PythonWriter`/`TypeScriptWriter`. See [`docs/features/output-writers.md`](features/output-writers.md#rustwriter). |
+Surfaces `0.1.0` targets Core `0.34.1` in Python, TypeScript, and Rust. Each language SDK
+is versioned independently, and the Toolkit in each language ships inside that SDK. See
+[Upgrade to the unified SDK](../migration/unified-sdk.md).
 
-### Per-language module availability (tri-language parity)
+## Documentation map
 
-Most modules above ship in all three SDKs (`apcore-toolkit-python`,
-`apcore-toolkit-typescript`, `apcore-toolkit-rust`). The exception is
-the convention scanner, which is intentionally **not** uniform across
-languages — it relies on language-specific introspection that does not
-port cleanly.
+| I want to… | Read |
+| --- | --- |
+| Build a scanner and write outputs | [Toolkit quickstart](getting-started.md) |
+| Know what belongs here and what does not | [Scope & Boundaries](scope.md) |
+| See every capability | [Feature Map](features/overview.md) |
+| Turn an OpenAPI document into modules | [OpenAPI Scanner](features/openapi-scanner.md) |
+| Override names per surface | [Display Overlay](features/display-overlay.md) |
+| Render Markdown, CSV, JSONL, SKILL.md | [Surface Formatting](features/formatting.md) |
+| Fill metadata gaps with a local model | [AI Enhancement](ai-enhancement.md) |
+| Check cross-SDK guarantees | [Cross-SDK Conformance](reference/conformance.md) |
 
-| Module | Python | TypeScript | Rust | Rationale |
-|---|---|---|---|---|
-| `BaseScanner` (abstract base) | ✅ | ✅ | ✅ | Generic framework-scanner trait — object-safe in all languages |
-| `ConventionScanner` (pydantic-based plain-functions scanner) | ✅ | ❌ **intentionally absent** | ❌ **intentionally absent** | The scanner walks `pydantic.BaseModel` subclasses for endpoint metadata and infers JSON Schema from type annotations. TypeScript has no pydantic equivalent (TypeBox / Zod are runtime-shape-distinct); Rust framework adapters live in separate crates (`axum-apcore`, `actix-apcore`) and own their own scanner logic. See `apcore-toolkit-typescript/src/index.ts` § "Tri-language parity note" and `apcore-toolkit-rust/src/scanner.rs` for the source-level notes. |
+## Related
 
-**Replacement for TypeScript framework integrators**: use `YAMLWriter`
-to declaratively express endpoint metadata in a `.binding.yaml` file and
-let `BindingLoader` parse it back. The binding-loader pipeline is the
-TypeScript-friendly equivalent of convention scanning. Framework-specific
-TypeScript adapters (Express, Fastify, Hono) should provide their own
-`BaseScanner` implementation that walks the framework's native route
-registry rather than try to mimic the pydantic pattern.
-
----
-
-## Version Compatibility
-
-<a id="known-consumer-pin-divergence-tracked-as-issue-68"></a>
-
-APCore Surfaces `0.1.0` uses Core `0.34.1` in Python, Rust, and TypeScript. The Toolkit and the three adapters ship together and use the same Toolkit implementation in each language. See the [upgrade guide](../migration/unified-sdk.md) for dependency, import, and feature names.
-
----
-
-## Documentation
-
-- **[Getting Started Guide](getting-started.md)** — Installation and core usage
-- **[Features Overview](features/overview.md)** — Detailed look at toolkit capabilities
-- **[Cross-SDK Conformance](reference/conformance.md)** — Shared fixtures, compatibility tiers, and ownership rules
-- **[AI Enhancement Guide](ai-enhancement.md)** — Enhancer protocol, built-in AIEnhancer, and apcore-refinery
-- **[Changelog](changelog.md)**
-
----
+| Project | Description |
+| --- | --- |
+| [apcore](https://apcore.apstack.org/) | Runtime, specification, and SDKs |
+| [apcore-mcp](../mcp/index.md) | MCP and OpenAI tools built on the Toolkit |
+| [apcore-a2a](../a2a/index.md) | A2A adapter built on the Toolkit |
+| [apcore-cli](../cli/index.md) | CLI adapter built on the Toolkit |
+| [apcore-refinery](https://github.com/aiperceivable/apcore-refinery) | Production metadata enhancement |
 
 ## License
 
-Apache-2.0
+Apache-2.0. See the [LICENSE](https://github.com/apstack/apcore-surfaces/blob/main/LICENSE).

@@ -1,7 +1,21 @@
-# apcore-cli-typescript Examples
+# CLI examples (TypeScript)
 
-This directory provides reference module implementations for the TypeScript CLI port,
-mirroring `apcore-cli-python/examples/` and `apcore-cli-rust/examples/`.
+Runnable module implementations for the TypeScript CLI, mirroring
+`python/examples/cli/` and `rust/examples/cli/` in this repository.
+
+## Quick start
+
+From the repository root:
+
+```bash
+pnpm --dir typescript install --frozen-lockfile
+pnpm --dir typescript exec node --import tsx examples/cli/create-cli.ts math add --a 5 --b 10
+# {"sum": 15}
+```
+
+`create-cli.ts` registers the example modules and hands them to `createCli()`.
+The same runner accepts the built-in commands, for example
+`… examples/cli/create-cli.ts apcli list --format table`.
 
 ## Layout
 
