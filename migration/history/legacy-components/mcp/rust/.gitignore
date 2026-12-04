@@ -1,9 +1,0 @@
-/target
-*.swp
-*.swo
-*~
-.DS_Store
-.idea/
-.vscode/
-.claude/
-*.log
