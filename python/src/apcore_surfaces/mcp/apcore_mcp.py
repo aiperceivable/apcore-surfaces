@@ -996,7 +996,7 @@ class APCoreMCP:
         allow_execute: bool = False,
         explorer_title: str = "APCore MCP Explorer",
         explorer_project_name: str | None = "apcore-mcp",
-        explorer_project_url: str | None = "https://github.com/aiperceivable/apcore-surfaces/tree/main/mcp/python",
+        explorer_project_url: str | None = "https://github.com/apstack/apcore-surfaces/tree/main/python/src/apcore_surfaces/mcp",
         output_format: str | None = None,
     ) -> None:
         """Launch the MCP server (blocking).
@@ -1075,7 +1075,7 @@ class APCoreMCP:
         allow_execute: bool = False,
         explorer_title: str = "APCore MCP Explorer",
         explorer_project_name: str | None = "apcore-mcp",
-        explorer_project_url: str | None = "https://github.com/aiperceivable/apcore-surfaces/tree/main/mcp/python",
+        explorer_project_url: str | None = "https://github.com/apstack/apcore-surfaces/tree/main/python/src/apcore_surfaces/mcp",
         output_format: str | None = None,
     ) -> AsyncIterator[Starlette]:
         """Build an MCP Starlette ASGI app for embedding into a larger service.

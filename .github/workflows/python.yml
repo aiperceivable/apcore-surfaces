@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: &paths
       - 'python/**'
-      - 'mcp/examples/management-reference/**'
+      - 'python/examples/mcp/management-reference/**'
       - 'conformance/**'
       - 'assets/**'
       - 'scripts/release.py'
@@ -90,7 +90,7 @@ jobs:
       - name: Verify the reference with modern and legacy clients
         shell: bash
         run: |
-          example=mcp/examples/management-reference
+          example=python/examples/mcp/management-reference
           modern="$RUNNER_TEMP/mcp-management-modern"
           legacy="$RUNNER_TEMP/mcp-management-legacy"
           python -m venv "$modern"

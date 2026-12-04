@@ -171,7 +171,7 @@ ACL, and approval decisions apply in both cases.
 
 ## Reference implementation for #113
 
-The example under `mcp/examples/management-reference` uses the official MCP Python SDK's discovery
+The example under `python/examples/mcp/management-reference` uses the official MCP Python SDK's discovery
 and legacy handshake handlers. It exposes the management projection over stdio and uses the existing
 Core Executor with a host-selected demo identity.
 

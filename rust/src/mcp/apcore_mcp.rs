@@ -220,7 +220,7 @@ impl Default for APCoreMCPConfig {
             explorer_title: "APCore MCP Explorer".to_string(),
             explorer_project_name: Some("apcore-mcp".to_string()),
             explorer_project_url: Some(
-                "https://github.com/aiperceivable/apcore-surfaces/tree/main/mcp/rust".to_string(),
+                "https://github.com/apstack/apcore-surfaces/tree/main/rust/src/mcp".to_string(),
             ),
             allow_execute: false,
             output_format: crate::mcp::server::router::OutputFormat::Json,
@@ -4019,7 +4019,7 @@ mod tests {
         assert_eq!(cfg.explorer_project_name.as_deref(), Some("apcore-mcp"));
         assert_eq!(
             cfg.explorer_project_url.as_deref(),
-            Some("https://github.com/aiperceivable/apcore-surfaces/tree/main/mcp/rust")
+            Some("https://github.com/apstack/apcore-surfaces/tree/main/rust/src/mcp")
         );
         assert!(!cfg.allow_execute);
     }
