@@ -1,0 +1,40 @@
+use std::env;
+use std::path::{Path, PathBuf};
+
+fn main() {
+    let crate_root =
+        PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("Cargo manifest directory"));
+    let checkout_root = crate_root.parent().unwrap_or(&crate_root);
+    println!("cargo:rerun-if-changed=build.rs");
+
+    // The published crate contains the same fixtures as the repository checkout.
+    let fixture_root = if crate_root.join("conformance").is_dir() {
+        &crate_root
+    } else {
+        checkout_root
+    };
+    println!(
+        "cargo:rustc-env=APCORE_SURFACES_FIXTURE_ROOT={}",
+        fixture_root.display()
+    );
+
+    if env::var_os("CARGO_FEATURE_A2A").is_some() {
+        let explorer_path = Path::new("assets/a2a/explorer/index.html");
+        let packaged = crate_root.join(explorer_path);
+        let explorer = if packaged.is_file() {
+            packaged
+        } else {
+            checkout_root.join(explorer_path)
+        };
+        assert!(
+            explorer.is_file(),
+            "Missing A2A Explorer asset at {}. Stage the release with scripts/stage-rust-release.py before packaging.",
+            explorer.display()
+        );
+        println!("cargo:rerun-if-changed={}", explorer.display());
+        println!(
+            "cargo:rustc-env=APCORE_SURFACES_EXPLORER={}",
+            explorer.display()
+        );
+    }
+}

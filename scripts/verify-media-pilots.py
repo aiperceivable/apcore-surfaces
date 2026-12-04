@@ -1,6 +1,6 @@
 """Verify reuse of an identity-bound media store through Python MCP and A2A.
 
-With compatible apcore, apcore-mcp, and apcore-a2a installed, run
+With compatible apcore and apcore-surfaces[mcp,a2a] installed, run
 `python scripts/verify-media-pilots.py`. The A2A URL is fixture metadata;
 both protocol requests run in process and the URL is never fetched.
 Use `--artifact-ref` with the matching Core candidate to verify the typed reference.
@@ -16,12 +16,12 @@ from typing import Annotated, Any
 
 import httpx
 from apcore import ACL, ACLRule, APCore, Identity
-from apcore_a2a import A2AServerFactory, ArtifactLinkPolicy, HostedArtifact
-from apcore_mcp import APCoreMCP, MCPArtifactStore
-from apcore_mcp.artifacts import ARTIFACT_URI_PREFIX
+from apcore_surfaces.a2a import A2AServerFactory, ArtifactLinkPolicy, HostedArtifact
+from apcore_surfaces.mcp import APCoreMCP, MCPArtifactStore
+from apcore_surfaces.mcp.artifacts import ARTIFACT_URI_PREFIX
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
-from mcp.shared.exceptions import McpError
+from mcp.shared.exceptions import MCPError
 from mcp.types import BlobResourceContents, ResourceLink
 from pydantic import BaseModel, Field, WithJsonSchema
 from starlette.types import ASGIApp
@@ -76,11 +76,7 @@ async def mcp_session(app: ASGIApp, credential: str) -> AsyncIterator[ClientSess
         ) as http_client,
         streamable_http_client(
             "http://localhost/mcp/", http_client=http_client, terminate_on_close=False
-        ) as (
-            read,
-            write,
-            _,
-        ),
+        ) as (read, write),
         ClientSession(read, write) as session,
     ):
         await session.initialize()
@@ -93,12 +89,12 @@ async def check_mcp(
     async with mcp.async_serve() as app:
         async with mcp_session(app, "owner") as session:
             result = await session.call_tool(MODULE_ID, {})
-            assert not result.isError and result.structuredContent == expected
+            assert not result.is_error and result.structured_content == expected
             links = [part for part in result.content if isinstance(part, ResourceLink)]
             if project_link:
                 (link,) = links
                 assert str(link.uri) == uri
-                assert (link.name, link.mimeType, link.size) == (
+                assert (link.name, link.mime_type, link.size) == (
                     FILENAME,
                     MEDIA_TYPE,
                     len(PAYLOAD),
@@ -106,18 +102,18 @@ async def check_mcp(
                 (resource,) = (await session.read_resource(uri)).contents
                 assert isinstance(resource, BlobResourceContents)
                 assert (
-                    resource.mimeType == MEDIA_TYPE
+                    resource.mime_type == MEDIA_TYPE
                     and base64.b64decode(resource.blob) == PAYLOAD
                 )
             else:
                 assert not links
         async with mcp_session(app, "foreign") as session:
             result = await session.call_tool(MODULE_ID, {})
-            assert not result.isError and result.structuredContent == expected
+            assert not result.is_error and result.structured_content == expected
             assert not any(isinstance(part, ResourceLink) for part in result.content)
             try:
                 await session.read_resource(uri)
-            except McpError as error:
+            except MCPError as error:
                 assert "Artifact not found" in error.error.message
             else:
                 raise AssertionError("The foreign authority read the MCP resource")

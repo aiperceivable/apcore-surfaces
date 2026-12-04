@@ -1,0 +1,106 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "apcore-surfaces"
+version = "0.1.0"
+description = "Toolkit and MCP, A2A, and CLI adapters for APCore"
+requires-python = ">=3.11"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "apstack", email = "team@apstack.org" }]
+dependencies = [
+    "apcore==0.34.1",
+    "pydantic>=2.0",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+mcp = [
+    "apcore[config,discovery]==0.34.1",
+    "mcp==2.3.0",
+    "jsonschema>=4.20,<5",
+    "referencing>=0.30,<1",
+    "mcp-embedded-ui>=0.5.0",
+    "PyJWT>=2.0",
+    "starlette>=0.40.0",
+    "uvicorn>=0.30.0",
+]
+a2a = [
+    "apcore[config,discovery]==0.34.1",
+    "a2a-sdk[http-server]==1.4.0",
+    "starlette>=0.40.0",
+    "uvicorn>=0.30.0",
+    "httpx>=0.27.0",
+    "PyJWT>=2.0",
+]
+cli = [
+    "apcore[config,discovery]==0.34.1",
+    "click>=8.1",
+    "cryptography>=41.0",
+    "httpx>=0.24",
+    "jsonschema>=4.20",
+    "keyring>=24.0",
+    "rich>=13.0",
+]
+openapi = ["httpx>=0.24"]
+http-proxy = ["httpx>=0.24"]
+auth = ["httpx>=0.24"]
+json-schema = ["jsonschema>=4.0"]
+all = ["apcore-surfaces[mcp,a2a,cli,openapi,http-proxy,auth,json-schema]"]
+
+[project.scripts]
+apcore-mcp = "apcore_surfaces._commands:mcp"
+apcore-a2a = "apcore_surfaces._commands:a2a"
+apcore-cli = "apcore_surfaces._commands:cli"
+
+[project.urls]
+Homepage = "https://apstack.org"
+Repository = "https://github.com/apstack/apcore-surfaces"
+Documentation = "https://surfaces.apstack.org/"
+Issues = "https://github.com/apstack/apcore-surfaces/issues"
+
+[dependency-groups]
+dev = [
+    "aiohttp",
+    "apdev[dev]>=0.2.9",
+    "mypy>=1.0",
+    "pre-commit>=3.5",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.21",
+    "pytest-cov>=4.0",
+    "ruff>=0.9",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/apcore_surfaces"]
+
+[tool.hatch.build.hooks.custom]
+
+[tool.hatch.build.targets.sdist]
+include = ["README.md", "CHANGELOG.md", "pyproject.toml", "hatch_build.py", "LICENSE", "src/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+src = ["src", "tests"]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+
+[tool.apdev]
+base_package = "apcore_surfaces"
+src_dir = "src"

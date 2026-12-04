@@ -4,6 +4,8 @@
 
 # apcore-a2a (Rust)
 
+> Historical documentation for the standalone crate. The current Rust SDK uses [`apcore_surfaces::a2a`](../../rust/README.md).
+
 [![Crates.io](https://img.shields.io/crates/v/apcore-a2a)](https://crates.io/crates/apcore-a2a)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 

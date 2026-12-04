@@ -4,6 +4,8 @@
 
 # apcore-toolkit-python
 
+> Historical documentation for the standalone Python package. The current SDK uses [`apcore_surfaces.toolkit`](../../docs/toolkit/index.md).
+
 Python implementation of the [apcore-toolkit](https://github.com/aiperceivable/apcore-surfaces/tree/main/toolkit).
 
 Extracts ~1,400 lines of duplicated framework-agnostic logic from `django-apcore` and `flask-apcore` into a standalone Python package.

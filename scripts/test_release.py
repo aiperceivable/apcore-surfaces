@@ -1,0 +1,181 @@
+import hashlib
+import io
+import json
+import subprocess
+import tarfile
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import HTTPError, URLError
+
+import release
+
+
+def make_plan(versions, commit="a" * 40):
+    tags = {sdk: f"surfaces/{sdk}/v{version}" for sdk, version in versions.items()}
+    return {"package": release.NAME, "commit": commit, "versions": versions, "tags": tags}
+
+
+def create_manifest(plan):
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        for names in release.selected_artifacts(plan["versions"]).values():
+            for name in names:
+                (root / name).write_bytes(name.encode())
+        return release.release_manifest(root, plan)
+
+
+def registry_files(registry, version):
+    return {name: name for name in release.artifact_names(version)[registry]}
+
+
+class ReleaseVerificationTests(unittest.TestCase):
+    def setUp(self):
+        self.manifest = create_manifest(make_plan({"python": "0.1.1", "rust": "0.1.0", "typescript": "0.1.2"}))
+
+    def test_candidate_filename_follows_each_registry(self):
+        names = release.artifact_names("0.1.0-rc.2")
+        self.assertEqual(names["pypi"][0], "apcore_surfaces-0.1.0rc2-py3-none-any.whl")
+        self.assertEqual(names["npm"][0], "apcore-surfaces-0.1.0-rc.2.tgz")
+
+    def test_candidate_switch_preserves_extras_markers_and_features(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            python = root / "pyproject.toml"
+            rust = root / "Cargo.toml"
+            python.write_text('''[project]\ndependencies = ["apcore-surfaces[mcp,a2a]>=0.1.0,<0.2; python_version >= '3.11'"]\n''')
+            rust.write_text('[dependencies]\napcore-surfaces = { version = "0.1", features = ["mcp"] }\n')
+            for manifest in (python, rust):
+                release.allow_prerelease(manifest, "0.1.0-rc.2")
+            self.assertIn("apcore-surfaces[mcp,a2a]==0.1.0rc2; python_version", python.read_text())
+            self.assertIn('version = "=0.1.0-rc.2", features = ["mcp"]', rust.read_text())
+
+    def test_partial_publication_and_retry_are_reported_by_registry(self):
+        def download(name):
+            if name.endswith(".crate"):
+                raise HTTPError(name, 403, "Not published", {}, None)
+            if name.endswith(".tgz"):
+                raise URLError("Temporary outage")
+            return name.encode()
+
+        with patch.object(release, "registry_files", side_effect=registry_files), patch.object(release, "fetch", side_effect=download):
+            receipt = release.verify_manifest(self.manifest)
+        self.assertEqual(receipt["registries"], {
+            "pypi": {"status": "verified"}, "npm": {"status": "unreachable"}, "crates.io": {"status": "missing"},
+        })
+
+        with patch.object(release, "registry_files", side_effect=registry_files), patch.object(release, "fetch", side_effect=str.encode):
+            receipt = release.verify_manifest(self.manifest)
+        self.assertEqual({result["status"] for result in receipt["registries"].values()}, {"verified"})
+
+    def test_wrong_bytes_block_the_registry_receipt(self):
+        name = next(iter(self.manifest["files"]["npm"]))
+        self.manifest["files"]["npm"][name] = hashlib.sha256(b"unexpected").hexdigest()
+        with patch.object(release, "registry_files", side_effect=registry_files), patch.object(release, "fetch", side_effect=str.encode):
+            receipt = release.verify_manifest(self.manifest)
+        self.assertEqual(receipt["registries"]["npm"]["status"], "digest-mismatch")
+
+    def test_python_patch_only_contacts_pypi(self):
+        manifest = create_manifest(make_plan({"python": "0.1.1"}))
+        with patch.object(release, "registry_files", side_effect=registry_files) as files, patch.object(release, "fetch", side_effect=str.encode):
+            receipt = release.verify_manifest(manifest)
+        files.assert_called_once_with("pypi", "0.1.1")
+        self.assertEqual(receipt, {**manifest, "registries": {"pypi": {"status": "verified"}}})
+
+    def test_manifest_rejects_scope_version_and_archive_mismatch_before_network(self):
+        manifest = create_manifest(make_plan({"python": "0.1.1"}))
+        invalid_manifests = (
+            {**manifest, "files": {**manifest["files"], "npm": self.manifest["files"]["npm"]}},
+            {**manifest, "versions": {"python": "0.1.0"}},
+            {**manifest, "files": {"pypi": {"apcore_surfaces-0.1.0.tar.gz": "a" * 64}}},
+        )
+        for invalid in invalid_manifests:
+            with self.subTest(invalid=invalid), patch.object(release, "registry_files") as files:
+                with self.assertRaises(ValueError):
+                    release.verify_manifest(invalid)
+                files.assert_not_called()
+
+
+class ReleasePlanTests(unittest.TestCase):
+    def setUp(self):
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.root = Path(directory)
+        self.enterContext(patch.object(release, "ROOT", self.root))
+        self.write_file("python/pyproject.toml", '[project]\nname = "apcore-surfaces"\nversion = "0.1.1"\n')
+        self.write_file("rust/Cargo.toml", '[package]\nname = "apcore-surfaces"\nversion = "0.1.0"\n')
+        self.write_file("typescript/package.json", '{"name":"apcore-surfaces","version":"0.1.0"}\n')
+        self.write_file(release.EXPLORER, "canonical Explorer fixture")
+        self.git("init", "-q")
+        self.git("add", ".")
+        self.git("commit", "-qm", "SDK release fixture")
+
+    def git(self, *args):
+        return subprocess.check_output(
+            ["git", "-c", "user.name=Release Fixture", "-c", "user.email=fixture@example.com",
+             "-c", "commit.gpgSign=false", *args], cwd=self.root, text=True,
+        ).strip()
+
+    def write_file(self, path, text):
+        path = self.root / path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def test_same_commit_can_release_different_sdk_versions(self):
+        expected = make_plan({"python": "0.1.1", "rust": "0.1.0", "typescript": "0.1.0"}, self.git("rev-parse", "HEAD"))
+        for tag in expected["tags"].values():
+            self.git("tag", tag)
+        self.assertEqual(release.release_plan(expected["tags"]), expected)
+
+    def test_tag_must_match_the_version_in_the_tagged_manifest(self):
+        tag = "surfaces/python/v0.1.2"
+        self.git("tag", tag)
+        self.write_file("python/pyproject.toml", '[project]\nname = "apcore-surfaces"\nversion = "0.1.2"\n')
+        with self.assertRaisesRegex(ValueError, "pyproject.toml"):
+            release.release_plan({"python": tag})
+
+    def test_tag_must_resolve_to_the_selected_commit(self):
+        tag = "surfaces/python/v0.1.1"
+        self.git("tag", tag)
+        self.git("commit", "--allow-empty", "-qm", "Another commit with the same version")
+        with self.assertRaisesRegex(ValueError, "does not resolve to checked-out commit"):
+            release.release_plan({"python": tag})
+
+    def test_python_candidate_manifest_uses_pep440_and_normalizes_for_tags(self):
+        self.write_file("python/pyproject.toml", '[project]\nname = "apcore-surfaces"\nversion = "0.1.2rc1"\n')
+        self.assertEqual(release.source_version("python"), "0.1.2-rc.1")
+        self.assertEqual(release.source_version("rust"), "0.1.0")
+
+    def test_python_patch_records_and_reuses_only_selected_packages(self):
+        tag = "surfaces/python/v0.1.1"
+        self.git("tag", "-am", "Python patch", tag)
+        tags = json.dumps({"python": tag})
+        directory = self.root / "dist"
+        directory.mkdir()
+        wheel, sdist = release.artifact_names("0.1.1")["pypi"]
+        explorer = (self.root / release.EXPLORER).read_bytes()
+        with zipfile.ZipFile(directory / wheel, "w") as archive:
+            archive.writestr("apcore_surfaces/a2a/explorer/index.html", explorer)
+        with tarfile.open(directory / sdist, "w:gz") as archive:
+            entry = tarfile.TarInfo(f"{sdist.removesuffix('.tar.gz')}/{release.EXPLORER}")
+            entry.size = len(explorer)
+            archive.addfile(entry, io.BytesIO(explorer))
+
+        manifest_path = directory / "manifest.json"
+        with patch("sys.argv", ["release.py", "record", str(directory), str(manifest_path), tags]):
+            self.assertEqual(release.main(), 0)
+        manifest = json.loads(manifest_path.read_text())
+        self.assertEqual(manifest["versions"], {"python": "0.1.1"})
+        self.assertEqual(set(manifest["files"]), {"pypi"})
+        with patch("sys.argv", ["release.py", "verify-local", str(manifest_path), tags]):
+            self.assertEqual(release.main(), 0)
+
+        (directory / "apcore-surfaces-0.1.0.crate").write_bytes(b"Unselected distribution")
+        with patch("sys.argv", ["release.py", "verify-local", str(manifest_path)]):
+            with self.assertRaisesRegex(ValueError, "extra:.*apcore-surfaces-0.1.0.crate"):
+                release.main()
+
+
+if __name__ == "__main__":
+    unittest.main()

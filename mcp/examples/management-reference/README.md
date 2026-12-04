@@ -3,7 +3,7 @@
 This stand-alone stdio example validates part of
 [#113](https://github.com/aiperceivable/apcore-surfaces/issues/113) using the official MCP Python SDK
 2.3.0 and the Core 0.34.1 candidate. See the
-[extension contract](../../docs/features/system-management-extension.md).
+[extension contract](../../../docs/mcp/features/system-management-extension.md).
 
 ## Run the checks
 

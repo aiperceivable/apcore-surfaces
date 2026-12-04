@@ -4,6 +4,8 @@
 
 # apcore-toolkit
 
+> Historical documentation for the standalone crate. The current Rust SDK uses [`apcore_surfaces::toolkit`](../../rust/README.md).
+
 Rust toolkit for building [APCore](https://github.com/aiperceivable/apcore/tree/main/rust) framework integrations. Scan web framework endpoints (Axum, Actix, Rocket, etc.), extract JSON Schemas, infer behavioral annotations, and output APCore-compatible module definitions — as YAML binding files, direct registry entries, or HTTP proxy modules.
 
 If you're building an APCore adapter for a Rust web framework, this crate provides all the shared infrastructure so you only need to write the framework-specific scanning logic.

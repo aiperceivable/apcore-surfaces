@@ -1,0 +1,112 @@
+import { execFile, execFileSync } from "node:child_process";
+import { once } from "node:events";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { describe, expect, it } from "vitest";
+
+const consumer = process.env.APCORE_NPM_CONSUMER ?? "";
+const run = promisify(execFile);
+const imports = `
+  import { BindingParser } from "apcore-surfaces";
+  import { OpenAPIScanner } from "apcore-surfaces/toolkit";
+  import { createScannedModule } from "apcore-surfaces/toolkit/browser";
+  import { asyncServe as mcpServe } from "apcore-surfaces/mcp";
+  import { asyncServe as a2aServe } from "apcore-surfaces/a2a";
+  import { createCli } from "apcore-surfaces/cli";
+  export const entries = [BindingParser, OpenAPIScanner, createScannedModule, mcpServe, a2aServe, createCli];
+`;
+
+describe.skipIf(!consumer)("installed npm consumer", () => {
+  it("exposes the public entries and all three command binaries", () => {
+    execFileSync(process.execPath, ["--input-type=module", "-e", imports + `
+      if (!entries.every(api => typeof api === "function")) process.exitCode = 1;
+    `], { cwd: consumer });
+
+    for (const command of ["apcore-mcp", "apcore-a2a", "apcore-cli"]) {
+      const entry = join(consumer, "node_modules", ".bin", command);
+      expect(execFileSync(process.execPath, [entry, "--help"], { encoding: "utf-8" })).toMatch(/usage:/i);
+    }
+  });
+
+  it("resolves the packaged declarations in a strict NodeNext consumer", { timeout: 30_000 }, () => {
+    const directory = mkdtempSync(join(consumer, "typescript-test-"));
+    const compiler = fileURLToPath(new URL("../node_modules/typescript/bin/tsc", import.meta.url));
+    try {
+      const source = join(directory, "consumer.mts");
+      writeFileSync(source, imports);
+      execFileSync(process.execPath, [compiler, "--strict", "--noEmit", "--module", "NodeNext", "--target", "ES2022", source], {
+        cwd: consumer,
+        stdio: "inherit",
+      });
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("embeds the canonical A2A Explorer", () => {
+    const installed = join(consumer, "node_modules", "apcore-surfaces", "dist", "a2a", "explorer", "index.html");
+    const canonical = new URL("../../assets/a2a/explorer/index.html", import.meta.url);
+    expect(readFileSync(installed)).toEqual(readFileSync(canonical));
+  });
+
+  it("requires an explicit credential-store choice when keytar is absent", { timeout: 20_000 }, async () => {
+    expect(existsSync(join(consumer, "node_modules", "keytar"))).toBe(false);
+
+    const directory = mkdtempSync(join(consumer, "credential-test-"));
+    const cli = join(consumer, "node_modules", "apcore-surfaces", "dist", "cli", "bin.js");
+    const requested: string[] = [];
+    const provider = createServer((request, response) => {
+      requested.push(request.url ?? "");
+      const location = provider.address();
+      if (location === null || typeof location === "string") throw new Error("Expected a TCP address");
+      const body = request.url === "/device" ? {
+        device_code: "fixture-device",
+        user_code: "FIXTURE",
+        verification_uri: `http://127.0.0.1:${location.port}/verify`,
+        expires_in: 60,
+        interval: 1,
+      } : {
+        access_token: "fixture-token",
+        token_type: "Bearer",
+        expires_in: 60,
+      };
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify(body));
+    });
+    try {
+      provider.listen(0, "127.0.0.1");
+      await once(provider, "listening");
+      const address = provider.address();
+      if (address === null || typeof address === "string") throw new Error("Expected a TCP address");
+      const base = `http://127.0.0.1:${address.port}`;
+      const config = `auth:
+  device:
+    client_id: fixture
+    device_authorization_endpoint: ${base}/device
+    token_endpoint: ${base}/token
+`;
+      const configFile = join(directory, "apcore.yaml");
+      const login = () => run(process.execPath, [cli, "apcli", "login", "--no-browser"], {
+        cwd: directory,
+        env: { ...process.env, HOME: directory, USERPROFILE: directory, XDG_CONFIG_HOME: directory },
+        timeout: 10_000,
+      });
+
+      writeFileSync(configFile, config);
+      await expect(login()).rejects.toMatchObject({
+        stderr: expect.stringMatching(/npm install keytar.*auth\.device\.token_storage/),
+      });
+      expect(requested).toEqual([]);
+
+      writeFileSync(configFile, config + "    token_storage: file\n");
+      await expect(login()).resolves.toMatchObject({ stderr: expect.stringContaining("Signed in.") });
+      expect(requested).toEqual(["/device", "/token"]);
+    } finally {
+      provider.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});

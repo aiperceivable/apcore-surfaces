@@ -4,6 +4,8 @@
 
 # apcore-cli (Rust)
 
+> Historical documentation for the standalone crate. The current Rust SDK uses [`apcore_surfaces::cli`](../../rust/README.md).
+
 Terminal adapter for apcore. Execute AI-Perceivable modules from the command line.
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)

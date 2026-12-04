@@ -4,6 +4,8 @@
 
 # apcore-a2a (Python)
 
+> Historical documentation for the standalone Python package. The current SDK uses [`apcore_surfaces.a2a`](../../docs/a2a/index.md).
+
 [![PyPI](https://img.shields.io/pypi/v/apcore-a2a)](https://pypi.org/project/apcore-a2a/)
 [![Python](https://img.shields.io/pypi/pyversions/apcore-a2a)](https://pypi.org/project/apcore-a2a/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)

@@ -149,7 +149,7 @@
           <span class="section-kicker">Documentation</span>
           <h2 class="section-title">Choose a surface</h2>
           <p class="section-desc">
-            Each surface maintains native Python, TypeScript, and Rust packages verified against a shared cross-language conformance corpus.
+            Each language SDK bundles Toolkit, MCP, A2A, and CLI. The SDKs share cross-language conformance fixtures.
           </p>
         </div>
 
@@ -165,7 +165,6 @@
                   <h3 class="card-title"><a href="toolkit/">apcore-toolkit</a></h3>
                 </div>
               </div>
-              <span class="version-pill" data-component-version="toolkit">v0.16.1</span>
             </div>
             <p class="card-summary">
               Shared metadata pipeline that scans framework routes, convention functions, and OpenAPI 3.0/3.1 documents into portable <code>ScannedModule</code> values for every adapter.
@@ -199,7 +198,6 @@
                   <h3 class="card-title"><a href="mcp/">apcore-mcp</a></h3>
                 </div>
               </div>
-              <span class="version-pill" data-component-version="mcp">v0.24.0</span>
             </div>
             <p class="card-summary">
               Turns any APCore project or OpenAPI specification into a standards-compliant Model Context Protocol server and OpenAI tool provider — with zero changes to your modules.
@@ -233,7 +231,6 @@
                   <h3 class="card-title"><a href="a2a/">apcore-a2a</a></h3>
                 </div>
               </div>
-              <span class="version-pill" data-component-version="a2a">v0.9.0</span>
             </div>
             <p class="card-summary">
               Automatic A2A 1.0 protocol adapter that projects any APCore registry into a discoverable, streaming-capable agent without hand-written Agent Cards or JSON-RPC glue.
@@ -267,7 +264,6 @@
                   <h3 class="card-title"><a href="cli/">apcore-cli</a></h3>
                 </div>
               </div>
-              <span class="version-pill" data-component-version="cli">v0.15.0</span>
             </div>
             <p class="card-summary">
               Inside-out CLI adapter that exposes APCore modules as fast, AI-perceivable command-line tools with typed arguments, structured output, and interactive safety gates.
@@ -299,7 +295,7 @@
           <span class="section-kicker">Quick Install</span>
           <h2 class="section-title">Install in your language</h2>
           <p class="section-desc">
-            Add only the surface package your callers need. Every package is published natively to PyPI, npm, and crates.io.
+            Install <code>apcore-surfaces</code> in your project. See the <a href="getting-started/">installation and import guide</a> for APCore Core and each adapter.
           </p>
         </div>
 
@@ -318,30 +314,30 @@
               <div class="cmd-row">
                 <div class="cmd-meta">
                   <span class="cmd-label">Toolkit</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install apcore-toolkit</code>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install apcore-surfaces</code>
                 </div>
-                <button class="copy-btn" type="button" data-copy="pip install apcore-toolkit" aria-label="Copy pip install apcore-toolkit">Copy</button>
+                <button class="copy-btn" type="button" data-copy="pip install apcore-surfaces" aria-label="Copy pip install apcore-surfaces">Copy</button>
               </div>
               <div class="cmd-row">
                 <div class="cmd-meta">
                   <span class="cmd-label">MCP</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install apcore-mcp</code>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install 'apcore-surfaces[mcp]'</code>
                 </div>
-                <button class="copy-btn" type="button" data-copy="pip install apcore-mcp" aria-label="Copy pip install apcore-mcp">Copy</button>
+                <button class="copy-btn" type="button" data-copy="pip install 'apcore-surfaces[mcp]'" aria-label="Copy pip install 'apcore-surfaces[mcp]'">Copy</button>
               </div>
               <div class="cmd-row">
                 <div class="cmd-meta">
                   <span class="cmd-label">A2A</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install apcore-a2a</code>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install 'apcore-surfaces[a2a]'</code>
                 </div>
-                <button class="copy-btn" type="button" data-copy="pip install apcore-a2a" aria-label="Copy pip install apcore-a2a">Copy</button>
+                <button class="copy-btn" type="button" data-copy="pip install 'apcore-surfaces[a2a]'" aria-label="Copy pip install 'apcore-surfaces[a2a]'">Copy</button>
               </div>
               <div class="cmd-row">
                 <div class="cmd-meta">
                   <span class="cmd-label">CLI</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install apcore-cli</code>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>pip install 'apcore-surfaces[cli]'</code>
                 </div>
-                <button class="copy-btn" type="button" data-copy="pip install apcore-cli" aria-label="Copy pip install apcore-cli">Copy</button>
+                <button class="copy-btn" type="button" data-copy="pip install 'apcore-surfaces[cli]'" aria-label="Copy pip install 'apcore-surfaces[cli]'">Copy</button>
               </div>
             </div>
           </div>
@@ -350,31 +346,10 @@
             <div class="cmd-grid">
               <div class="cmd-row">
                 <div class="cmd-meta">
-                  <span class="cmd-label">Toolkit</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>npm install apcore-toolkit</code>
+                  <span class="cmd-label">Toolkit, MCP, A2A, and CLI</span>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>npm install apcore-surfaces</code>
                 </div>
-                <button class="copy-btn" type="button" data-copy="npm install apcore-toolkit" aria-label="Copy npm install apcore-toolkit">Copy</button>
-              </div>
-              <div class="cmd-row">
-                <div class="cmd-meta">
-                  <span class="cmd-label">MCP</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>npm install apcore-mcp</code>
-                </div>
-                <button class="copy-btn" type="button" data-copy="npm install apcore-mcp" aria-label="Copy npm install apcore-mcp">Copy</button>
-              </div>
-              <div class="cmd-row">
-                <div class="cmd-meta">
-                  <span class="cmd-label">A2A</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>npm install apcore-a2a</code>
-                </div>
-                <button class="copy-btn" type="button" data-copy="npm install apcore-a2a" aria-label="Copy npm install apcore-a2a">Copy</button>
-              </div>
-              <div class="cmd-row">
-                <div class="cmd-meta">
-                  <span class="cmd-label">CLI</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>npm install apcore-cli</code>
-                </div>
-                <button class="copy-btn" type="button" data-copy="npm install apcore-cli" aria-label="Copy npm install apcore-cli">Copy</button>
+                <button class="copy-btn" type="button" data-copy="npm install apcore-surfaces" aria-label="Copy npm install apcore-surfaces">Copy</button>
               </div>
             </div>
           </div>
@@ -384,30 +359,30 @@
               <div class="cmd-row">
                 <div class="cmd-meta">
                   <span class="cmd-label">Toolkit</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-toolkit</code>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-surfaces</code>
                 </div>
-                <button class="copy-btn" type="button" data-copy="cargo add apcore-toolkit" aria-label="Copy cargo add apcore-toolkit">Copy</button>
+                <button class="copy-btn" type="button" data-copy="cargo add apcore-surfaces" aria-label="Copy cargo add apcore-surfaces">Copy</button>
               </div>
               <div class="cmd-row">
                 <div class="cmd-meta">
                   <span class="cmd-label">MCP</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-mcp</code>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-surfaces --features mcp</code>
                 </div>
-                <button class="copy-btn" type="button" data-copy="cargo add apcore-mcp" aria-label="Copy cargo add apcore-mcp">Copy</button>
+                <button class="copy-btn" type="button" data-copy="cargo add apcore-surfaces --features mcp" aria-label="Copy cargo add apcore-surfaces --features mcp">Copy</button>
               </div>
               <div class="cmd-row">
                 <div class="cmd-meta">
                   <span class="cmd-label">A2A</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-a2a</code>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-surfaces --features a2a</code>
                 </div>
-                <button class="copy-btn" type="button" data-copy="cargo add apcore-a2a" aria-label="Copy cargo add apcore-a2a">Copy</button>
+                <button class="copy-btn" type="button" data-copy="cargo add apcore-surfaces --features a2a" aria-label="Copy cargo add apcore-surfaces --features a2a">Copy</button>
               </div>
               <div class="cmd-row">
                 <div class="cmd-meta">
                   <span class="cmd-label">CLI</span>
-                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-cli</code>
+                  <code class="cmd-code"><span class="cmd-prompt">$</span>cargo add apcore-surfaces --features cli</code>
                 </div>
-                <button class="copy-btn" type="button" data-copy="cargo add apcore-cli" aria-label="Copy cargo add apcore-cli">Copy</button>
+                <button class="copy-btn" type="button" data-copy="cargo add apcore-surfaces --features cli" aria-label="Copy cargo add apcore-surfaces --features cli">Copy</button>
               </div>
             </div>
           </div>
@@ -438,7 +413,7 @@
             </div>
             <h3 class="pillar-title">Agent-Ready Docs</h3>
             <p class="pillar-desc">
-              Every surface publishes both a curated <code>llms.txt</code> index and a full-text <code>llms-full.txt</code> bundle alongside its interactive MkDocs site.
+              The documentation provides a curated <code>llms.txt</code> index and a full-text <code>llms-full.txt</code> bundle for each surface.
             </p>
           </div>
         </div>
@@ -451,7 +426,8 @@
           <span class="section-kicker">Reference Matrix</span>
           <h2 class="section-title">Packages, compatibility &amp; resources</h2>
           <p class="section-desc">
-            Current coordinated releases targeting APCore Core <code data-core-target>0.34.1</code>. Each surface is versioned independently and declares its supported Core range in package metadata.
+            <span data-sdk-version-label>SDK versions</span> &middot; Python <code data-sdk-version="python">&mdash;</code> &middot; Rust <code data-sdk-version="rust">&mdash;</code> &middot; TypeScript <code data-sdk-version="typescript">&mdash;</code>.
+            APCore for Python <code data-core-target>0.34.1</code>. Existing users can follow the <a href="migration/unified-sdk/">migration guide</a>.
           </p>
         </div>
 
@@ -460,9 +436,6 @@
             <thead>
               <tr>
                 <th>Component</th>
-                <th>Package</th>
-                <th>Version</th>
-                <th>Core Support</th>
                 <th>Conformance</th>
                 <th>LLM Index</th>
               </tr>
@@ -470,34 +443,22 @@
             <tbody>
               <tr>
                 <td><a class="table-name" href="toolkit/">Toolkit</a></td>
-                <td><code class="table-pkg">apcore-toolkit</code></td>
-                <td><code data-component-version="toolkit">0.16.1</code></td>
-                <td><code data-core-support="toolkit">0.33.0 &ndash; 0.34.1</code></td>
-                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/toolkit/conformance" target="_blank" rel="noopener">Fixtures</a></td>
+                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/conformance/toolkit" target="_blank" rel="noopener">Fixtures</a></td>
                 <td><a class="table-link" href="toolkit/llms.txt">llms.txt</a><span class="table-sep">/</span><a class="table-link" href="toolkit/llms-full.txt">full</a></td>
               </tr>
               <tr>
                 <td><a class="table-name" href="mcp/">MCP</a></td>
-                <td><code class="table-pkg">apcore-mcp</code></td>
-                <td><code data-component-version="mcp">0.24.0</code></td>
-                <td><code data-core-support="mcp">0.34.1</code></td>
-                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/mcp/conformance" target="_blank" rel="noopener">Fixtures</a></td>
+                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/conformance/mcp" target="_blank" rel="noopener">Fixtures</a></td>
                 <td><a class="table-link" href="mcp/llms.txt">llms.txt</a><span class="table-sep">/</span><a class="table-link" href="mcp/llms-full.txt">full</a></td>
               </tr>
               <tr>
                 <td><a class="table-name" href="a2a/">A2A</a></td>
-                <td><code class="table-pkg">apcore-a2a</code></td>
-                <td><code data-component-version="a2a">0.9.0</code></td>
-                <td><code data-core-support="a2a">0.34.1</code></td>
-                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/a2a/conformance" target="_blank" rel="noopener">Fixtures</a></td>
+                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/conformance/a2a" target="_blank" rel="noopener">Fixtures</a></td>
                 <td><a class="table-link" href="a2a/llms.txt">llms.txt</a><span class="table-sep">/</span><a class="table-link" href="a2a/llms-full.txt">full</a></td>
               </tr>
               <tr>
                 <td><a class="table-name" href="cli/">CLI</a></td>
-                <td><code class="table-pkg">apcore-cli</code></td>
-                <td><code data-component-version="cli">0.15.0</code></td>
-                <td><code data-core-support="cli">0.34.1</code></td>
-                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/cli/conformance" target="_blank" rel="noopener">Fixtures</a></td>
+                <td><a class="table-link" href="https://github.com/apstack/apcore-surfaces/tree/main/conformance/cli" target="_blank" rel="noopener">Fixtures</a></td>
                 <td><a class="table-link" href="cli/llms.txt">llms.txt</a><span class="table-sep">/</span><a class="table-link" href="cli/llms-full.txt">full</a></td>
               </tr>
             </tbody>
@@ -600,8 +561,8 @@
 
       var reqLabels = {
         python: "Requires Python 3.11+ \u00b7 PyPI",
-        typescript: "Requires Node.js 20+ \u00b7 npm",
-        rust: "Requires Rust 1.86+ \u00b7 crates.io"
+        typescript: "Requires Node.js 20.10+ \u00b7 npm",
+        rust: "Requires Rust 1.88+ \u00b7 crates.io"
       };
       var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
       var reqEl = document.getElementById("install-req-label");

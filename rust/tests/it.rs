@@ -1,0 +1,271 @@
+//! Integration tests share one binary to reuse monomorphization and linking.
+//!
+//! Tests that mutate process-wide environment, and probes that launch their
+//! own test executable by exact name, keep individual targets in Cargo.toml.
+//!
+//! Run one module with `cargo test --all-features --test it <module>`.
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/common/mod.rs"]
+mod mcp_common;
+#[cfg(any(feature = "device-auth", feature = "http-proxy"))]
+#[path = "toolkit/common/mod.rs"]
+mod toolkit_common;
+
+#[path = "toolkit/annotation_conformance.rs"]
+mod toolkit_annotation_conformance;
+
+#[cfg(feature = "device-auth")]
+#[path = "toolkit/auth_http_deadline.rs"]
+mod toolkit_auth_http_deadline;
+
+#[path = "toolkit/binding_pattern_conformance.rs"]
+mod toolkit_binding_pattern_conformance;
+
+#[path = "toolkit/binding_structure_conformance.rs"]
+mod toolkit_binding_structure_conformance;
+
+#[cfg(feature = "device-auth")]
+#[path = "toolkit/device_auth_conformance.rs"]
+mod toolkit_device_auth_conformance;
+
+#[path = "toolkit/display_resolve_conformance.rs"]
+mod toolkit_display_resolve_conformance;
+
+#[cfg(feature = "http-proxy")]
+#[path = "toolkit/http_cancellation_timeout.rs"]
+mod toolkit_http_cancellation_timeout;
+
+#[cfg(feature = "http-proxy")]
+#[path = "toolkit/openapi_proxy_edges.rs"]
+mod toolkit_openapi_proxy_edges;
+
+#[path = "toolkit/openapi_scan_conformance.rs"]
+mod toolkit_openapi_scan_conformance;
+
+#[cfg(feature = "prometheus-server")]
+#[path = "toolkit/prometheus_server.rs"]
+mod toolkit_prometheus_server;
+
+#[path = "toolkit/public_api_integration.rs"]
+mod toolkit_public_api_integration;
+
+#[path = "toolkit/ref_resolution_conformance.rs"]
+mod toolkit_ref_resolution_conformance;
+
+#[path = "toolkit/scanner_verb_map_conformance.rs"]
+mod toolkit_scanner_verb_map_conformance;
+
+#[path = "toolkit/tabular_conformance.rs"]
+mod toolkit_tabular_conformance;
+
+#[path = "toolkit/view_model_conformance.rs"]
+mod toolkit_view_model_conformance;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/acl_conformance.rs"]
+mod mcp_acl_conformance;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/adapters_test.rs"]
+mod mcp_adapters_test;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/auth_test.rs"]
+mod mcp_auth_test;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/cli_integration.rs"]
+mod mcp_cli_integration;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/converters_test.rs"]
+mod mcp_converters_test;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/explorer_test.rs"]
+mod mcp_explorer_test;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/middleware_conformance.rs"]
+mod mcp_middleware_conformance;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/openai_tool_mapping_conformance.rs"]
+mod mcp_openai_tool_mapping_conformance;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/openapi_backend_conformance.rs"]
+mod mcp_openapi_backend_conformance;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/openapi_backend_module_ids.rs"]
+mod mcp_openapi_backend_module_ids;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/openapi_backend_wiring.rs"]
+mod mcp_openapi_backend_wiring;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/output_format_test.rs"]
+mod mcp_output_format_test;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/public_surface_test.rs"]
+mod mcp_public_surface_test;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/server_test.rs"]
+mod mcp_server_test;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/system_surface_conformance.rs"]
+mod mcp_system_surface_conformance;
+
+#[cfg(feature = "mcp")]
+#[path = "mcp/tool_mapping_conformance.rs"]
+mod mcp_tool_mapping_conformance;
+
+#[cfg(feature = "a2a")]
+#[path = "a2a/client_integration.rs"]
+mod a2a_client_integration;
+
+#[cfg(feature = "a2a")]
+#[path = "a2a/conformance.rs"]
+mod a2a_conformance;
+
+#[cfg(feature = "a2a")]
+#[path = "a2a/event_subscriber_conformance.rs"]
+mod a2a_event_subscriber_conformance;
+
+#[cfg(feature = "a2a")]
+#[path = "a2a/integration.rs"]
+mod a2a_integration;
+
+#[cfg(all(feature = "a2a", feature = "openapi"))]
+#[path = "a2a/openapi_backend_conformance.rs"]
+mod a2a_openapi_backend_conformance;
+
+#[cfg(feature = "a2a")]
+#[path = "a2a/store_failures.rs"]
+mod a2a_store_failures;
+
+#[cfg(feature = "a2a")]
+#[path = "a2a/zz_review_probe.rs"]
+mod a2a_zz_review_probe;
+
+#[cfg(feature = "cli")]
+#[path = "cli/acl_argument_scoped_approval.rs"]
+mod cli_acl_argument_scoped_approval;
+
+#[cfg(feature = "cli")]
+#[path = "cli/apcli_integration.rs"]
+mod cli_apcli_integration;
+
+#[cfg(feature = "cli")]
+#[path = "cli/conformance_openapi_effective_hazards.rs"]
+mod cli_conformance_openapi_effective_hazards;
+
+#[cfg(feature = "cli")]
+#[path = "cli/conformance_snake_case_kwargs.rs"]
+mod cli_conformance_snake_case_kwargs;
+
+#[cfg(feature = "cli")]
+#[path = "cli/conformance_structured_flags.rs"]
+mod cli_conformance_structured_flags;
+
+#[cfg(feature = "cli")]
+#[path = "cli/device_login.rs"]
+mod cli_device_login;
+
+#[cfg(feature = "cli")]
+#[path = "cli/security/test_audit.rs"]
+mod cli_test_audit;
+
+#[cfg(feature = "cli")]
+#[path = "cli/security/test_config_encryptor.rs"]
+mod cli_test_config_encryptor;
+
+#[cfg(feature = "cli")]
+#[path = "cli/security/test_sandbox.rs"]
+mod cli_test_sandbox;
+
+#[cfg(feature = "cli")]
+#[path = "cli/system_gating.rs"]
+mod cli_system_gating;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_acl_cmd.rs"]
+mod cli_test_acl_cmd;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_approval.rs"]
+mod cli_test_approval;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_builtin_group.rs"]
+mod cli_test_builtin_group;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_discovery.rs"]
+mod cli_test_discovery;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_display_helpers.rs"]
+mod cli_test_display_helpers;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_e2e.rs"]
+mod cli_test_e2e;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_effective_openapi_proxy.rs"]
+mod cli_test_effective_openapi_proxy;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_exposure.rs"]
+mod cli_test_exposure;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_fs_discoverer.rs"]
+mod cli_test_fs_discoverer;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_init_cmd.rs"]
+mod cli_test_init_cmd;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_integration.rs"]
+mod cli_test_integration;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_openapi_cmd.rs"]
+mod cli_test_openapi_cmd;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_output.rs"]
+mod cli_test_output;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_ref_resolver.rs"]
+mod cli_test_ref_resolver;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_schema_parser.rs"]
+mod cli_test_schema_parser;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_shell.rs"]
+mod cli_test_shell;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_strategy.rs"]
+mod cli_test_strategy;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_system_cmd.rs"]
+mod cli_test_system_cmd;
+
+#[cfg(feature = "cli")]
+#[path = "cli/test_validate.rs"]
+mod cli_test_validate;

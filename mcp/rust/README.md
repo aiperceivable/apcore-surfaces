@@ -4,6 +4,8 @@
 
 # apcore-mcp-rust
 
+> Historical documentation for the standalone crate. The current Rust SDK uses [`apcore_surfaces::mcp`](../../rust/README.md).
+
 Automatic MCP Server & OpenAI Tools Bridge for apcore (Rust edition).
 
 **apcore-mcp** exposes a Rust application's APCore registry as an MCP server

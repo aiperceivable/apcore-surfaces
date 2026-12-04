@@ -1,0 +1,8 @@
+# TypeScript SDK changelog
+
+## 0.1.0
+
+- Combine Toolkit, MCP, A2A, and CLI in `apcore-surfaces` with Core `0.34.1`. Expose component subpaths and retain the `apcore-mcp`, `apcore-a2a`, and `apcore-cli` commands.
+- Support MCP 2026-07-28 and opt-in multi-round input for published tools and resources. Use `@modelcontextprotocol/server 2.4.0` for the current protocol and `@modelcontextprotocol/sdk 1.32.2` for legacy compatibility.
+- Upgrade to `@a2a-js/sdk 1.3.0`, with input mode validation and a configurable push notification store. Use the shared A2A Explorer for legacy and nested task stream updates.
+- Wrap CLI help and module listings to terminal width. Use `display.cli.summary` in command listings and show the full description in module help.

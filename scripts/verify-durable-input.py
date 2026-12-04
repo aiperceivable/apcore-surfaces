@@ -30,7 +30,7 @@ from apcore import (
     prepare_input_resume,
 )
 from apcore.policy import PolicyEvaluationRequest, PolicyVerdict
-from apcore_mcp import APCoreMCP, InMemoryApprovalStore
+from apcore_surfaces.mcp import APCoreMCP, InMemoryApprovalStore
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from pydantic import BaseModel
@@ -208,17 +208,13 @@ async def resume(path: Path, request_id: str, answer: str, mode: str) -> dict:
             ) as client,
             streamable_http_client(
                 "http://localhost/mcp/", http_client=client, terminate_on_close=False
-            ) as (
-                read,
-                write,
-                _,
-            ),
+            ) as (read, write),
             ClientSession(read, write) as session,
         ):
             await session.initialize()
             arguments = binding.arguments
             pending = await session.call_tool(MODULE, arguments)
-            assert pending.isError
+            assert pending.is_error
             if mode == "invalid-answer":
                 assert not (pending.meta or {}).get("apcore", {}).get("approval")
                 assert "validation" in pending.content[0].text.lower()
@@ -250,7 +246,7 @@ async def resume(path: Path, request_id: str, answer: str, mode: str) -> dict:
             resumed = await session.call_tool(
                 MODULE, arguments, meta={"approvalId": approval["resumeToken"]}
             )
-            if mode == "competing" and resumed.isError:
+            if mode == "competing" and resumed.is_error:
                 assert saw_answer_conflict
                 return {"mode": "conflicting"}
             if mode in {
@@ -260,14 +256,14 @@ async def resume(path: Path, request_id: str, answer: str, mode: str) -> dict:
                 "expired-at-write",
                 "conflicting",
             }:
-                assert resumed.isError, resumed
+                assert resumed.is_error, resumed
                 if mode == "conflicting":
                     assert saw_answer_conflict
                 if mode == "expired-at-write":
                     assert saw_expiry_at_write
                 return {"mode": mode}
-            assert not resumed.isError, resumed
-            return resumed.structuredContent
+            assert not resumed.is_error, resumed
+            return resumed.structured_content
     finally:
         await core.shutdown()
 

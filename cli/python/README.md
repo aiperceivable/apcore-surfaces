@@ -4,6 +4,8 @@
 
 # apcore-cli
 
+> Historical documentation for the standalone Python package. The current SDK uses [`apcore_surfaces.cli`](../../docs/cli/index.md).
+
 Terminal adapter for apcore. Execute AI-Perceivable modules from the command line.
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)

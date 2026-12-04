@@ -11,7 +11,7 @@ from mcp.shared.exceptions import MCPError
 from mcp import Client
 
 HERE = Path(__file__).resolve().parent
-FIXTURE = json.loads((HERE.parents[1] / "conformance/fixtures/system_surface.json").read_text())
+FIXTURE = json.loads((HERE.parents[2] / "conformance/mcp/fixtures/system_surface.json").read_text())
 EXTENSION = FIXTURE["extension"]
 HEALTH = "apcore://system.health.summary"
 SEARCH = "system.manifest.search"

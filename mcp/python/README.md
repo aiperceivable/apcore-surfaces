@@ -4,6 +4,8 @@
 
 # apcore-mcp
 
+> Historical documentation for the standalone Python package. The current SDK uses [`apcore_surfaces.mcp`](../../docs/mcp/index.md).
+
 Automatic MCP Server & OpenAI Tools Bridge for apcore.
 
 **apcore-mcp** turns any [apcore](https://github.com/aiperceivable/apcore)-based project into an MCP Server and OpenAI tool provider — with **zero code changes** to your existing project.

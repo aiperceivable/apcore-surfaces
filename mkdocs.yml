@@ -1,0 +1,140 @@
+site_name: APCore Surfaces
+site_url: https://surfaces.apstack.org/
+repo_url: https://github.com/apstack/apcore-surfaces
+repo_name: apstack/apcore-surfaces
+edit_uri: edit/main/docs/
+theme:
+  name: material
+  logo: assets/favicon.svg
+  favicon: assets/favicon.svg
+  features:
+  - navigation.sections
+  - navigation.top
+  - content.code.copy
+  - toc.follow
+exclude_docs: mcp/history/
+nav:
+- Home: https://surfaces.apstack.org/
+- Install and use APCore Surfaces: getting-started.md
+- Migration:
+    - Upgrade to the unified SDK: migration/unified-sdk.md
+    - Release the SDKs: migration/releasing.md
+- Toolkit:
+  - Home: toolkit/index.md
+  - Getting Started: toolkit/getting-started.md
+  - Scope & Boundaries: toolkit/scope.md
+  - Features:
+    - Overview: toolkit/features/overview.md
+    - Core Model & Scanning:
+      - ScannedModule & BaseScanner: toolkit/features/scanning.md
+      - Convention Scanner: toolkit/features/convention-scanning.md
+      - OpenAPI Scanner: toolkit/features/openapi-scanner.md
+    - Schema & Metadata:
+      - OpenAPI Schema Extraction: toolkit/features/openapi.md
+      - Schema Utilities: toolkit/features/pydantic.md
+      - Display Overlay: toolkit/features/display-overlay.md
+      - AI Enhancement: toolkit/ai-enhancement.md
+    - Artifacts & Runtime:
+      - Output Writers: toolkit/features/output-writers.md
+      - Binding Loader: toolkit/features/binding-loader.md
+      - Prometheus HTTP Listener: toolkit/features/prometheus-server.md
+    - Presentation & Interchange:
+      - Surface Formatting: toolkit/features/formatting.md
+      - TUI View Model: toolkit/features/tui-view-model.md
+  - Proposals:
+    - Device Authorization Flow: toolkit/features/device-auth.md
+  - Reference:
+    - Cross-SDK Conformance: toolkit/reference/conformance.md
+  - Changelog: toolkit/changelog.md
+- MCP:
+  - Home: mcp/index.md
+  - Getting Started: mcp/getting-started.md
+  - Configuration: mcp/configuration.md
+  - Features:
+    - Overview: mcp/features/overview.md
+    - Schema Converter: mcp/features/schema-converter.md
+    - Annotation Mapper: mcp/features/annotation-mapper.md
+    - Execution Router: mcp/features/execution-router.md
+    - Error Mapper: mcp/features/error-mapper.md
+    - MCP Server Factory: mcp/features/mcp-server-factory.md
+    - OpenAI Converter: mcp/features/openai-converter.md
+    - Extension Bridge: mcp/features/extension-bridge.md
+    - Transport Manager: mcp/features/transport-manager.md
+    - Registry Listener: mcp/features/registry-listener.md
+    - JWT Authenticator: mcp/features/jwt-authenticator.md
+    - Approval Handler: mcp/features/approval-handler.md
+    - Approval Handler (Phase B): mcp/features/approval-phase-b.md
+    - Async Task Bridge: mcp/features/async-task-bridge.md
+    - Explorer UI: mcp/features/explorer-ui.md
+    - Markdown: mcp/features/markdown.md
+    - System Management Extension: mcp/features/system-management-extension.md
+    - ACL Builder: mcp/features/acl-builder.md
+    - OpenAPI Backend: mcp/features/openapi-backend.md
+  - Specifications:
+    - Product Requirements: mcp/prd-apcore-mcp.md
+    - Software Requirements: mcp/srs-apcore-mcp.md
+    - Technical Design: mcp/tech-design-apcore-mcp.md
+    - Test Plan: mcp/test-plan-apcore-mcp.md
+    - Examples Standard: mcp/examples-spec.md
+- A2A:
+  - Home: a2a/index.md
+  - Getting Started: a2a/getting-started.md
+  - Changelog: a2a/changelog.md
+  - Features:
+    - Overview: a2a/features/overview.md
+    - Adapters: a2a/features/adapters.md
+    - Storage: a2a/features/storage.md
+    - Server Core: a2a/features/server-core.md
+    - Streaming: a2a/features/streaming.md
+    - Push Notifications: a2a/features/push-notifications.md
+    - Auth: a2a/features/auth.md
+    - Client: a2a/features/client.md
+    - Public API: a2a/features/public-api.md
+    - CLI: a2a/features/cli.md
+    - Explorer: a2a/features/explorer.md
+    - Ops: a2a/features/ops.md
+    - OpenAPI Backend: a2a/features/openapi-backend.md
+  - Specifications:
+    - Product Requirements (PRD): a2a/spec/prd.md
+    - Technical Design: a2a/spec/tech-design.md
+    - Software Requirements (SRS): a2a/spec/srs.md
+    - Test Plan: a2a/spec/test-plan.md
+- CLI:
+  - Home: cli/index.md
+  - Getting Started: cli/getting-started.md
+  - Specifications:
+    - Project Manifest: cli/project-apcore-cli.md
+    - Software Requirements: cli/srs.md
+    - Technical Design: cli/tech-design.md
+  - Features:
+    - Overview: cli/features/overview.md
+    - Core Dispatcher: cli/features/core-dispatcher.md
+    - Schema Parser: cli/features/schema-parser.md
+    - Approval Gate: cli/features/approval-gate.md
+    - Discovery: cli/features/discovery.md
+    - Config Resolver: cli/features/config-resolver.md
+    - Output Formatter: cli/features/output-formatter.md
+    - Security Manager: cli/features/security.md
+    - Shell Integration: cli/features/shell-integration.md
+    - Grouped Commands: cli/features/grouped-commands.md
+    - Init Command: cli/features/init-command.md
+    - Usability Enhancements: cli/features/usability-enhancements.md
+    - Exposure Filtering: cli/features/exposure-filtering.md
+    - Built-in Command Group: cli/features/builtin-group.md
+    - ACL Governance: cli/features/acl-governance.md
+    - OpenAPI Import: cli/features/openapi-import.md
+- Changelog: changelog.md
+markdown_extensions:
+- tables
+- admonition
+- pymdownx.details
+- pymdownx.superfences
+- pymdownx.highlight:
+    anchor_linenums: true
+- pymdownx.inlinehilite
+- pymdownx.tabbed:
+    alternate_style: true
+- toc:
+    permalink: true
+- attr_list
+- md_in_html

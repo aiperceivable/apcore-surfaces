@@ -1,132 +1,77 @@
-name: TypeScript surfaces
+name: TypeScript SDK
 
 on:
   push:
     branches: [main]
-    paths: &typescript-paths
-      - '*/typescript/**'
-      - '*/conformance/**'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
+    paths: &paths
+      - 'typescript/**'
+      - 'conformance/**'
+      - 'assets/**'
+      - 'scripts/test-explorer.mjs'
       - '.github/workflows/typescript.yml'
-      - 'scripts/ci-components.py'
-      - 'scripts/verify-typescript-surface-package.sh'
   pull_request:
-    paths: *typescript-paths
+    paths: *paths
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  changes:
+  verify:
     runs-on: ubuntu-latest
-    outputs:
-      components: ${{ steps.select.outputs.components }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - id: select
-        run: python3 scripts/ci-components.py typescript
-
-  test:
-    needs: changes
-    if: needs.changes.outputs.components != '[]'
-    name: TypeScript (${{ matrix.component }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        component: ${{ fromJSON(needs.changes.outputs.components) }}
-    defaults:
-      run:
-        working-directory: ${{ matrix.component }}/typescript
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
         with:
           version: '10.30.1'
-      - &install-dependencies
-        name: Install dependencies with the published Core and checkout Toolkit
+      - run: pnpm --dir typescript install --frozen-lockfile
+      - run: pnpm --dir typescript typecheck
+      - run: pnpm --dir typescript build
+      - name: Run the embedded CLI example
+        working-directory: typescript
         shell: bash
         run: |
-          toolkit="$GITHUB_WORKSPACE/toolkit/typescript"
-          pnpm --dir "$toolkit" install --ignore-workspace --frozen-lockfile
-          if [[ "$PWD" == "$toolkit" ]]; then exit; fi
-          pnpm --dir "$toolkit" build
-          (
-            saved=$(mktemp -d)
-            cp package.json pnpm-lock.yaml "$saved/"
-            trap 'cp "$saved/package.json" "$saved/pnpm-lock.yaml" .; rm -rf "$saved"' EXIT
-            TOOLKIT="$toolkit" node --input-type=module <<'JS'
-          import { readFileSync, writeFileSync } from 'node:fs';
-
-          const file = 'package.json';
-          const manifest = JSON.parse(readFileSync(file, 'utf8'));
-          manifest.pnpm ??= {};
-          const overrides = manifest.pnpm.overrides ??= {};
-          overrides['apcore-toolkit'] = 'link:' + process.env.TOOLKIT;
-          writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
-          JS
-            pnpm install --ignore-workspace --no-frozen-lockfile
-          )
-          TOOLKIT="$toolkit" node --input-type=module <<'JS'
+          HOME=$(mktemp -d)
+          export HOME
+          example=examples/cli/create-cli.ts
+          node --import tsx "$example" math add --a 5 --b 10 | grep -F '"sum": 15'
+          node --import tsx "$example" apcli list --format table | grep -F 'Add two numbers'
+          node --import tsx "$example" math add --help | grep -F 'The input flags also accept decimals.'
+      - run: pnpm --dir typescript test
+      - run: node --test scripts/test-explorer.mjs
+      - name: Pack and install the SDK in a clean project
+        shell: bash
+        run: |
+          temporary=$(mktemp -d)
+          pnpm --dir typescript pack --pack-destination "$temporary"
+          cd "$temporary"
+          npm init -y
+          npm install --no-audit --no-fund ./apcore-surfaces-*.tgz
+          node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
-          import { realpathSync } from 'node:fs';
-          import { resolve } from 'node:path';
-          import { fileURLToPath } from 'node:url';
-
-          const expected = realpathSync(resolve(process.env.TOOLKIT, 'dist/index.js'));
-          assert.equal(realpathSync(fileURLToPath(import.meta.resolve('apcore-toolkit'))), expected);
+          import { readFileSync } from 'node:fs';
+          const packages = JSON.parse(readFileSync('package-lock.json', 'utf8')).packages;
+          assert.deepEqual(Object.keys(packages).filter(path => path.endsWith('/apcore-js')), ['node_modules/apcore-js']);
+          assert.ok(Object.keys(packages).every(path => !path.endsWith('/keytar')));
+          for (const path of ['', '/toolkit', '/toolkit/browser', '/mcp', '/a2a', '/cli']) {
+            await import(`apcore-surfaces${path}`);
+          }
           JS
-      - name: Run the toolkit source checks
-        if: matrix.component == 'toolkit'
-        run: |
-          pnpm exec apdev-js check-chars src/ tests/
-          pnpm exec apdev-js check-imports --package apcore-js
-      - run: pnpm lint
-        if: matrix.component != 'toolkit'
-      - run: pnpm typecheck
-      - run: pnpm build
-      - run: pnpm test
-      - uses: oven-sh/setup-bun@v2
-        if: matrix.component == 'toolkit'
+          for command in apcore-mcp apcore-a2a apcore-cli; do ./node_modules/.bin/"$command" --help; done
+          APCORE_NPM_CONSUMER="$temporary" pnpm --dir "$GITHUB_WORKSPACE/typescript" exec vitest run tests/packaged-consumers.test.ts
+          printf 'consumer=%s\n' "$temporary" >> "$GITHUB_OUTPUT"
+        id: packed
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          bun-version: 1.3.x
-      - run: pnpm test:packaging
-        if: matrix.component == 'toolkit'
-
-  package:
-    needs: changes
-    if: needs.changes.outputs.components != '[]'
-    name: npm distribution (${{ matrix.component }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        component: ${{ fromJSON(needs.changes.outputs.components) }}
-    defaults:
-      run:
-        working-directory: ${{ matrix.component }}/typescript
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: pnpm/action-setup@v4
-        with:
-          version: '10.30.1'
-      - *install-dependencies
-      - run: pnpm build
-      - name: Pack and install as an external consumer
+          node-version: '20.10.0'
+      - name: Smoke-test the packed SDK on Node 20.10
+        working-directory: ${{ steps.packed.outputs.consumer }}
         shell: bash
-        env:
-          COMPONENT: ${{ matrix.component }}
         run: |
-          bash "$GITHUB_WORKSPACE/scripts/verify-typescript-surface-package.sh" \
-            "$COMPONENT" "apcore-js@0.34.1" 0.34.1
+          node --input-type=module -e 'for (const path of ["", "/toolkit", "/toolkit/browser", "/mcp", "/a2a", "/cli"]) await import(`apcore-surfaces${path}`)'
+          for command in apcore-mcp apcore-a2a apcore-cli; do ./node_modules/.bin/"$command" --help; done

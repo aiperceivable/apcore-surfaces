@@ -1,0 +1,217 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "apcore-surfaces"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Toolkit, MCP, A2A, and CLI integrations for APCore"
+license = "Apache-2.0"
+readme = "README.md"
+homepage = "https://apstack.org"
+repository = "https://github.com/apstack/apcore-surfaces"
+documentation = "https://surfaces.apstack.org/"
+keywords = ["apcore", "mcp", "a2a", "cli", "openapi"]
+categories = ["api-bindings", "command-line-utilities", "web-programming"]
+autobins = false
+autoexamples = false
+autotests = false
+include = ["/src", "/tests", "/examples", "/assets/a2a/explorer/index.html", "/conformance", "/build.rs", "/LICENSE", "/README.md", "/CHANGELOG.md"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[features]
+default = []
+http-proxy = ["dep:reqwest", "dep:tokio"]
+device-auth = ["dep:reqwest", "dep:tokio", "dep:futures-timer"]
+prometheus-server = [
+    "dep:http-body-util", "dep:hyper", "dep:hyper-util", "dep:tokio",
+    "hyper/http1", "hyper/server", "hyper-util/tokio",
+    "tokio/macros", "tokio/net", "tokio/rt", "tokio/sync",
+]
+mcp = [
+    "apcore/config", "apcore/sys-modules", "http-proxy", "device-auth",
+    "dep:axum", "dep:base64", "dep:clap", "dep:futures", "dep:hyper",
+    "dep:jsonwebtoken", "dep:jsonschema", "dep:mcp-embedded-ui", "dep:referencing",
+    "dep:rustix", "dep:schemars", "dep:sha2", "dep:strum", "dep:strum_macros",
+    "dep:subtle", "dep:tokio-stream", "dep:tower", "dep:tracing-subscriber",
+    "dep:rmcp", "dep:windows-sys", "uuid/v4", "uuid/serde", "axum/ws", "hyper/full",
+    "serde_json/float_roundtrip", "tokio/full", "tokio-stream/io-util",
+]
+a2a = [
+    "apcore/discovery", "apcore/sys-modules", "dep:a2a-protocol", "dep:async-stream", "dep:axum",
+    "dep:clap", "dep:futures-util", "dep:hyper", "dep:jsonwebtoken",
+    "dep:reqwest", "dep:schemars", "dep:tokio", "dep:tokio-stream",
+    "dep:tower", "dep:tower-http", "dep:notify-types", "uuid/v4", "uuid/serde", "axum/ws", "hyper/full",
+    "reqwest/stream", "tokio/full", "tower-http/cors",
+]
+# A2A OpenAPI is opt-in. The shared proxy also serves MCP and the CLI.
+openapi = ["http-proxy"]
+cli = [
+    "apcore/config", "http-proxy", "device-auth", "dep:aes-gcm", "dep:anyhow",
+    "dep:base64", "dep:clap", "dep:clap_complete", "dep:comfy-table", "dep:dirs",
+    "dep:gethostname", "dep:jsonschema", "dep:keyring", "dep:libc", "dep:nix",
+    "dep:pbkdf2", "dep:sha2", "dep:tempfile", "dep:tracing-subscriber", "clap/string",
+    "jsonschema/default", "tokio/rt-multi-thread", "tokio/macros", "tokio/process",
+    "tokio/io-util", "tokio/io-std", "tokio/signal",
+]
+all = ["mcp", "a2a", "cli", "openapi", "prometheus-server"]
+test-support = []
+
+[dependencies]
+apcore = { version = "=0.34.1", default-features = false }
+a2a-protocol = { package = "a2a-lf", version = "0.4.3", optional = true }
+async-trait = "0.1"
+chrono = { version = "0.4", features = ["serde"] }
+indexmap = "2"
+percent-encoding = "2"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml_ng = "0.10"
+syn = { version = "2", features = ["parsing", "full"] }
+thiserror = "2"
+tracing = "0.1"
+ureq = { version = "3", features = ["json"] }
+walkdir = "2"
+aes-gcm = { version = "0.10", optional = true }
+anyhow = { version = "1", optional = true }
+async-stream = { version = "0.3", optional = true }
+axum = { version = "0.8", optional = true }
+base64 = { version = "0.22", optional = true }
+clap = { version = "4", features = ["derive", "env"], optional = true }
+clap_complete = { version = "4", optional = true }
+comfy-table = { version = "7", optional = true }
+dirs = { version = "5", optional = true }
+futures = { version = "0.3", optional = true }
+futures-timer = { version = "3", optional = true }
+futures-util = { version = "0.3", optional = true }
+gethostname = { version = "0.4", optional = true }
+http-body-util = { version = "0.1", optional = true }
+hyper = { version = "1", optional = true }
+hyper-util = { version = "0.1", optional = true }
+jsonwebtoken = { version = "10", features = ["rust_crypto"], optional = true }
+# Only the CLI keeps jsonschema's default retrieval support. MCP always supplies
+# its own local retriever and continues to reject external resources.
+jsonschema = { version = "0.28", default-features = false, optional = true }
+keyring = { version = "2", optional = true }
+libc = { version = "0.2", optional = true }
+mcp-embedded-ui = { version = "0.5", optional = true }
+nix = { version = "0.30", features = ["user"], optional = true }
+# Core's discovery accepts newer notify-types releases requiring newer rustc.
+notify-types = { version = "=2.1.0", optional = true }
+pbkdf2 = { version = "0.12", optional = true }
+referencing = { version = "0.28", optional = true }
+reqwest = { version = "0.12", features = ["json"], optional = true }
+rmcp = { version = "3.12.1", default-features = false, features = ["server", "transport-streamable-http-server"], optional = true }
+schemars = { version = "0.8", optional = true }
+sha2 = { version = "0.10", optional = true }
+strum = { version = "0.26", optional = true }
+strum_macros = { version = "0.26", optional = true }
+subtle = { version = "2", optional = true }
+tempfile = { version = "3", optional = true }
+tokio = { version = "1", default-features = false, features = ["time"], optional = true }
+tokio-stream = { version = "0.1", optional = true }
+tower = { version = "0.5", optional = true }
+tower-http = { version = "0.6", optional = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
+# Core uses uuid even when all Surfaces features are disabled. Constrain the
+# shared dependency for consumers that resolve with Cargo's edition 2021 rules.
+uuid = "=1.23.0"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["stdio"], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console"], optional = true }
+
+[dev-dependencies]
+apcore-surfaces = { path = ".", features = ["test-support"] }
+futures = "0.3"
+futures-util = { version = "0.3", default-features = false }
+http-body-util = "0.1"
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
+tempfile = "3"
+tokio = { version = "1", features = ["full", "test-util"] }
+tokio-test = "0.4"
+tower = { version = "0.5", features = ["util"] }
+tracing-subscriber = "0.3"
+
+# Most integration cases share one test executable. Environment mutations and
+# self-spawning test probes stay in their own processes.
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[[test]]
+name = "mcp_openapi_backend_option_plumbing"
+path = "tests/mcp/openapi_backend_option_plumbing.rs"
+required-features = ["mcp"]
+
+[[example]]
+name = "mcp-server"
+path = "examples/mcp/mcp-server/main.rs"
+required-features = ["mcp"]
+
+[[example]]
+name = "extensions"
+path = "examples/mcp/extensions/main.rs"
+required-features = ["mcp"]
+
+[[example]]
+name = "binding_demo"
+path = "examples/mcp/binding_demo/main.rs"
+required-features = ["mcp"]
+
+[[example]]
+name = "stdio_noise"
+path = "examples/mcp/stdio_noise.rs"
+required-features = ["mcp"]
+
+[[example]]
+name = "a2a-server"
+path = "examples/a2a/a2a-server/main.rs"
+required-features = ["a2a"]
+
+[[test]]
+name = "cli_approval_integration"
+path = "tests/cli/approval_integration.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli_conformance_apcli_visibility"
+path = "tests/cli/conformance_apcli_visibility.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli_test_auth"
+path = "tests/cli/security/test_auth.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli_test_cli"
+path = "tests/cli/test_cli.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli_test_config"
+path = "tests/cli/test_config.rs"
+required-features = ["cli"]
+
+[[bin]]
+name = "apcore-mcp"
+path = "src/bin/apcore-mcp.rs"
+required-features = ["mcp"]
+
+[[bin]]
+name = "apcore-a2a"
+path = "src/bin/apcore-a2a.rs"
+required-features = ["a2a"]
+
+[[bin]]
+name = "apcore-cli"
+path = "src/bin/apcore-cli.rs"
+required-features = ["cli"]
