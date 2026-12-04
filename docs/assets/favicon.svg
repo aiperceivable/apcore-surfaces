@@ -1,39 +1,46 @@
-<svg width="512" height="512" viewBox="46 70 420 420" xmlns="http://www.w3.org/2000/svg">
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <radialGradient id="bellGrad" cx="50%" cy="45%" r="50%">
-      <stop offset="0%" stop-color="#818CF8"/>
-      <stop offset="100%" stop-color="#4338CA"/>
-    </radialGradient>
-    <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#67E8F9" stop-opacity="0.4"/>
-      <stop offset="100%" stop-color="#67E8F9" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="tentGrad1" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#6366F1"/>
-      <stop offset="100%" stop-color="#4F46E5" stop-opacity="0"/>
+    <linearGradient id="body" x1="169" y1="100" x2="352" y2="426" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF9F68"/>
+      <stop offset=".48" stop-color="#EB5E74"/>
+      <stop offset="1" stop-color="#B83B6D"/>
     </linearGradient>
-    <linearGradient id="tentGrad2" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#818CF8"/>
-      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    <linearGradient id="light" x1="139" y1="128" x2="296" y2="290" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF0CC" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#FFD8C4" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <path d="M 175,300 C 160,350 145,390 155,430 Q 162,455 150,470" stroke="url(#tentGrad1)" stroke-width="8" fill="none" stroke-linecap="round"/>
-  <path d="M 210,310 C 200,360 188,400 195,445 Q 200,465 190,480" stroke="url(#tentGrad2)" stroke-width="7" fill="none" stroke-linecap="round"/>
-  <path d="M 245,310 C 240,365 235,410 242,455 Q 248,475 240,490" stroke="url(#tentGrad1)" stroke-width="6" fill="none" stroke-linecap="round"/>
-  <path d="M 267,310 C 272,365 277,410 270,455 Q 264,475 272,490" stroke="url(#tentGrad1)" stroke-width="6" fill="none" stroke-linecap="round"/>
-  <path d="M 302,310 C 312,360 324,400 317,445 Q 312,465 322,480" stroke="url(#tentGrad2)" stroke-width="7" fill="none" stroke-linecap="round"/>
-  <path d="M 337,300 C 352,350 367,390 357,430 Q 350,455 362,470" stroke="url(#tentGrad1)" stroke-width="8" fill="none" stroke-linecap="round"/>
-  <path d="M 130,290 C 130,150 190,80 256,80 C 322,80 382,150 382,290 Q 382,310 256,310 Q 130,310 130,290 Z" fill="url(#bellGrad)"/>
-  <path d="M 130,290 Q 150,318 175,298 Q 200,318 225,298 Q 250,318 268,298 Q 290,318 312,298 Q 335,318 355,298 Q 375,318 382,290" fill="#4338CA" opacity="0.6"/>
-  <ellipse cx="256" cy="210" rx="100" ry="90" fill="url(#glowGrad)"/>
-  <ellipse cx="230" cy="160" rx="55" ry="35" fill="#A5B4FC" opacity="0.3"/>
-  <ellipse cx="222" cy="215" rx="22" ry="24" fill="white"/>
-  <ellipse cx="290" cy="215" rx="22" ry="24" fill="white"/>
-  <circle cx="228" cy="220" r="13" fill="#1E1B4B"/>
-  <circle cx="296" cy="220" r="13" fill="#1E1B4B"/>
-  <circle cx="233" cy="212" r="6" fill="white"/>
-  <circle cx="301" cy="212" r="6" fill="white"/>
-  <path d="M 240,252 Q 256,268 272,252" stroke="#312E81" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-  <ellipse cx="205" cy="242" rx="14" ry="9" fill="#C4B5FD" opacity="0.45"/>
-  <ellipse cx="307" cy="242" rx="14" ry="9" fill="#C4B5FD" opacity="0.45"/>
+
+  <g transform="translate(21 11) scale(.94)">
+    <path fill="url(#body)" d="M241 65
+      C255 63 265 80 274 106 C286 139 290 169 307 185
+      C325 202 355 188 390 179 C421 171 446 171 452 186
+      C458 202 433 223 407 241 C383 258 352 271 343 289
+      C333 308 352 331 369 357 C389 386 401 411 388 424
+      C374 438 347 422 322 403 C295 383 278 357 257 354
+      C237 352 220 377 194 404 C171 428 148 444 134 431
+      C120 419 132 393 144 366 C156 338 176 308 166 291
+      C157 275 128 273 97 259 C65 245 42 226 47 210
+      C52 196 76 194 106 198 C142 202 177 212 193 198
+      C208 185 207 154 215 120 C222 90 228 68 241 65 Z"/>
+
+    <path fill="url(#light)" d="M71 212
+      C107 207 153 228 190 218 C218 210 226 182 233 147
+      C236 131 239 114 245 99 C259 134 263 167 273 193
+      C280 212 290 228 308 232 C281 248 241 253 201 246
+      C160 239 116 226 71 212 Z"/>
+
+    <g fill="#FFF1DC" fill-opacity=".58">
+      <circle cx="245" cy="164" r="4.5"/>
+      <circle cx="250" cy="204" r="6.5"/>
+      <circle cx="151" cy="228" r="4.5"/>
+      <circle cx="194" cy="244" r="6"/>
+      <circle cx="344" cy="220" r="4.5"/>
+      <circle cx="307" cy="238" r="6"/>
+      <circle cx="190" cy="351" r="4.5"/>
+      <circle cx="214" cy="316" r="6"/>
+      <circle cx="334" cy="350" r="4.5"/>
+      <circle cx="305" cy="312" r="6"/>
+    </g>
+  </g>
 </svg>
