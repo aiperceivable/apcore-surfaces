@@ -20,6 +20,7 @@
 ## Repository changes
 
 - Consolidate the Toolkit, MCP, A2A, and CLI repositories, with shared conformance fixtures and one source for A2A Explorer.
+- Gate every SDK source tree with `apdev-rs check-chars` in the `Source characters` workflow, and keep the one test fixture that holds CJK text in escape form.
 - Verify each language release against its selected downstream consumers and record its archive digests and registry results.
 
 The [migration guide](docs/migration/unified-sdk.md) maps earlier package names and installation commands. The [original repositories](migration/sources.tsv) contain earlier changes.

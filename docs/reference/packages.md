@@ -148,6 +148,18 @@ The Rust crate stages shared fixtures and the A2A Explorer page before packaging
 [Rust README](https://github.com/apstack/apcore-surfaces/blob/main/rust/README.md) and
 [Release the SDKs](../migration/releasing.md).
 
+Source trees in all three SDKs must pass `apdev-rs check-chars`, which allows ASCII
+plus the emoji and technical-symbol ranges in its `base` charset and rejects CJK text,
+full-width forms, and invisible or bidirectional control characters. The
+`Source characters` workflow checks `python/src`, `typescript/src`, `rust/src`,
+`rust/tests`, and `rust/examples`; run the same command locally after adding fixtures
+that contain non-ASCII text:
+
+```bash
+cargo install --locked apdev-rs --version 0.2.4
+apdev-rs check-chars python/src typescript/src rust/src rust/tests rust/examples
+```
+
 ## See also
 
 - [Install and first run](../getting-started.md) — the same matrix with install commands.

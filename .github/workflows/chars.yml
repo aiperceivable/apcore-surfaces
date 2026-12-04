@@ -1,0 +1,36 @@
+name: Source characters
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'python/src/**'
+      - 'typescript/src/**'
+      - 'rust/src/**'
+      - 'rust/tests/**'
+      - 'rust/examples/**'
+      - '.github/workflows/chars.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: stable
+      # Pinned so the allowed character set cannot drift under us. The tool
+      # ships as a binary only, so it is installed rather than declared as a
+      # dependency of any SDK manifest.
+      - name: Install apdev-rs
+        run: cargo install --locked apdev-rs --version 0.2.4
+      - name: Check source characters
+        run: apdev-rs check-chars python/src typescript/src rust/src rust/tests rust/examples

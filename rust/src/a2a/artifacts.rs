@@ -260,7 +260,8 @@ mod tests {
             .unwrap();
         let valid = HostedArtifact {
             url: "https://Downloads.example:443/report?sig=test".to_owned(),
-            filename: "会议 notes.csv".to_owned(),
+            // Escape form keeps this source file ASCII-only (apdev check-chars).
+            filename: "\u{4f1a}\u{8bae} notes.csv".to_owned(),
             media_type: "text/csv".to_owned(),
             size_bytes: 512,
             expires_at: f64::from(u32::MAX),
