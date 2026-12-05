@@ -290,7 +290,7 @@ interface GovernanceStateLike {
 }
 
 /**
- * Build the startup warning for aiperceivable/apcore-mcp#15(b): the
+ * Build the startup warning for apstack/apcore-mcp#15(b): the
  * `system.control.*` write modules are registered and reachable via
  * `tools/call` with no recognised gate in front of them.
  *
@@ -898,7 +898,7 @@ async function serveInternal(
       acl: effectiveAcl,
     });
 
-    // aiperceivable/apcore-mcp#15(b): ACL/approval/policy are fully wired by
+    // apstack/apcore-mcp#15(b): ACL/approval/policy are fully wired by
     // this point (resolveExecutor above). Warn — before the server actually
     // starts — when system.control.* is registered and reachable with no
     // recognised gate in front of it. Uses origWarn (not console.warn) so the
@@ -964,7 +964,7 @@ async function serveInternal(
 
     // Build MCP server components
     const factory = new MCPServerFactory({ artifactStore: options.artifactStore, multiRound: options.multiRound });
-    // aiperceivable/apcore-mcp#16 phase A: advertise `com.aiperceivable/management`
+    // apstack/apcore-mcp#16 phase A: advertise `org.apstack/management`
     // in `initialize` capabilities only for surfaces actually registered.
     const managementSurfaces = computeManagementSurfaces(registry);
     let tools = factory.buildTools(registry, { tags, prefix });
@@ -1259,7 +1259,7 @@ export async function asyncServe(
     if (minLevel > 3) console.error = () => { };
   }
 
-  // aiperceivable/apcore-mcp#15(b): see serve() for rationale — warn before
+  // apstack/apcore-mcp#15(b): see serve() for rationale — warn before
   // the app is built when system.control.* is reachable with no recognised
   // gate. Warning only; never blocks startup.
   if (governanceState) {
@@ -1317,7 +1317,7 @@ export async function asyncServe(
 
   // Build MCP server components
   const factory = new MCPServerFactory({ artifactStore: options.artifactStore, multiRound: options.multiRound });
-  // aiperceivable/apcore-mcp#16 phase A: advertise `com.aiperceivable/management`
+  // apstack/apcore-mcp#16 phase A: advertise `org.apstack/management`
   // in `initialize` capabilities only for surfaces actually registered.
   const managementSurfaces = computeManagementSurfaces(registry);
   let tools = factory.buildTools(registry, { tags, prefix });

@@ -9,7 +9,7 @@ description: "Technical Design Document for apcore-mcp: architecture and compone
 | Title       | apcore-mcp: Automatic MCP Server & OpenAI Tools Bridge                   |
 | Version     | 1.9                                                                      |
 | Date        | 2026-04-28                                                               |
-| Author      | aiperceivable Engineering Team                                             |
+| Author      | apstack Engineering Team                                             |
 | Status      | Draft                                                                    |
 | Reviewers   | apcore Core Maintainers, Community Contributors                          |
 | PRD Ref     | `docs/prd-apcore-mcp.md` v1.8                                           |
@@ -2283,7 +2283,7 @@ def serve(
     allow_execute: bool = False,
     explorer_title: str = "APCore MCP Explorer",
     explorer_project_name: str | None = "apcore-mcp",
-    explorer_project_url: str | None = "https://github.com/aiperceivable/apcore-mcp-python",
+    explorer_project_url: str | None = "https://github.com/apstack/apcore-mcp-python",
     approval_store: ApprovalStore | None = None,       # Approval Phase B: storage-backed approvals
     approval_notify: Callable[[dict], None] | None = None,  # Approval Phase B: out-of-band notify hook
     output_formatter: Callable[[dict], str] | None = None,
@@ -3276,7 +3276,7 @@ readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
 authors = [
-    { name = "aiperceivable", email = "team@aiperceivable.com" },
+    { name = "apstack", email = "team@apstack.org" },
 ]
 keywords = ["apcore", "mcp", "openai", "tools", "ai", "agent"]
 classifiers = [
@@ -3329,10 +3329,10 @@ dev = [
 apcore-surfaces = { version = "0.1", features = ["mcp"] }
 
 [project.urls]
-Homepage = "https://github.com/aiperceivable/apcore-mcp-python"
-Repository = "https://github.com/aiperceivable/apcore-mcp-python"
-Documentation = "https://github.com/aiperceivable/apcore-mcp-python#readme"
-Issues = "https://github.com/aiperceivable/apcore-mcp-python/issues"
+Homepage = "https://github.com/apstack/apcore-mcp-python"
+Repository = "https://github.com/apstack/apcore-mcp-python"
+Documentation = "https://github.com/apstack/apcore-mcp-python#readme"
+Issues = "https://github.com/apstack/apcore-mcp-python/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/apcore_mcp"]

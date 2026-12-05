@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/aiperceivable/apcore-surfaces/main/cli/apcore-cli-logo.svg" alt="apcore-cli logo" width="200"/>
+  <img src="https://raw.githubusercontent.com/apstack/apcore-surfaces/main/cli/apcore-cli-logo.svg" alt="apcore-cli logo" width="200"/>
 </div>
 
 # apcore-cli
@@ -12,12 +12,12 @@ Terminal adapter for apcore. Execute AI-Perceivable modules from the command lin
 
 | | |
 |---|---|
-| **TypeScript SDK** | [github.com/aiperceivable/apcore-cli-typescript](https://github.com/aiperceivable/apcore-surfaces/tree/main/cli/typescript) |
-| **Python SDK** | [github.com/aiperceivable/apcore-cli-python](https://github.com/aiperceivable/apcore-surfaces/tree/main/cli/python) |
-| **Spec repo** | [github.com/aiperceivable/apcore-cli](https://github.com/aiperceivable/apcore-surfaces/tree/main/cli) |
-| **apcore core** | [github.com/aiperceivable/apcore](https://github.com/aiperceivable/apcore) |
+| **TypeScript SDK** | [github.com/apstack/apcore-cli-typescript](https://github.com/apstack/apcore-surfaces/tree/main/cli/typescript) |
+| **Python SDK** | [github.com/apstack/apcore-cli-python](https://github.com/apstack/apcore-surfaces/tree/main/cli/python) |
+| **Spec repo** | [github.com/apstack/apcore-cli](https://github.com/apstack/apcore-surfaces/tree/main/cli) |
+| **apcore core** | [github.com/apstack/apcore](https://github.com/apstack/apcore) |
 
-**apcore-cli** turns any [apcore](https://github.com/aiperceivable/apcore)-based project into a fully featured CLI tool — with **zero code changes** to your existing modules.
+**apcore-cli** turns any [apcore](https://github.com/apstack/apcore)-based project into a fully featured CLI tool — with **zero code changes** to your existing modules.
 
 ```
 ┌──────────────────┐
@@ -51,7 +51,7 @@ pnpm add apcore-cli apcore-js apcore-toolkit
 
 Requires Node.js 20+, `apcore-js >= 0.32.3`, and `apcore-toolkit >= 0.14.1` (required peer dep as of v0.9.0).
 
-**v0.9.0 breaking change:** `apcore-toolkit` is now a **required** peer dependency (previously optional). All `--format` operations route through the toolkit's byte-equivalent reference implementations for csv / jsonl / markdown / skill. See [tech-design ADR-09](https://github.com/aiperceivable/apcore-cli/blob/main/docs/tech-design.md) for the rationale and migration notes.
+**v0.9.0 breaking change:** `apcore-toolkit` is now a **required** peer dependency (previously optional). All `--format` operations route through the toolkit's byte-equivalent reference implementations for csv / jsonl / markdown / skill. See [tech-design ADR-09](https://github.com/apstack/apcore-cli/blob/main/docs/tech-design.md) for the rationale and migration notes.
 
 ```bash
 pnpm add apcore-cli apcore-js apcore-toolkit
@@ -481,13 +481,13 @@ apcore Registry + Executor (your modules, unchanged)
 ## Development
 
 The conformance suite under `tests/conformance/` reads shared fixtures from
-the **spec repo** (`aiperceivable/apcore-cli`). Clone it as a sibling of
+the **spec repo** (`apstack/apcore-cli`). Clone it as a sibling of
 this repo, or point `APCORE_CLI_SPEC_REPO` at an existing checkout:
 
 ```bash
 # One-time: clone both repos side by side
-git clone https://github.com/aiperceivable/apcore-cli.git
-git clone https://github.com/aiperceivable/apcore-cli-typescript.git
+git clone https://github.com/apstack/apcore-cli.git
+git clone https://github.com/apstack/apcore-cli-typescript.git
 
 cd apcore-cli-typescript
 pnpm install

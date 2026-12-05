@@ -157,8 +157,8 @@ async def test_initialize_advertises_call_approval_preflight_when_available(asyn
                 initialized = await session.initialize()
                 capabilities = initialized.capabilities.model_dump(exclude_none=True)
                 extensions = capabilities["extensions"]
-                assert "com.aiperceivable/management" in extensions
-                approval_preflight = extensions.get("com.aiperceivable/approval-preflight")
+                assert "org.apstack/management" in extensions
+                approval_preflight = extensions.get("org.apstack/approval-preflight")
                 tools = {tool.name: tool for tool in (await session.list_tools()).tools}
                 assert (tools["files.delete"].meta or {}).get("requiresApproval") is not True
                 assert ("__apcore_module_preview" in tools) is async_tasks
@@ -185,7 +185,7 @@ async def test_initialize_advertises_call_approval_preflight_when_available(asyn
 
 # ---------------------------------------------------------------------------
 # The same enforcement must hold on the `resources/read` path, which is the
-# claim aiperceivable/apcore-mcp#15 makes: "Every `apcore://system.*` read
+# claim apstack/apcore-mcp#15 makes: "Every `apcore://system.*` read
 # dispatches through `ExecutionRouter.handle_call` -- never directly against
 # the registry -- so ACL and audit apply identically to `tools/call` and
 # `resources/read`."

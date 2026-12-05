@@ -3,7 +3,7 @@
  * module_id.
  *
  * Implements the `system.usage.summary` data pipeline described in
- * aiperceivable/apcore-cli#17:
+ * apstack/apcore-cli#17:
  *
  *   Read audit.jsonl
  *     -> filter by time period (timestamp >= now - period; default 24h)

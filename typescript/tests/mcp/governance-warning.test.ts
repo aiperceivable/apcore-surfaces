@@ -1,6 +1,6 @@
 /**
  * Tests for `formatUnprotectedControlSurfaceWarning()` — the startup
- * warning for aiperceivable/apcore-mcp#15(b): `system.control.*` write
+ * warning for apstack/apcore-mcp#15(b): `system.control.*` write
  * modules registered and reachable via `tools/call` with no recognised
  * gate in front of them.
  *

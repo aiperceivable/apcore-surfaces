@@ -227,7 +227,7 @@ def test_apcore_mcp_caller_acl_overrides_config_bus():
 
 
 # ---------------------------------------------------------------------------
-# aiperceivable/apcore-mcp#14 — `approval` rule field (apcore>=0.28.0 §6.1.6)
+# apstack/apcore-mcp#14 — `approval` rule field (apcore>=0.28.0 §6.1.6)
 # ---------------------------------------------------------------------------
 
 
@@ -301,7 +301,7 @@ def test_rule_approval_required_on_deny_is_wrapped_with_the_rule_index():
 
 
 # ---------------------------------------------------------------------------
-# aiperceivable/apcore-mcp-python#8 — the issue #14 ACL template's `targets`
+# apstack/apcore-mcp-python#8 — the issue #14 ACL template's `targets`
 # patterns must each match at least one module id actually registered by
 # apcore's `register_sys_modules`, so the shipped example is not aspirational.
 # ---------------------------------------------------------------------------

@@ -312,7 +312,7 @@ The toolkit includes a built-in `AIEnhancer` that calls any OpenAI-compatible lo
 
 Missing descriptions, annotations, and schemas will be inferred automatically.
 
-For production use, we recommend **[apcore-refinery](https://github.com/aiperceivable/apcore-refinery)** which provides better prompts, model flexibility, and CI integration:
+For production use, we recommend **[apcore-refinery](https://github.com/apstack/apcore-refinery)** which provides better prompts, model flexibility, and CI integration:
 
 ```bash
 apcore-refinery enhance ./bindings --model <your-preferred-model>

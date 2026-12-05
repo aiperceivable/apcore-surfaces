@@ -7,12 +7,12 @@ import { registerSysModules } from "apcore-js/sys-modules";
  * shared fixture at `apcore-mcp/conformance/fixtures/system_surface.json`,
  * against a registry built by a REAL `apcore-js` `registerSysModules()` call
  * (the same pattern `tests/acl-rule-template.test.ts` uses for
- * aiperceivable/apcore-mcp#14). The Python and Rust bridges run the
+ * apstack/apcore-mcp#14). The Python and Rust bridges run the
  * identical fixture through their own factories against their own real
  * `register_sys_modules`; all three must agree byte-for-byte on which module
  * ids become tools, which become resources, which become resource
  * templates, and the exact name/URI each one gets
- * (aiperceivable/apcore-mcp#15's "byte-identical tools/list, resources/list,
+ * (apstack/apcore-mcp#15's "byte-identical tools/list, resources/list,
  * resources/templates/list" acceptance criterion).
  */
 

@@ -11,7 +11,7 @@ description: "Software Requirements Specification (IEEE 830) for apcore-a2a: fun
 | Document ID | SRS-APCORE-A2A-001                                                       |
 | Version     | 1.0                                                                      |
 | Date        | 2026-03-03                                                               |
-| Author      | aiperceivable Engineering Team                                             |
+| Author      | apstack Engineering Team                                             |
 | Status      | Draft                                                                    |
 | PRD Ref     | `docs/prd.md` v1.0                                                      |
 | Standard    | IEEE 830 / ISO/IEC/IEEE 29148                                            |
@@ -22,7 +22,7 @@ description: "Software Requirements Specification (IEEE 830) for apcore-a2a: fun
 
 | Version | Date       | Author                      | Description         |
 |---------|------------|------------------------------|---------------------|
-| 1.0     | 2026-03-03 | aiperceivable Engineering Team | Initial draft       |
+| 1.0     | 2026-03-03 | apstack Engineering Team | Initial draft       |
 
 ---
 

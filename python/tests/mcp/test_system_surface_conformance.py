@@ -7,7 +7,7 @@ call. The TypeScript and Rust bridges run the identical fixture through their
 own factories against their own real ``registerSysModules`` /
 ``register_sys_modules``; all three must agree byte-for-byte on which module
 ids become tools, which become resources, which become resource templates,
-and the exact name/URI each one gets (aiperceivable/apcore-mcp#15's
+and the exact name/URI each one gets (apstack/apcore-mcp#15's
 "byte-identical tools/list, resources/list, resources/templates/list"
 acceptance criterion).
 """
@@ -52,7 +52,7 @@ def test_control_and_search_modules_are_tools(real_registry: Registry) -> None:
 
     A subset assertion would let an adapter emit an *extra* management tool and
     still pass, which is the divergence direction this fixture exists to catch
-    (aiperceivable/apcore-mcp#15 asks for byte-identical `tools/list` across the
+    (apstack/apcore-mcp#15 asks for byte-identical `tools/list` across the
     three bridges, not "at least these").
     """
     tools = MCPServerFactory().build_tools(real_registry)

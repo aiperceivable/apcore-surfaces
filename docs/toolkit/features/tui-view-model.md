@@ -17,7 +17,7 @@ description: "Tier-1 byte-equivalent TuiViewModel lifting module-list shape (col
     | **Author** | the Toolkit maintainers |
     | **First drafted** | 2026-05-12 |
     | **Implemented** | 2026-09-04 |
-    | **Tracking issue** | [aiperceivable/apcore-toolkit#14](https://github.com/aiperceivable/apcore-toolkit/issues/14) |
+    | **Tracking issue** | [apstack/apcore-toolkit#14](https://github.com/apstack/apcore-toolkit/issues/14) |
     | **Depends on** | `docs/toolkit/features/formatting.md` (byte-equivalent contract precedent) |
     | **Affects** | `apcore-surfaces` (Phase 2, separate PR — not yet started) |
 

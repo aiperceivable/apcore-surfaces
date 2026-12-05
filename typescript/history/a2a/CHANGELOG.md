@@ -25,8 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Preserve request ID `0` in unsupported-version errors. Keep omitted status filters unfiltered and include mandatory paging fields for empty and final pages. [PR #132](https://github.com/aiperceivable/apcore-surfaces/pull/132)
-- Apply the inclusive `statusTimestampAfter` cutoff before counting and paging results in the SDK in-memory store. Compare sub-millisecond timestamps at nanosecond precision. [PR #133](https://github.com/aiperceivable/apcore-surfaces/pull/133)
+- Preserve request ID `0` in unsupported-version errors. Keep omitted status filters unfiltered and include mandatory paging fields for empty and final pages. [PR #132](https://github.com/apstack/apcore-surfaces/pull/132)
+- Apply the inclusive `statusTimestampAfter` cutoff before counting and paging results in the SDK in-memory store. Compare sub-millisecond timestamps at nanosecond precision. [PR #133](https://github.com/apstack/apcore-surfaces/pull/133)
 - Harden hosted artifact link validation and URL allowlist checks.
 
 ## [0.8.8] - 2026-11-20
@@ -447,7 +447,7 @@ advertised the skill accordingly. See apcore's 0.29.0 changelog for the per-shap
 
 ## [0.6.0] - 2026-09-01
 
-Resolves `aiperceivable/apcore-a2a` issues #2, #3, #4 and #5, tracked here as #1.
+Resolves `apstack/apcore-a2a` issues #2, #3, #4 and #5, tracked here as #1.
 One principle runs through all four: **apcore already draws these distinctions,
 and a transport binding's job is to convey them, not to flatten them.**
 
@@ -523,7 +523,7 @@ Runtime floor moves to apcore 0.28.0 / apcore-toolkit 0.10.2 (`apcore-js>=0.28.0
 
 - **apcore's `system.*` management namespace never reaches the public Agent Card**
   (spec srs FR-AGC-003 criteria 12 and 13, FR-AGC-004 criterion 11;
-  `aiperceivable/apcore-a2a#5`). Removed **unconditionally** — independent of ACL
+  `apstack/apcore-a2a#5`). Removed **unconditionally** — independent of ACL
   state, of the `requires_approval` annotation, and of how `sys_modules` is
   configured. Kept on the extended card, filtered per identity like any other
   skill.
@@ -582,7 +582,7 @@ Runtime floor moves to apcore 0.28.0 / apcore-toolkit 0.10.2 (`apcore-js>=0.28.0
 
 ### Fixed
 
-- **`sys_modules` registered nothing** (`aiperceivable/apcore-a2a#5`). apcore reads
+- **`sys_modules` registered nothing** (`apstack/apcore-a2a#5`). apcore reads
   `sys_modules.enabled`, a **top-level** config section; the flag was a silent
   no-op in every deployment since it was introduced.
 
@@ -604,7 +604,7 @@ Runtime floor moves to apcore 0.28.0 / apcore-toolkit 0.10.2 (`apcore-js>=0.28.0
 
 Minor release. Task-addressed methods are now scoped to the authenticated
 principal, and failed tasks no longer collapse every error to a fixed string —
-both from `aiperceivable/apexe` issues #33 and #34. Also accepts the A2A 0.3
+both from `apstack/callpact` issues #33 and #34. Also accepts the A2A 0.3
 wire the Explorer and client actually speak, and raises the apcore-js floor to
 0.27.0. No breaking API change: the storage layer re-exports `@a2a-js/sdk`'s own
 owner-scoped `TaskStore`. 328 tests pass.
@@ -629,7 +629,7 @@ owner-scoped `TaskStore`. 328 tests pass.
   schema validation, invalid input, unknown module — carry their sanitized
   detail plus `aiGuidance` when apcore supplied one. An agent that reads a
   guard refusal can now correct itself. Ported from the same fix in
-  apcore-a2a-rust; `aiperceivable/apexe#33`.
+  apcore-a2a-rust; `apstack/callpact#33`.
 
   `aiGuidance` is gated on exactly those three classes, not on
   `error.userFixable`. Six apcore codes carry `userFixable === true` while
@@ -663,7 +663,7 @@ owner-scoped `TaskStore`. 328 tests pass.
   server again.** Both speak A2A 0.3 — `message/send`, `message/stream`,
   `tasks/get`, `tasks/cancel`, `role: "user"`, and no `A2A-Version` header —
   and every one of those requests was refused. This is the defect
-  apcore-a2a-rust `ca10690` flagged on this repo; `aiperceivable/apexe#35`.
+  apcore-a2a-rust `ca10690` flagged on this repo; `apstack/callpact#35`.
 
   Two independent gates had to be opened, and each is load-bearing on its own:
 
@@ -823,7 +823,7 @@ owner-scoped `TaskStore`. 328 tests pass.
   could redirect that task's terminal `statusUpdate` to a webhook of its
   choosing, or silently suppress the owner's notifications by deleting their
   config. Only the unguessability of a UUIDv4 task id stood in the way. Ported
-  from the same fix in apcore-a2a-rust; `aiperceivable/apexe#34`.
+  from the same fix in apcore-a2a-rust; `apstack/callpact#34`.
 
   a2a-js already had the machinery: `InMemoryTaskStore` and
   `InMemoryPushNotificationStore` bucket by `ownerResolver(context)` — default
@@ -1003,7 +1003,7 @@ Patch release. Bumps the required apcore-js runtime floor to 0.24.0 and apcore-t
 ## [0.2.2] - 2026-03-22
 
 ### Changed
-- Rebrand: aipartnerup → aiperceivable
+- Rebrand: aipartnerup → apstack
 
 ## [0.2.1] - 2026-03-11
 
@@ -1085,6 +1085,6 @@ Patch release. Bumps the required apcore-js runtime floor to 0.24.0 and apcore-t
 - `express` ^5.1.0
 - `jsonwebtoken` ^9.0.3
 
-[0.2.1]: https://github.com/aiperceivable/apcore-a2a-typescript/releases/tag/v0.2.1
-[0.2.0]: https://github.com/aiperceivable/apcore-a2a-typescript/releases/tag/v0.2.0
-[0.1.0]: https://github.com/aiperceivable/apcore-a2a-typescript/releases/tag/v0.1.0
+[0.2.1]: https://github.com/apstack/apcore-a2a-typescript/releases/tag/v0.2.1
+[0.2.0]: https://github.com/apstack/apcore-a2a-typescript/releases/tag/v0.2.0
+[0.1.0]: https://github.com/apstack/apcore-a2a-typescript/releases/tag/v0.1.0

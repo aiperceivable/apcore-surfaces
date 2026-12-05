@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Configure positional arguments with `x-cli-positional`, repeat scalar array flags, and load object arguments with `@file`. [Issues #59 and #121](https://github.com/aiperceivable/apcore-surfaces/issues/121)
-- Add `--max-input-bytes` and consistent large-input overrides on generated commands and `apcli exec`. [Issue #121](https://github.com/aiperceivable/apcore-surfaces/issues/121)
-- Add `apcli login` for device authorization and refresh credentials on authenticated application requests. [Issue #89](https://github.com/aiperceivable/apcore-surfaces/issues/89)
+- Configure positional arguments with `x-cli-positional`, repeat scalar array flags, and load object arguments with `@file`. [Issues #59 and #121](https://github.com/apstack/apcore-surfaces/issues/121)
+- Add `--max-input-bytes` and consistent large-input overrides on generated commands and `apcli exec`. [Issue #121](https://github.com/apstack/apcore-surfaces/issues/121)
+- Add `apcli login` for device authorization and refresh credentials on authenticated application requests. [Issue #89](https://github.com/apstack/apcore-surfaces/issues/89)
 
 ### Changed
 
@@ -416,7 +416,7 @@ update package dependency version for apcore-toolkit (0.10.0) and increment proj
 
 ### Changed (breaking CLI surface)
 
-- **Global `--verbose` flag renamed to `--all-options`** — The help-display flag is now `--all-options`; use `apcore-cli module --help --all-options` to reveal hidden built-in options. `verbose` is removed from the reserved schema property names set — module schemas may now freely define `verbose: boolean` for runtime output control. Tracked in [apcore-cli#21](https://github.com/aiperceivable/apcore-cli/issues/21).
+- **Global `--verbose` flag renamed to `--all-options`** — The help-display flag is now `--all-options`; use `apcore-cli module --help --all-options` to reveal hidden built-in options. `verbose` is removed from the reserved schema property names set — module schemas may now freely define `verbose: boolean` for runtime output control. Tracked in [apcore-cli#21](https://github.com/apstack/apcore-cli/issues/21).
 
 ### Changed (breaking peer-dep semantics)
 
@@ -519,7 +519,7 @@ Downstream consumers using only `json` / `table` formats are unaffected at runti
   via Commander's `Option.choices(...)` against the canonical set
   `[table, json, csv, yaml, jsonl, markdown, skill]`. Unknown values exit
   with code 2 instead of silently no-op'ing. Issue
-  [aiperceivable/apcore-cli#20](https://github.com/aiperceivable/apcore-cli/issues/20).
+  [apstack/apcore-cli#20](https://github.com/apstack/apcore-cli/issues/20).
 - **Dependency bump**: peer-dep `apcore-js >= 0.21.0` (was `>= 0.19.0`) and the
   optional `apcore-toolkit >= 0.6.0` (was `>= 0.5.0`). Aligns with upstream
   `apcore 0.21.0` (Module.preview / PreflightResult.predicted_changes) and
@@ -533,14 +533,14 @@ Downstream consumers using only `json` / `table` formats are unaffected at runti
   (`bin/apcore-cli.ts → main()`) passes `description="<prog> — execute apcore
   modules from the command line"` explicitly so the standalone surface is
   unchanged.
-- **Conformance fixtures (`aiperceivable/apcore-cli/conformance/fixtures/apcli-visibility/`)**
+- **Conformance fixtures (`apstack/apcore-cli/conformance/fixtures/apcli-visibility/`)**
   refreshed to match the new debranded help output and to forward `version` /
   `description` from the fixture inputs through `captureHelp()`.
 
 ### Added
 
 - **`--format markdown` and `--format skill`** for `apcli list` and `apcli describe`
-  (issue [aiperceivable/apcore-cli#20](https://github.com/aiperceivable/apcore-cli/issues/20)).
+  (issue [apstack/apcore-cli#20](https://github.com/apstack/apcore-cli/issues/20)).
   Both delegate to `apcore-toolkit` (`formatModule` / `formatModules`, peer dep
   ≥0.6) so the output is byte-identical to the same toolkit call in the Python
   and Rust SDKs. `--format skill` emits vendor-neutral SKILL.md content
@@ -586,8 +586,8 @@ Downstream consumers using only `json` / `table` formats are unaffected at runti
 ### Added
 
 - **Canonical clap v4 / GNU-style help formatter** (`src/canonical-help.ts`) overriding Commander's default `formatHelp` so `--help` output is byte-stable across SDK implementations. Disables terminal-width wrapping, uppercases `<PLACEHOLDER>`s, enforces `Commands:` before `Options:`, and renders `-h, --help` / `-V, --version` last with `Print help` / `Print version` descriptions.
-- **Cross-language conformance test harness** (`tests/conformance/apcli-visibility.test.ts`) now consumes the shared fixtures from the `aiperceivable/apcore-cli` spec repo (`conformance/fixtures/apcli-visibility/`). Dynamically discovers scenarios and byte-matches `--help` output against each `expected_help.txt`. Set `APCORE_CLI_SPEC_REPO` to point at a non-sibling checkout; defaults to `../apcore-cli/`.
-- **CI — spec-repo checkout**: `.github/workflows/ci.yml` now checks out `aiperceivable/apcore-cli` into `.apcore-cli-spec/` and exposes it to `pnpm test` via `APCORE_CLI_SPEC_REPO`.
+- **Cross-language conformance test harness** (`tests/conformance/apcli-visibility.test.ts`) now consumes the shared fixtures from the `apstack/apcore-cli` spec repo (`conformance/fixtures/apcli-visibility/`). Dynamically discovers scenarios and byte-matches `--help` output against each `expected_help.txt`. Set `APCORE_CLI_SPEC_REPO` to point at a non-sibling checkout; defaults to `../apcore-cli/`.
+- **CI — spec-repo checkout**: `.github/workflows/ci.yml` now checks out `apstack/apcore-cli` into `.apcore-cli-spec/` and exposes it to `pnpm test` via `APCORE_CLI_SPEC_REPO`.
 - **FE-13: Built-in command group (`apcli`)** — consolidates the 13 canonical built-in commands (`list`, `describe`, `exec`, `validate`, `init`, `health`, `usage`, `enable`, `disable`, `reload`, `config`, `completion`, `describe-pipeline`) under a single `apcli` sub-group. Invocation shifts from `<cli> list` to `<cli> apcli list`.
   - `ApcliGroup` class + `ApcliConfig` / `ApcliMode` types, exported from `src/index.ts`.
   - `RESERVED_GROUP_NAMES = new Set(["apcli"])` as the enforced collision surface (replaces the retired per-command `BUILTIN_COMMANDS` constant).
@@ -726,7 +726,7 @@ Downstream consumers using only `json` / `table` formats are unaffected at runti
 ## [0.2.2] - 2026-03-22
 
 ### Changed
-- Rebrand: aipartnerup → aiperceivable
+- Rebrand: aipartnerup → apstack
 
 ## [0.2.1] - 2026-03-19
 

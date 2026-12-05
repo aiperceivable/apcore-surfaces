@@ -68,7 +68,7 @@ pub fn get_middleware_config() -> Option<serde_json::Value> {
 /// manifest, and `system.control.*` (reconfigure, reload, toggle) —
 /// reachable with no authorization check at all.** See the ACL rule
 /// template in `acl_builder`'s module doc comment
-/// (aiperceivable/apcore-mcp#14) for the reference `system.*` rules, and
+/// (apstack/apcore-mcp#14) for the reference `system.*` rules, and
 /// [`crate::mcp::apcore_mcp::APCoreMCP::serve`] for the startup warning this
 /// bridge logs when the control surface is registered but unprotected.
 pub fn get_acl_config() -> Option<serde_json::Value> {

@@ -645,7 +645,7 @@ class TestBuildInitOptions:
 
 
 class TestBuildInitOptionsManagementExtension:
-    """[aiperceivable/apcore-mcp#16 Phase A] `com.aiperceivable/management` capability."""
+    """[apstack/apcore-mcp#16 Phase A] `org.apstack/management` capability."""
 
     def _opts(self, management_surfaces=None):
         factory = MCPServerFactory()
@@ -670,7 +670,7 @@ class TestBuildInitOptionsManagementExtension:
     def test_single_true_surface_is_advertised(self) -> None:
         opts = self._opts({"health": True, "usage": False, "manifest": False, "control": False})
         dumped = opts.capabilities.model_dump(exclude_none=True)
-        ext = dumped["extensions"]["com.aiperceivable/management"]
+        ext = dumped["extensions"]["org.apstack/management"]
         assert ext["surfaces"] == ["health"]
         assert ext["protocolVersion"]
 
@@ -678,13 +678,13 @@ class TestBuildInitOptionsManagementExtension:
         # Pass keys out of order -- output order must not depend on input order.
         opts = self._opts({"control": True, "health": True, "manifest": True, "usage": True})
         dumped = opts.capabilities.model_dump(exclude_none=True)
-        ext = dumped["extensions"]["com.aiperceivable/management"]
+        ext = dumped["extensions"]["org.apstack/management"]
         assert ext["surfaces"] == ["health", "usage", "manifest", "control"]
 
     def test_partial_surfaces_only_true_ones_listed(self) -> None:
         opts = self._opts({"health": True, "usage": True, "manifest": False, "control": False})
         dumped = opts.capabilities.model_dump(exclude_none=True)
-        ext = dumped["extensions"]["com.aiperceivable/management"]
+        ext = dumped["extensions"]["org.apstack/management"]
         assert ext["surfaces"] == ["health", "usage"]
 
     def test_client_ignoring_extension_still_sees_all_other_capabilities(self) -> None:
@@ -747,7 +747,7 @@ class TestRichDescription:
 
 
 # ---------------------------------------------------------------------------
-# aiperceivable/apcore-mcp#15 — system.* readonly modules are resources, not tools
+# apstack/apcore-mcp#15 — system.* readonly modules are resources, not tools
 # ---------------------------------------------------------------------------
 
 
@@ -874,7 +874,7 @@ class TestRegisterResourceHandlersSystemModules:
         result = (await handler(None)).root
         templates = {t.uri_template for t in result.resource_templates}
         assert "apcore://system.health.module/{module_id}" in templates
-        # [aiperceivable/apcore-mcp#15] only `system.usage.module` takes the
+        # [apstack/apcore-mcp#15] only `system.usage.module` takes the
         # optional `?period=` query param; cross-checked against
         # apcore-mcp-typescript's `systemResourceUriTemplate()`, which emits
         # the same `{?period}` suffix for this module and none of the others.

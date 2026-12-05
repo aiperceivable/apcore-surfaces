@@ -292,7 +292,7 @@ per-shape migration; `["$not", p1, p2]` is the one with no mechanical rewrite.
 
 ## [0.6.0] - 2026-09-01
 
-Minor release across all three SDKs, resolving `aiperceivable/apcore-a2a` issues #2,
+Minor release across all three SDKs, resolving `apstack/apcore-a2a` issues #2,
 #3, #4 and #5 and `apcore-a2a-rust` #2. One principle runs through all five: **apcore
 already draws these distinctions, and a transport binding's job is to convey them,
 not to flatten them.** Three governance refusals apcore names separately were being
@@ -536,7 +536,7 @@ any code change here, and are called out so an operator upgrading is not surpris
 
 Minor release across all three SDKs. Task-addressed methods are now scoped to the
 authenticated principal, and failed tasks no longer collapse every error to a fixed
-string — from `aiperceivable/apexe` issues #33, #34 and #35. The runtime floor moves
+string — from `apstack/callpact` issues #33, #34 and #35. The runtime floor moves
 to apcore 0.27.
 
 **Rust carries a breaking change**: task ownership moved inside the `TaskStore`, so
@@ -748,7 +748,7 @@ Patch release. Bumps the required apcore runtime floor to 0.24.0 and apcore-tool
 ## [0.2.1] - 2026-03-22
 
 ### Changed
-- Rebrand: aipartnerup → aiperceivable
+- Rebrand: aipartnerup → apstack
 
 ## [0.2.0] - 2026-03-10
 

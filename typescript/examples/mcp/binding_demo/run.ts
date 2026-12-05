@@ -93,5 +93,5 @@ serve(registry, {
   allowExecute: true,
   explorerTitle: "APCore MCP Examples Explorer",
   explorerProjectName: "APCore MCP",
-  explorerProjectUrl: "https://github.com/aiperceivable/apcore-mcp-typescript",
+  explorerProjectUrl: "https://github.com/apstack/apcore-mcp-typescript",
 });

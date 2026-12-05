@@ -20,12 +20,12 @@ description: "OpenAPIScanner lifting a whole OpenAPI document into ScannedModule
     | **First drafted** | 2026-09-03 |
     | **Implemented** | 2026-09-04 |
     | **Revised** | 2026-09-28 — every emitted `module_id` is normalised into apcore's Canonical ID alphabet ([`module_id` Derivation](#module_id-derivation)); corpus `openapi_scan.json` 2.0.0 |
-    | **Tracking issue** | [aiperceivable/apcore-toolkit#16](https://github.com/aiperceivable/apcore-toolkit/issues/16) |
+    | **Tracking issue** | [apstack/apcore-toolkit#16](https://github.com/apstack/apcore-toolkit/issues/16) |
     | **Depends on** | [`openapi.md`](openapi.md) (schema extraction primitives, already shipped) · [`scanning.md`](scanning.md) (`BaseScanner` contract) · [`output-writers.md`](output-writers.md) (`HTTPProxyRegistryWriter`, `YAMLWriter`) |
     | **Affects** | The OpenAPI commands in `apcore-cli` and the standalone OpenAPI backends in `apcore-mcp` and `apcore-a2a` |
 
 !!! note "Rust: standalone struct, not a `BaseScanner` impl"
-    [`apcore-toolkit-rust#4`](https://github.com/aiperceivable/apcore-toolkit-rust/issues/4)
+    [`apcore-toolkit-rust#4`](https://github.com/apstack/apcore-toolkit-rust/issues/4)
     anticipated `OpenAPIScanner` as the `Scanner` trait's first non-framework
     implementation. Half of what blocked it is fixed: `BaseScanner::scan` now
     returns `Result<Vec<ScannedModule>, Self::Error>` (see
@@ -847,7 +847,7 @@ performs no I/O, the document is already parsed by the time it arrives.
 `OpenAPIScanner` is a standalone struct with this inherent `scan` method,
 **not** an `impl BaseScanner for OpenAPIScanner`. `BaseScanner::scan` is now
 fallible, which removed one of the two obstacles
-[`apcore-toolkit-rust#4`](https://github.com/aiperceivable/apcore-toolkit-rust/issues/4)
+[`apcore-toolkit-rust#4`](https://github.com/apstack/apcore-toolkit-rust/issues/4)
 recorded; the other — a document-plus-options input rather than an
 application — is kept deliberately, for the reasons in the note at the top of
 this document. `OpenAPIScanner` reuses the trait's free functions
@@ -1027,7 +1027,7 @@ with no network mocking required in any SDK.
 Each SDK's test suite runs the corpus; CI fails on divergence.
 
 !!! danger "Prerequisite: fixtures must actually run"
-    [Issue #15](https://github.com/aiperceivable/apcore-toolkit/issues/15)
+    [Issue #15](https://github.com/apstack/apcore-toolkit/issues/15)
     ("Conformance fixtures are silently skipped in all three SDK CIs") is
     closed, but this proposal's entire cross-SDK guarantee rests on the corpus
     genuinely executing. Verify that the new fixture file is picked up and
@@ -1266,4 +1266,4 @@ risk is cross-SDK drift.
 - [`binding-loader.md`](binding-loader.md) — the read path completing static mode.
 - [`device-auth.md`](device-auth.md) — the sibling proposal supplying credentials for authenticated APIs.
 - [Scope & Boundaries](../scope.md) — why CLI-tool scanning stays out and API-contract scanning comes in.
-- [`apcore-toolkit-rust#4`](https://github.com/aiperceivable/apcore-toolkit-rust/issues/4) — why the Rust `OpenAPIScanner` is not a `BaseScanner` impl, and the trait's move to a fallible `scan`.
+- [`apcore-toolkit-rust#4`](https://github.com/apstack/apcore-toolkit-rust/issues/4) — why the Rust `OpenAPIScanner` is not a `BaseScanner` impl, and the trait's move to a fallible `scan`.

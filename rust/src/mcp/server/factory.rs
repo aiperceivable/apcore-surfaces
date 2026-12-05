@@ -192,7 +192,7 @@ fn format_intent_label(key: &str) -> String {
 ///
 /// These modules answer a GET-shaped question with no side effects — the
 /// MCP `resources/*` primitive, not `tools/*`, is the correct fit
-/// (aiperceivable/apcore-mcp#15(a)). [`MCPServerFactory::build_tools`] uses
+/// (apstack/apcore-mcp#15(a)). [`MCPServerFactory::build_tools`] uses
 /// this to exclude them from the tool list; [`MCPServerFactory::
 /// register_resource_handlers`] builds resources / resource templates from
 /// the same canonical ids. `system.control.*` (the mutating management
@@ -217,22 +217,22 @@ pub fn is_readonly_system_resource_module_id(module_id: &str) -> bool {
         .any(|(canonical_id, ..)| *canonical_id == module_id)
 }
 
-/// The `com.aiperceivable/management` MCP initialization extension id
-/// (aiperceivable/apcore-mcp#16). Broadcast in `initialize`'s
+/// The `org.apstack/management` MCP initialization extension id
+/// (apstack/apcore-mcp#16). Broadcast in `initialize`'s
 /// `capabilities.extensions` when at least one management surface
 /// (health / usage / manifest / control) is registered.
-pub const MANAGEMENT_EXTENSION_ID: &str = "com.aiperceivable/management";
-const APPROVAL_PREFLIGHT_EXTENSION_ID: &str = "com.aiperceivable/approval-preflight";
+pub const MANAGEMENT_EXTENSION_ID: &str = "org.apstack/management";
+const APPROVAL_PREFLIGHT_EXTENSION_ID: &str = "org.apstack/approval-preflight";
 
 /// The apcore PROTOCOL_SPEC version this bridge's `system.*` surface
-/// implements, reported in the `com.aiperceivable/management` extension.
+/// implements, reported in the `org.apstack/management` extension.
 /// Bump this alongside the apcore dependency when the sys_modules surface
 /// (module ids, schemas, or governance semantics) is re-vetted against a
 /// newer spec — it is a manual, deliberate value, not derived at build time.
 pub const MANAGEMENT_EXTENSION_PROTOCOL_VERSION: &str = "1.30.0";
 
-/// Which apcore management surfaces (aiperceivable/apcore-mcp#16) this
-/// server instance actually exposes. Drives the `com.aiperceivable/
+/// Which apcore management surfaces (apstack/apcore-mcp#16) this
+/// server instance actually exposes. Drives the `org.apstack/
 /// management` initialize extension: only the `true` flags are named in
 /// `surfaces`, and the extension is omitted entirely when all four are
 /// `false`.
@@ -315,7 +315,7 @@ const SYSTEM_RESOURCE_MODULES: &[(&str, &str, &str)] = &[
 /// uri_template, display name)`.
 ///
 /// `system.usage.module`'s template carries the RFC 6570 form-style query
-/// expansion `{?period}` -- aiperceivable/apcore-mcp#15's URI-convention
+/// expansion `{?period}` -- apstack/apcore-mcp#15's URI-convention
 /// table declares it as `apcore://system.usage.module/{module_id}{?period}`,
 /// and apcore-mcp-typescript's `systemResourceUriTemplate()` emits the same
 /// suffix. The other two templates take no query parameter.
@@ -344,7 +344,7 @@ const SYSTEM_RESOURCE_TEMPLATE_MODULES: &[(&str, &str, &str)] = &[
 /// `"system.health.summary"` or `"system.usage.module/files.read?period=1d"`.
 /// Dispatches through `router.handle_call` — the same path a `tools/call`
 /// takes — so ACL, approval, and redaction all apply exactly as they do for
-/// `system.control.*`. [aiperceivable/apcore-mcp#15(a)]
+/// `system.control.*`. [apstack/apcore-mcp#15(a)]
 async fn read_system_resource(
     router: &ExecutionRouter,
     available: &std::collections::HashSet<&'static str>,
@@ -773,7 +773,7 @@ impl MCPServerFactory {
 
         for module_id in module_ids {
             // Read-only system.* modules (health/usage/manifest) are exposed
-            // as MCP resources, not tools (aiperceivable/apcore-mcp#15(a)).
+            // as MCP resources, not tools (apstack/apcore-mcp#15(a)).
             // `system.control.*` is unaffected — it stays a tool.
             if is_readonly_system_resource_module_id(&module_id) {
                 continue;
@@ -1087,7 +1087,7 @@ impl MCPServerFactory {
     /// [`register_handlers`](Self::register_handlers).
     ///
     /// Also registers the three read-only `system.*` module families as MCP
-    /// resources (aiperceivable/apcore-mcp#15(a), aiperceivable/
+    /// resources (apstack/apcore-mcp#15(a), apstack/
     /// apcore-mcp-rust#6): `system.health.summary`, `system.usage.summary`
     /// and `system.manifest.full` as static `apcore://` resources, and
     /// `system.health.module`, `system.usage.module` and
@@ -1251,8 +1251,8 @@ impl MCPServerFactory {
     /// Constructs `InitializationOptions` with server name, version, and
     /// capabilities derived from the registered handlers on the server.
     ///
-    /// `management`, when given, broadcasts the `com.aiperceivable/
-    /// management` initialize extension (aiperceivable/apcore-mcp#16)
+    /// `management`, when given, broadcasts the `org.apstack/
+    /// management` initialize extension (apstack/apcore-mcp#16)
     /// naming which management surfaces (health/usage/manifest/control) this
     /// server exposes. `None` — or `Some` with every flag `false` — omits
     /// the extension entirely; a client that never declares support for it

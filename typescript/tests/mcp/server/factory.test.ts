@@ -751,7 +751,7 @@ describe("MCPServerFactory richDescription", () => {
 });
 
 // ---------------------------------------------------------------------------
-// aiperceivable/apcore-mcp#15(a) / apcore-mcp-typescript#9: system.* modules
+// apstack/apcore-mcp#15(a) / apcore-mcp-typescript#9: system.* modules
 // are projected as resources (read) / tools (write), not all as tools.
 // ---------------------------------------------------------------------------
 
@@ -795,7 +795,7 @@ describe("buildTools() excludes read-only system.* management modules", () => {
 });
 
 // ---------------------------------------------------------------------------
-// aiperceivable/apcore-mcp#16 phase A: com.aiperceivable/management extension
+// apstack/apcore-mcp#16 phase A: org.apstack/management extension
 // ---------------------------------------------------------------------------
 
 describe("createServer() management extension capability", () => {
@@ -820,7 +820,7 @@ describe("createServer() management extension capability", () => {
     expect(caps.extensions).toBeUndefined();
   });
 
-  it("advertises com.aiperceivable/management with only the true surfaces listed", () => {
+  it("advertises org.apstack/management with only the true surfaces listed", () => {
     const server = factory.createServer("test", "1.0.0", {
       health: true,
       usage: false,
@@ -830,7 +830,7 @@ describe("createServer() management extension capability", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const caps = (server as any).getCapabilities?.() ?? (server as any)._capabilities;
     expect(caps.extensions).toBeDefined();
-    const ext = caps.extensions["com.aiperceivable/management"];
+    const ext = caps.extensions["org.apstack/management"];
     expect(ext.surfaces).toEqual(["health", "manifest"]);
     expect(typeof ext.protocolVersion).toBe("string");
     expect(ext.protocolVersion.length).toBeGreaterThan(0);
@@ -845,7 +845,7 @@ describe("createServer() management extension capability", () => {
     });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const caps = (server as any).getCapabilities?.() ?? (server as any)._capabilities;
-    expect(caps.extensions["com.aiperceivable/management"].surfaces).toEqual([
+    expect(caps.extensions["org.apstack/management"].surfaces).toEqual([
       "health",
       "usage",
       "manifest",
@@ -863,7 +863,7 @@ describe("createServer() management extension capability", () => {
 });
 
 // ---------------------------------------------------------------------------
-// aiperceivable/apcore-mcp-typescript#9: registerResourceHandlers() serves
+// apstack/apcore-mcp-typescript#9: registerResourceHandlers() serves
 // the system.* management surface as resources/resource-templates, dispatched
 // through the ExecutionRouter (never bypassing ACL/approval/audit).
 // ---------------------------------------------------------------------------
@@ -1143,7 +1143,7 @@ describe("registerResourceHandlers() system.* management surface", () => {
 });
 
 // ---------------------------------------------------------------------------
-// aiperceivable/apcore-mcp#16 phase A acceptance: a client that does not
+// apstack/apcore-mcp#16 phase A acceptance: a client that does not
 // declare/inspect the extension still reaches every tool and resource.
 // ---------------------------------------------------------------------------
 

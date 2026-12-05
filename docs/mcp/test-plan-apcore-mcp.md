@@ -9,7 +9,7 @@ description: "Test plan and test cases for apcore-mcp covering 46 PRD features a
 | Title       | apcore-mcp Test Plan & Test Cases                            |
 | Version     | 1.8                                                          |
 | Date        | 2026-04-28                                                   |
-| Author      | aiperceivable QA Team                                          |
+| Author      | apstack QA Team                                          |
 | Status      | Draft                                                        |
 | PRD Ref     | `docs/prd-apcore-mcp.md` v1.8                               |
 | Tech Design | `docs/tech-design-apcore-mcp.md` v1.9                       |

@@ -1,7 +1,7 @@
 """Build an apcore ACL instance from a Config Bus `mcp.acl` section.
 
 Config Bus schema (YAML) — a worked example protecting the ``system.*``
-management surface (aiperceivable/apcore-mcp#14):
+management surface (apstack/apcore-mcp#14):
 
 .. code-block:: yaml
 
@@ -85,7 +85,7 @@ logger = logging.getLogger(__name__)
 
 _ALLOWED_EFFECTS = frozenset({"allow", "deny"})
 # "approval" joined the set in apcore 0.28.0 (spec §6.1.6, argument-scoped
-# approval, aiperceivable/apcore-mcp#14). Before this, a Config Bus rule
+# approval, apstack/apcore-mcp#14). Before this, a Config Bus rule
 # carrying `approval: required` was rejected here with "unexpected keys"
 # before it ever reached `ACLRule`, so the feature was unreachable from YAML.
 _ALLOWED_RULE_KEYS = frozenset({"callers", "targets", "effect", "description", "conditions", "approval"})

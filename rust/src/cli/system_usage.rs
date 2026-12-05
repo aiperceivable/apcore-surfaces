@@ -2,7 +2,7 @@
 //! by `module_id`.
 //!
 //! Implements the `system.usage.summary` data pipeline described in
-//! aiperceivable/apcore-cli#17:
+//! apstack/apcore-cli#17:
 //!
 //! ```text
 //! Read audit.jsonl

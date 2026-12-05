@@ -76,7 +76,7 @@ class MCPServer:
         allow_execute: bool = False,
         explorer_title: str = "APCore MCP Explorer",
         explorer_project_name: str | None = "apcore-mcp",
-        explorer_project_url: str | None = "https://github.com/aiperceivable/apcore-mcp-python",
+        explorer_project_url: str | None = "https://github.com/apstack/apcore-mcp-python",
         async_tasks: bool = True,
         async_max_concurrent: int = 10,
         async_max_tasks: int = 1000,

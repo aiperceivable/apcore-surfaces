@@ -82,7 +82,7 @@ _ARTIFACT_ROOT_APPLICATORS = frozenset(
     }
 )
 
-# aiperceivable/apcore-mcp#15: the three read-only `system.*` namespaces.
+# apstack/apcore-mcp#15: the three read-only `system.*` namespaces.
 # `system.control.*` is deliberately excluded -- it performs writes and stays
 # a Tool. Classification is by module_id prefix ONLY (no adapter-level
 # toggle), so it can never drift from what the registry actually holds.
@@ -111,7 +111,7 @@ _SYSTEM_TEMPLATE_RESOURCE_IDS = (
     "system.manifest.module",
 )
 
-# aiperceivable/apcore-mcp#15's URI-convention table declares
+# apstack/apcore-mcp#15's URI-convention table declares
 # `system.usage.module`'s template as `apcore://system.usage.module/{module_id}{?period}`
 # (RFC 6570 form-style query expansion) -- the only one of the three templates
 # with an optional query parameter. Cross-checked against apcore-mcp-typescript's
@@ -128,7 +128,7 @@ _SYSTEM_RESOURCE_IDS = frozenset(_SYSTEM_STATIC_RESOURCE_IDS + _SYSTEM_TEMPLATE_
 def is_readonly_system_module(module_id: str) -> bool:
     """Return True when *module_id* is projected as an MCP resource, not a tool.
 
-    Per aiperceivable/apcore-mcp#15, `system.health.*`, `system.usage.*` and
+    Per apstack/apcore-mcp#15, `system.health.*`, `system.usage.*` and
     `system.manifest.*` are read-only and MUST be projected as MCP resources
     rather than tools. `system.control.*` performs writes and is unaffected --
     it is not matched here and keeps its normal Tool projection.
@@ -148,12 +148,12 @@ def is_readonly_system_module(module_id: str) -> bool:
     return module_id in _SYSTEM_RESOURCE_IDS
 
 
-# aiperceivable/apcore-mcp#16 Phase A -- the `com.aiperceivable/management`
+# apstack/apcore-mcp#16 Phase A -- the `org.apstack/management`
 # initialize-time extension capability, and the stable order its `surfaces`
 # array is emitted in.
-_MANAGEMENT_EXTENSION_KEY = "com.aiperceivable/management"
+_MANAGEMENT_EXTENSION_KEY = "org.apstack/management"
 _MANAGEMENT_SURFACE_ORDER = ("health", "usage", "manifest", "control")
-_APPROVAL_PREFLIGHT_EXTENSION_KEY = "com.aiperceivable/approval-preflight"
+_APPROVAL_PREFLIGHT_EXTENSION_KEY = "org.apstack/approval-preflight"
 # apcore's PROTOCOL_SPEC version as of this file's last sync (PROTOCOL_SPEC.md
 # header, apcore repo, 2026-08-31: "Version: 1.30.0"). apcore does not export
 # this as a runtime constant (`apcore.__version__` is the *package* version,
@@ -486,7 +486,7 @@ class MCPServerFactory:
         whose definition is None are skipped. Errors during build_tool are
         logged as warnings and the module is skipped.
 
-        [aiperceivable/apcore-mcp#15] Read-only `system.*` modules
+        [apstack/apcore-mcp#15] Read-only `system.*` modules
         (`system.health.*`, `system.usage.*`, `system.manifest.*`) are
         skipped here -- they are projected as MCP resources instead, by
         :meth:`register_resource_handlers`. `system.control.*` is unaffected
@@ -919,7 +919,7 @@ class MCPServerFactory:
 
         - Modules with a non-null ``documentation`` field are exposed as
           ``docs://{module_id}`` resources (unchanged behaviour).
-        - [aiperceivable/apcore-mcp#15] Read-only ``system.*`` modules
+        - [apstack/apcore-mcp#15] Read-only ``system.*`` modules
           (``system.health.*``, ``system.usage.*``, ``system.manifest.*``)
           are exposed under the ``apcore://`` scheme: the three
           summary/full modules as static resources, the three per-module
@@ -954,7 +954,7 @@ class MCPServerFactory:
             except Exception as e:
                 logger.warning("Failed to get definition for %s: %s", module_id, e)
 
-        # [aiperceivable/apcore-mcp#15] Only project a system.* resource for a
+        # [apstack/apcore-mcp#15] Only project a system.* resource for a
         # module id the registry actually holds -- registering one for a
         # module that was never registered (e.g. sys_modules disabled, or a
         # future SDK exposing a subset) would advertise a resource that 404s
@@ -1152,7 +1152,7 @@ class MCPServerFactory:
     ) -> list[ReadResourceContents]:
         """Resolve an ``apcore://system.*`` resource read via the router.
 
-        [aiperceivable/apcore-mcp#15] Parses the module id and optional
+        [apstack/apcore-mcp#15] Parses the module id and optional
         ``period`` query parameter out of *uri*, assembles tool-call-style
         arguments, and dispatches through ``router.handle_call`` -- the same
         entry point ``tools/call`` uses -- so ACL and audit apply identically
@@ -1215,10 +1215,10 @@ class MCPServerFactory:
             server: The configured Server instance.
             name: Server name.
             version: Server version.
-            management_surfaces: [aiperceivable/apcore-mcp#16 Phase A]
+            management_surfaces: [apstack/apcore-mcp#16 Phase A]
                 Optional ``{"health": bool, "usage": bool, "manifest": bool,
                 "control": bool}`` -- when any value is true, the
-                ``com.aiperceivable/management`` extension capability is
+                ``org.apstack/management`` extension capability is
                 advertised in ``initialize``'s ``capabilities`` with
                 ``surfaces`` listing only the true keys (stable order:
                 health, usage, manifest, control). A client that ignores

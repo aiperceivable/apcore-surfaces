@@ -29,7 +29,7 @@ The `apcore-mcp` command and the `apcore_surfaces.mcp` library project a registr
 - [Async Task Bridge](https://surfaces.apstack.org/mcp/features/async-task-bridge/): Long-running modules as submit/status/cancel meta-tools.
 - [Explorer UI](https://surfaces.apstack.org/mcp/features/explorer-ui/): Browser UI to inspect and test tools.
 - [Markdown Descriptions](https://surfaces.apstack.org/mcp/features/markdown/): Rich tool descriptions from apcore-toolkit.
-- [System Management Extension](https://surfaces.apstack.org/mcp/features/system-management-extension/): Advertises the `system.*` surface via `com.aiperceivable/management`.
+- [System Management Extension](https://surfaces.apstack.org/mcp/features/system-management-extension/): Advertises the `system.*` surface via `org.apstack/management`.
 - [ACL Builder](https://surfaces.apstack.org/mcp/features/acl-builder/): `mcp.acl` configuration into an APCore ACL.
 - [OpenAPI Backend](https://surfaces.apstack.org/mcp/features/openapi-backend/): Serve an OpenAPI 3.0/3.1 document as MCP tools proxied over HTTP.
 

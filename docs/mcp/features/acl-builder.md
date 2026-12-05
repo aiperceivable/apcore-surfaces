@@ -111,7 +111,7 @@ Two mechanics make the `conditions` blocks load-bearing rather than decorative:
     The canonical IDs are `system.health.*` / `system.usage.*` / `system.manifest.*` /
     `system.control.*`. A **deny** rule written against `sys.*` never matches, so it silently
     blocks nothing — the dangerous direction. Fixed in 0.19.0
-    (aiperceivable/apcore-mcp#14); repeated here because a copied rule is how it spread.
+    (apstack/apcore-mcp#14); repeated here because a copied rule is how it spread.
 
 ---
 

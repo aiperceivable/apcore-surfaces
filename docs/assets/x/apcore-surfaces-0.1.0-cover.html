@@ -1,0 +1,216 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+/* Re-render: Chrome --headless=new --window-size=1600,900 --force-device-scale-factor=2 --screenshot=out.png file://<abs path> */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { width:1600px; height:900px; }
+body {
+  font-family:'Inter',-apple-system,sans-serif; background:#0A0C16; color:#F5F7FF;
+  position:relative; overflow:hidden; -webkit-font-smoothing:antialiased;
+}
+
+.bg { position:absolute; inset:0; }
+.bg::before {
+  content:''; position:absolute; inset:0;
+  background:
+    radial-gradient(900px 620px at 8% -6%, rgba(99,102,241,.34), transparent 62%),
+    radial-gradient(760px 520px at 96% 4%, rgba(235,94,116,.16), transparent 60%),
+    radial-gradient(1000px 700px at 62% 118%, rgba(129,140,248,.18), transparent 64%);
+}
+.grid {
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size:80px 80px;
+  mask-image:radial-gradient(1200px 780px at 30% 20%, #000 30%, transparent 78%);
+  -webkit-mask-image:radial-gradient(1200px 780px at 30% 20%, #000 30%, transparent 78%);
+}
+.vignette { position:absolute; inset:0; box-shadow: inset 0 0 260px 60px rgba(5,6,12,.92); }
+
+.wrap { position:absolute; inset:0; padding:84px 100px 0; display:flex; flex-direction:column; }
+
+.kicker {
+  font-family:'JetBrains Mono',monospace; font-size:17px; font-weight:500;
+  letter-spacing:.30em; text-transform:uppercase; color:#8E9AC2;
+  display:flex; align-items:center; gap:18px;
+}
+.kicker .dot { width:9px; height:9px; border-radius:50%; background:#7C8CF8;
+  box-shadow:0 0 0 5px rgba(124,140,248,.16), 0 0 22px 6px rgba(124,140,248,.45); }
+.kicker .sep { width:64px; height:1px; background:linear-gradient(90deg,rgba(142,154,194,.55),transparent); }
+
+h1 {
+  margin-top:32px; font-size:104px; font-weight:800; letter-spacing:-0.045em; line-height:.96;
+  background:linear-gradient(180deg,#FFFFFF 18%,#C9D2F5 92%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+
+.meta { margin-top:28px; display:flex; align-items:center; gap:20px; }
+.pill {
+  font-family:'JetBrains Mono',monospace; font-size:26px; font-weight:500;
+  padding:11px 22px; border-radius:999px; color:#DCE2FF;
+  background:rgba(99,102,241,.16); border:1px solid rgba(129,140,248,.42);
+  box-shadow:0 0 34px rgba(99,102,241,.28);
+}
+.surfaces { display:flex; align-items:center; gap:13px; }
+.chip {
+  font-size:26px; font-weight:600; letter-spacing:-.01em; color:#E6EAFF;
+  padding:11px 24px; border-radius:14px;
+  background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.13);
+}
+.chip.hot {
+  color:#FFE8DA;
+  background:linear-gradient(135deg, rgba(255,159,104,.20), rgba(235,94,116,.22));
+  border-color:rgba(255,159,104,.45);
+}
+
+.lede {
+  margin-top:26px; font-size:29px; font-weight:400; line-height:1.42;
+  color:#9FAACB; letter-spacing:-.005em;
+}
+.lede b { font-weight:600; color:#E9EDFF; }
+
+.band { margin-top:40px; display:flex; align-items:stretch; width:1130px; }
+.card {
+  flex:1 1 0; min-width:0; border-radius:20px; padding:20px 26px;
+  display:flex; flex-direction:column; justify-content:center; gap:8px;
+}
+.card .num { font-family:'JetBrains Mono',monospace; font-size:20px; font-weight:500; letter-spacing:.04em; white-space:nowrap; }
+.card .lbl { font-size:18px; font-weight:500; white-space:nowrap; }
+.card.before {
+  background:rgba(255,255,255,.022); border:1px dashed rgba(255,255,255,.16); opacity:.75;
+}
+.card.before .num { color:#93A0C4; }
+.card.before .lbl { color:#6F7B9E; }
+.card.after {
+  background:linear-gradient(135deg, rgba(99,102,241,.20), rgba(129,140,248,.10));
+  border:1px solid rgba(129,140,248,.48);
+  box-shadow:0 18px 60px -22px rgba(99,102,241,.85), inset 0 1px 0 rgba(255,255,255,.10);
+}
+.card.after .num { color:#DDE3FF; }
+.card.after .lbl { color:#A9B4DA; }
+.arrow { flex:0 0 104px; display:flex; align-items:center; justify-content:center; }
+.arrow svg { width:70px; height:20px; display:block; }
+
+footer {
+  position:absolute; left:100px; right:100px; bottom:56px;
+  display:flex; align-items:center; justify-content:space-between;
+  font-family:'JetBrains Mono',monospace; font-size:18px; color:#7F8AAE;
+  padding-top:24px; border-top:1px solid rgba(255,255,255,.09);
+}
+footer .right { display:flex; gap:34px; }
+footer span.k { color:#B4BEDD; }
+
+.mark { position:absolute; right:74px; top:140px; width:420px; height:420px; opacity:.95; }
+.mark::after {
+  content:''; position:absolute; inset:-70px; border-radius:50%;
+  background:radial-gradient(circle, rgba(235,94,116,.20), transparent 66%);
+  filter:blur(12px); z-index:-1;
+}
+.ring { position:absolute; border-radius:50%; border:1px solid rgba(255,255,255,.10); }
+</style></head>
+<body>
+<div class="bg"></div><div class="grid"></div>
+
+<div class="mark">
+  <div class="ring" style="inset:22px;"></div>
+  <div class="ring" style="inset:-26px; border-color:rgba(255,255,255,.055);"></div>
+  <div class="ring" style="inset:-74px; border-color:rgba(255,255,255,.035);"></div>
+  <svg width="100%" height="100%" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="body" x1="169" y1="100" x2="352" y2="426" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF9F68"/>
+      <stop offset=".48" stop-color="#EB5E74"/>
+      <stop offset="1" stop-color="#B83B6D"/>
+    </linearGradient>
+    <linearGradient id="light" x1="139" y1="128" x2="296" y2="290" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF0CC" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#FFD8C4" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(21 11) scale(.94)">
+    <path fill="url(#body)" d="M241 65
+      C255 63 265 80 274 106 C286 139 290 169 307 185
+      C325 202 355 188 390 179 C421 171 446 171 452 186
+      C458 202 433 223 407 241 C383 258 352 271 343 289
+      C333 308 352 331 369 357 C389 386 401 411 388 424
+      C374 438 347 422 322 403 C295 383 278 357 257 354
+      C237 352 220 377 194 404 C171 428 148 444 134 431
+      C120 419 132 393 144 366 C156 338 176 308 166 291
+      C157 275 128 273 97 259 C65 245 42 226 47 210
+      C52 196 76 194 106 198 C142 202 177 212 193 198
+      C208 185 207 154 215 120 C222 90 228 68 241 65 Z"/>
+
+    <path fill="url(#light)" d="M71 212
+      C107 207 153 228 190 218 C218 210 226 182 233 147
+      C236 131 239 114 245 99 C259 134 263 167 273 193
+      C280 212 290 228 308 232 C281 248 241 253 201 246
+      C160 239 116 226 71 212 Z"/>
+
+    <g fill="#FFF1DC" fill-opacity=".58">
+      <circle cx="245" cy="164" r="4.5"/>
+      <circle cx="250" cy="204" r="6.5"/>
+      <circle cx="151" cy="228" r="4.5"/>
+      <circle cx="194" cy="244" r="6"/>
+      <circle cx="344" cy="220" r="4.5"/>
+      <circle cx="307" cy="238" r="6"/>
+      <circle cx="190" cy="351" r="4.5"/>
+      <circle cx="214" cy="316" r="6"/>
+      <circle cx="334" cy="350" r="4.5"/>
+      <circle cx="305" cy="312" r="6"/>
+    </g>
+  </g>
+</svg>
+
+</div>
+
+<div class="vignette"></div>
+
+<div class="wrap">
+  <div class="kicker"><span class="dot"></span>APStack<span class="sep"></span>APCore Surfaces</div>
+
+  <h1>APCore<br>Surfaces</h1>
+
+  <div class="meta">
+    <div class="pill">v0.1.0</div>
+    <div class="surfaces">
+      <div class="chip">Toolkit</div>
+      <div class="chip">MCP</div>
+      <div class="chip">A2A</div>
+      <div class="chip hot">CLI</div>
+    </div>
+  </div>
+
+  <p class="lede">
+    Twelve repositories became one. <b>One package per language</b> —<br>
+    the same registry and the same executor behind every surface.
+  </p>
+
+  <div class="band">
+    <div class="card before">
+      <div class="num">4 packages × 3 languages</div>
+      <div class="lbl">12 repos · 12 changelogs · 12 release trains</div>
+    </div>
+    <div class="arrow">
+      <svg viewBox="0 0 70 20" fill="none">
+        <path d="M1 10h56" stroke="url(#ag)" stroke-width="2" stroke-linecap="round"/>
+        <path d="M55 3l11 7-11 7" stroke="#B3BDFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <defs><linearGradient id="ag" x1="1" x2="56" y1="10" y2="10" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#39405F"/><stop offset="1" stop-color="#B3BDFA"/>
+        </linearGradient></defs>
+      </svg>
+    </div>
+    <div class="card after">
+      <div class="num">1 repository · 3 packages</div>
+      <div class="lbl">one toolkit · one conformance corpus</div>
+    </div>
+  </div>
+
+  <footer>
+    <div><span class="k">python</span> · <span class="k">rust</span> · <span class="k">typescript</span> &nbsp;|&nbsp; Core 0.34.1</div>
+    <div class="right"><span>surfaces.apstack.org</span><span>github.com/apstack/apcore-surfaces</span></div>
+  </footer>
+</div>
+</body></html>

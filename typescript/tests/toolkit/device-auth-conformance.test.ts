@@ -6,7 +6,7 @@
 //
 // The normative behaviour lives in
 // apcore-toolkit/docs/features/device-auth.md.
-// Tracking issue: aiperceivable/apcore-toolkit#17.
+// Tracking issue: apstack/apcore-toolkit#17.
 //
 // Harness conventions, taken from the fixture's own `description` — none of
 // them are guessable, so they are restated here:

@@ -300,7 +300,7 @@ is versioned independently, and the Toolkit in each language ships inside that S
 | [MCP](../mcp/index.md) | MCP and OpenAI tools built on the Toolkit |
 | [A2A](../a2a/index.md) | A2A adapter built on the Toolkit |
 | [CLI](../cli/index.md) | CLI adapter built on the Toolkit |
-| [apcore-refinery](https://github.com/aiperceivable/apcore-refinery) | Production metadata enhancement |
+| [apcore-refinery](https://github.com/apstack/apcore-refinery) | Production metadata enhancement |
 
 ## License
 

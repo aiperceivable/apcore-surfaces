@@ -65,7 +65,7 @@ schemas and invoking tools or skills by hand. Enabled with `--explorer` or
 [A2A Explorer](a2a/features/explorer.md).
 
 **Extension (MCP)** — A namespaced, optional capability advertised during
-initialization. Surfaces uses `com.aiperceivable/management` to describe the
+initialization. Surfaces uses `org.apstack/management` to describe the
 `system.*` management surface. See
 [System Management Extension](mcp/features/system-management-extension.md).
 

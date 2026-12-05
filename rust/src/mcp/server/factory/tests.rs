@@ -1492,7 +1492,7 @@ fn test_build_tool_description_propagated_to_tool() {
     assert_eq!(tool.name, "test.module");
 }
 
-// ---- is_readonly_system_resource_module_id (aiperceivable/apcore-mcp#15(a)) ----
+// ---- is_readonly_system_resource_module_id (apstack/apcore-mcp#15(a)) ----
 
 #[test]
 fn readonly_system_resource_classifier_matches_health_usage_manifest() {
@@ -1577,7 +1577,7 @@ fn build_tools_excludes_readonly_system_resources_but_keeps_control() {
     assert!(names.contains(&"files.read"));
 }
 
-// ---- ManagementCapabilities (aiperceivable/apcore-mcp#16) ----
+// ---- ManagementCapabilities (apstack/apcore-mcp#16) ----
 
 #[test]
 fn management_capabilities_no_extension_when_all_false() {
@@ -1636,7 +1636,7 @@ fn build_init_options_sets_extensions_when_a_surface_is_present() {
 }
 
 /// A client whose `initialize` request never mentions the
-/// `com.aiperceivable/management` extension — i.e. every ordinary MCP
+/// `org.apstack/management` extension — i.e. every ordinary MCP
 /// client — must still be able to call tools and read resources exactly
 /// as if the extension were never broadcast. The extension is pure
 /// metadata: nothing in `tools/call` or `resources/read` consults it.
@@ -1695,7 +1695,7 @@ async fn management_extension_does_not_gate_tool_or_resource_access() {
     );
 }
 
-// ---- system.* resources / templates (aiperceivable/apcore-mcp#15(a)) ----
+// ---- system.* resources / templates (apstack/apcore-mcp#15(a)) ----
 
 #[tokio::test]
 async fn system_resources_are_registered_as_resources_and_templates() {

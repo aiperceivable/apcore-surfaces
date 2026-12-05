@@ -23,7 +23,7 @@ from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 from mcp.shared.exceptions import MCPError
 
-EXTENSION_ID = "com.aiperceivable/management"
+EXTENSION_ID = "org.apstack/management"
 GROUPS = ("health", "usage", "manifest", "control")
 PROJECTION_VERSION = "1.30.0"
 JSON_MIME = "application/json"

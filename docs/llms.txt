@@ -33,5 +33,5 @@
 ## Related
 
 - [APCore Runtime & Specification](https://apcore.apstack.org/): Protocol-neutral runtime, specification, and Python/TypeScript/Rust SDKs.
-- [APStack](https://www.apstack.org/): Ecosystem hub — apcore (perception), apflow (orchestration), and adapters.
+- [APStack](https://www.apstack.org/): Ecosystem hub — apcore (perception), flowvane (orchestration), and adapters.
 - [GitHub Repository](https://github.com/apstack/apcore-surfaces): Source, shared conformance fixtures, and issue tracker.

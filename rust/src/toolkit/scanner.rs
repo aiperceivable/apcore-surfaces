@@ -22,7 +22,7 @@ use crate::toolkit::types::ScannedModule;
 /// `Vec<ScannedModule>`, which left a Rust scanner no way to report the
 /// failures the Python and TypeScript scanners raise — it had to panic or
 /// return an empty list
-/// ([apcore-toolkit-rust#4](https://github.com/aiperceivable/apcore-toolkit-rust/issues/4)).
+/// ([apcore-toolkit-rust#4](https://github.com/apstack/apcore-toolkit-rust/issues/4)).
 ///
 /// # Language-specific API shape
 ///

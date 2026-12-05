@@ -1,7 +1,7 @@
 # System Management Extension reference
 
 This stand-alone stdio example validates part of
-[#113](https://github.com/aiperceivable/apcore-surfaces/issues/113) using the official MCP Python SDK
+[#113](https://github.com/apstack/apcore-surfaces/issues/113) using the official MCP Python SDK
 2.3.0 and the Core 0.34.1 candidate. See the
 [extension contract](../../../docs/mcp/features/system-management-extension.md).
 
@@ -35,7 +35,7 @@ Configure a local MCP host to launch this command.
 .venv/bin/python server.py --advertise-management
 ```
 
-- `--advertise-management` enables discovery of `com.aiperceivable/management` when groups are
+- `--advertise-management` enables discovery of `org.apstack/management` when groups are
   registered. Plain MCP lists and calls are available independently of this flag.
 - `--enable-control` registers the control tools. The host selects the demo role with `--role`.
   `reader` is the default, `operator` can attempt the toggle tool, and `denied` demonstrates ACL denial.

@@ -164,8 +164,8 @@ describe("ACL-sourced approval gating over a real tools/call", () => {
       await server.connect(serverTransport);
       await client.connect(clientTransport);
       const extensions = client.getServerCapabilities()?.extensions;
-      expect(extensions?.["com.aiperceivable/management"]).toBeDefined();
-      const preflight = extensions?.["com.aiperceivable/approval-preflight"];
+      expect(extensions?.["org.apstack/management"]).toBeDefined();
+      const preflight = extensions?.["org.apstack/approval-preflight"];
       const { tools } = await client.listTools();
       const tool = tools.find(candidate => candidate.name === TOOL_ALIAS);
       expect(tool?._meta?.requiresApproval).not.toBe(true);
@@ -200,7 +200,7 @@ describe("ACL-sourced approval gating over a real tools/call", () => {
 
 /**
  * The same enforcement must hold on the `resources/read` path, which is the
- * claim aiperceivable/apcore-mcp#15 makes: every `apcore://system.*` read
+ * claim apstack/apcore-mcp#15 makes: every `apcore://system.*` read
  * dispatches through `ExecutionRouter.handleCall` — never directly against the
  * registry — so ACL and audit apply identically to `tools/call` and
  * `resources/read`.

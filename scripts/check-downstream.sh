@@ -81,7 +81,7 @@ case "$language" in
     python)
         python_version=${version/-rc./rc}
         set --
-        if [[ "$project" == apflow ]]; then
+        if [[ "$project" == flowvane ]]; then
             set -- apdev==0.2.3 setuptools setuptools-scm wheel
         fi
         if [[ "$mode" == registry && -f uv.lock ]]; then

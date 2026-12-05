@@ -31,9 +31,11 @@ Configure one GitHub Actions Trusted Publisher per registry for `apcore-surfaces
 
 | SDK | Downstream repositories |
 | --- | --- |
-| Python | `django-apcore`, `fastapi-apcore`, `flask-apcore`, `pydantic-ai-apcore`, `apflow`, and `workspace`. Include the workspace sibling commits for `apcore` and `mcp-embedded-ui-python`. |
-| Rust | `axum-apcore` and `apexe`. |
+| Python | `django-apcore`, `fastapi-apcore`, `flask-apcore`, `pydantic-ai-apcore`, `flowvane`, and `workspace`. Include the workspace sibling commits for `apcore` and `mcp-embedded-ui-python`. |
+| Rust | `axum-apcore` and `callpact`. |
 | TypeScript | `hono-apcore`, `nestjs-apcore`, and `tiptap-apcore`. The workflow also checks their standalone demos. |
+
+Use `callpact` and `flowvane` as the keys in `downstream_refs` so existing release receipts remain reusable. The workflow fetches them from [CallPact](https://github.com/apstack/callpact) and [FlowVane](https://github.com/apstack/flowvane).
 
 ## Deploy the documentation
 

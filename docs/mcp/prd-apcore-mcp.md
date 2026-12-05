@@ -9,7 +9,7 @@ description: "Product Requirements Document for apcore-mcp, the adapter that aut
 | Title       | apcore-mcp: Automatic MCP Server & OpenAI Tools Bridge       |
 | Version     | 1.8                                                          |
 | Date        | 2026-04-23                                                   |
-| Author      | aiperceivable Product Team                                     |
+| Author      | apstack Product Team                                     |
 | Status      | Draft                                                        |
 | Reviewers   | apcore Core Maintainers, Community Contributors              |
 | License     | Apache 2.0                                                   |
@@ -20,7 +20,7 @@ description: "Product Requirements Document for apcore-mcp, the adapter that aut
 
 apcore-mcp originated from the observation that apcore modules already carry all the metadata AI agent protocols need — `input_schema`, `output_schema`, `description`, and `annotations` — yet there was no standard way to expose them to MCP clients or OpenAI Function Calling. The idea was validated through competitive analysis (5+ manually-built ComfyUI MCP servers, each duplicating schema work) and demand research (MCP ecosystem growth in 2025-2026, OpenAI Function Calling as the dominant tool-use format). The core insight: since the mapping from apcore metadata to both MCP and OpenAI formats is nearly 1:1, a single adapter package can eliminate all manual tool definition work for the entire apcore ecosystem. This PRD formalizes that validated idea into actionable requirements.
 
-> For the original brainstorming and validation notes, see [`ideas/apcore-mcp.md`](https://github.com/aiperceivable/apcore-mcp/blob/main/ideas/apcore-mcp.md) in the repository — it is not published to this site.
+> For the original brainstorming and validation notes, see [`ideas/apcore-mcp.md`](https://github.com/apstack/apcore-mcp/blob/main/ideas/apcore-mcp.md) in the repository — it is not published to this site.
 
 ---
 

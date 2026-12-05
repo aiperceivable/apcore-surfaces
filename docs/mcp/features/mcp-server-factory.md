@@ -77,13 +77,13 @@ The factory ensures that the server correctly identifies itself to clients with 
 ### Structured Tool Results (next SDK release)
 
 This contract applies to the coordinated Python, TypeScript, and Rust SDK changes
-tracked in [Python #9](https://github.com/aiperceivable/apcore-mcp-python/issues/9),
-[TypeScript #11](https://github.com/aiperceivable/apcore-mcp-typescript/issues/11),
-and [Rust #10](https://github.com/aiperceivable/apcore-mcp-rust/issues/10). The
+tracked in [Python #9](https://github.com/apstack/apcore-mcp-python/issues/9),
+[TypeScript #11](https://github.com/apstack/apcore-mcp-typescript/issues/11),
+and [Rust #10](https://github.com/apstack/apcore-mcp-rust/issues/10). The
 three SDK versions are prepared as `0.23.0`. Publication also requires the
-referenced-sensitive-field fixes in the core dependencies ([Python #35](https://github.com/aiperceivable/apcore-python/issues/35),
-[TypeScript #38](https://github.com/aiperceivable/apcore-typescript/issues/38),
-and [Rust #41](https://github.com/aiperceivable/apcore-rust/issues/41)). These
+referenced-sensitive-field fixes in the core dependencies ([Python #35](https://github.com/apstack/apcore-python/issues/35),
+[TypeScript #38](https://github.com/apstack/apcore-typescript/issues/38),
+and [Rust #41](https://github.com/apstack/apcore-rust/issues/41)). These
 changes are pending SDK release; installing an earlier published version does
 not enable them.
 
@@ -231,7 +231,7 @@ The factory MUST NOT use `Registry.export_schema(..., strict=True)` or apply the
 standalone converter's strict transformation. OpenAI's strict parameters have a
 separate contract that makes optional properties required/nullable and removes
 defaults. It cannot be handed to MCP clients while execution validates the original
-schema. This resolves [#20](https://github.com/aiperceivable/apcore-mcp/issues/20).
+schema. This resolves [#20](https://github.com/apstack/apcore-mcp/issues/20).
 
 Python and TypeScript keep their existing factory `strict` and `registry` arguments
 for source compatibility; they no longer select an input-schema projection. Rust
@@ -262,7 +262,7 @@ OpenAI exports and standalone SchemaConverter APIs retain their existing behavio
   **resource** or **resource template** instead. See
   [System Module Projection](#system-module-projection-resources-vs-tools) below. Prior to v0.19.0 this
   constraint had no exception and all nine `system.*` modules (including the three write
-  `system.control.*` ones) were projected as tools — corrected per aiperceivable/apcore-mcp#15.
+  `system.control.*` ones) were projected as tools — corrected per apstack/apcore-mcp#15.
 
 ## System Module Projection: resources vs. tools
 
@@ -300,8 +300,8 @@ module ID and arguments (a `module_id` path segment for the three `*.module` tem
 uses for tool calls.
 
 This classification is also the reachability signal the
-[System Management Extension](./system-management-extension.md) (`com.aiperceivable/management`,
-aiperceivable/apcore-mcp#16 Phase A) advertises in `capabilities.extensions` — see that document for
+[System Management Extension](./system-management-extension.md) (`org.apstack/management`,
+apstack/apcore-mcp#16 Phase A) advertises in `capabilities.extensions` — see that document for
 the negotiation shape. Declaring or omitting that extension has no effect on whether any of the ten
 modules above are reachable; see its Design Constraint section.
 
@@ -315,8 +315,8 @@ underlying `GovernanceState` observations are unmet (no ACL configured, ACL conf
 built-in gate not wired into the running strategy, no approval handler and no strict
 `ExecutionPolicy`, or not every `system.control.*` module declaring `requiresApproval`) and the
 specific configuration that closes each gap. This is a warning only — it MUST NOT prevent the server
-from starting. See aiperceivable/apcore-mcp#15(b); the underlying accessor was itself blocked on
-aiperceivable/apcore#97 until apcore 0.28.0.
+from starting. See apstack/apcore-mcp#15(b); the underlying accessor was itself blocked on
+apstack/apcore#97 until apcore 0.28.0.
 
 ## Approval preflight discovery
 
@@ -328,7 +328,7 @@ extension in `initialize` when its module preview tool is available.
 {
   "capabilities": {
     "extensions": {
-      "com.aiperceivable/approval-preflight": {
+      "org.apstack/approval-preflight": {
         "toolListApproval": "static",
         "previewTool": "__apcore_module_preview"
       }
@@ -439,7 +439,7 @@ The three Contract blocks below define each step. For HTTP transport, `build_ini
 ### Inputs
 - name: str, required, validates[non-empty, max 255 chars], reject_with=ValueError
 - version: str, optional, default="0.1.0"
-- management_surfaces: `{health, usage, manifest, control}` of bool, optional, default=None — **since v0.19.0**. When any field is `True`, `capabilities.extensions["com.aiperceivable/management"]` is added with `surfaces` set to the true fields and `protocolVersion` set to the PROTOCOL_SPEC version this adapter's `system.*` projection targets (see [System Management Extension](./system-management-extension.md)). When omitted or all-`False`, the management entry is omitted.
+- management_surfaces: `{health, usage, manifest, control}` of bool, optional, default=None — **since v0.19.0**. When any field is `True`, `capabilities.extensions["org.apstack/management"]` is added with `surfaces` set to the true fields and `protocolVersion` set to the PROTOCOL_SPEC version this adapter's `system.*` projection targets (see [System Management Extension](./system-management-extension.md)). When omitted or all-`False`, the management entry is omitted.
 
 ### Errors
 - ValueError — when name is empty or exceeds 255 chars

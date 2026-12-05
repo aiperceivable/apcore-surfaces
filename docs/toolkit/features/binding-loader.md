@@ -84,7 +84,7 @@ Required fields (`module_id`, `target`) are always validated and reject wrong-ty
 
 ## Pattern Matching
 
-*Added in 0.12.0. Tracking issue: [aiperceivable/apcore-toolkit#18](https://github.com/aiperceivable/apcore-toolkit/issues/18).*
+*Added in 0.12.0. Tracking issue: [apstack/apcore-toolkit#18](https://github.com/apstack/apcore-toolkit/issues/18).*
 
 apcore 0.30 made `bindings.pattern` a canonical configuration key
 (`schemas/defaults.schema.json`, default `"*.binding.yaml"`). Before 0.12.0 the
@@ -213,7 +213,7 @@ specifically.
     both components must get the same answer from both; under that draft, apcore
     matched nothing and the toolkit raised. Two components reading one
     configuration key and disagreeing is precisely the failure
-    [#18](https://github.com/aiperceivable/apcore-toolkit/issues/18) was filed
+    [#18](https://github.com/apstack/apcore-toolkit/issues/18) was filed
     to close, and keeping a nicer error message at the price of reopening it
     was the wrong trade.
 

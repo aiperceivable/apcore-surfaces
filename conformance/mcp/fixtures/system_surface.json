@@ -1,8 +1,8 @@
 {
-  "description": "The ten canonical system.* modules -> exact MCP primitive, name/URI. Pins aiperceivable/apcore-mcp#15's classification table (administrative system.health, system.usage, and system.manifest reads are resources; control modules and system.manifest.search are tools) and operationalizes the issue's 'byte-identical tools/list, resources/list, resources/templates/list across TypeScript, Python and Rust' acceptance criterion: given a registry produced by the SAME real registerSysModules()/register_sys_modules() call (sys_modules.enabled=true, sys_modules.events.enabled=true), each adapter's own tool/resource projection MUST produce exactly the entries below -- not merely an equivalent shape. A single-language fix (e.g. only one adapter emitting the RFC 6570 '{?period}' query-expansion on a template) is exactly the drift this fixture exists to catch.",
-  "spec": "PROTOCOL_SPEC.md#6.6.2 (classification by module_id prefix only), aiperceivable/apcore-mcp#15 (URI convention table), aiperceivable/apcore-mcp#16 Phase A (surfaces grouping)",
+  "description": "The ten canonical system.* modules -> exact MCP primitive, name/URI. Pins apstack/apcore-mcp#15's classification table (administrative system.health, system.usage, and system.manifest reads are resources; control modules and system.manifest.search are tools) and operationalizes the issue's 'byte-identical tools/list, resources/list, resources/templates/list across TypeScript, Python and Rust' acceptance criterion: given a registry produced by the SAME real registerSysModules()/register_sys_modules() call (sys_modules.enabled=true, sys_modules.events.enabled=true), each adapter's own tool/resource projection MUST produce exactly the entries below -- not merely an equivalent shape. A single-language fix (e.g. only one adapter emitting the RFC 6570 '{?period}' query-expansion on a template) is exactly the drift this fixture exists to catch.",
+  "spec": "PROTOCOL_SPEC.md#6.6.2 (classification by module_id prefix only), apstack/apcore-mcp#15 (URI convention table), apstack/apcore-mcp#16 Phase A (surfaces grouping)",
   "setup": {
-    "description": "Build the registry that produces all ten module ids: sys_modules.enabled=true AND sys_modules.events.enabled=true. Without the events flag only the seven read-only modules register and 'system.control.*' matches nothing -- see aiperceivable/apcore-mcp#15's registration-ladder table (0 / 7 / 10 modules).",
+    "description": "Build the registry that produces all ten module ids: sys_modules.enabled=true AND sys_modules.events.enabled=true. Without the events flag only the seven read-only modules register and 'system.control.*' matches nothing -- see apstack/apcore-mcp#15's registration-ladder table (0 / 7 / 10 modules).",
     "config": {
       "sys_modules": {
         "enabled": true,
@@ -39,7 +39,7 @@
     { "module_id": "system.manifest.module", "uri_template": "apcore://system.manifest.module/{module_id}" }
   ],
   "extension": {
-    "identifier": "com.aiperceivable/management",
+    "identifier": "org.apstack/management",
     "surface_order": ["health", "usage", "manifest", "control"],
     "protocol_version": "1.30.0",
     "description": "With every system.* module registered (this fixture's setup), all four surfaces are present -- so the extension MUST be advertised with surfaces == surface_order verbatim."

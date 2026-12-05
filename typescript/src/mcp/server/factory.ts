@@ -63,11 +63,11 @@ const AI_INTENT_KEYS = ["x-when-to-use", "x-when-not-to-use", "x-common-mistakes
 
 /**
  * Vendor identifier for the `system.*` management-surface MCP extension
- * (aiperceivable/apcore-mcp#16, phase A — SEP-2133 unofficial extension).
+ * (apstack/apcore-mcp#16, phase A — SEP-2133 unofficial extension).
  * Stable from first publication per SEP-2133.
  */
-const MANAGEMENT_EXTENSION_ID = "com.aiperceivable/management";
-const APPROVAL_PREFLIGHT_EXTENSION_ID = "com.aiperceivable/approval-preflight";
+const MANAGEMENT_EXTENSION_ID = "org.apstack/management";
+const APPROVAL_PREFLIGHT_EXTENSION_ID = "org.apstack/approval-preflight";
 
 /**
  * PROTOCOL_SPEC version advertised alongside the management extension.
@@ -128,7 +128,7 @@ export class MCPServerFactory {
 
   constructor(options: MCPServerFactoryOptions = {}) {
     this._annotationMapper = new AnnotationMapper();
-    
+
     this._richDescription = options.richDescription ?? false;
     this._artifactStore = options.artifactStore;
     this._multiRound = options.multiRound ? new MultiRoundContinuations(options.multiRound) : undefined;
@@ -231,8 +231,8 @@ export class MCPServerFactory {
     };
     const extensions: Record<string, JSONObject> = {};
 
-    // aiperceivable/apcore-mcp#16 phase A: advertise the unofficial
-    // `com.aiperceivable/management` extension (SEP-2133) ONLY when at
+    // apstack/apcore-mcp#16 phase A: advertise the unofficial
+    // `org.apstack/management` extension (SEP-2133) ONLY when at
     // least one management surface is actually reachable. `surfaces` lists
     // only the ones that are true — a server MUST NOT advertise a surface
     // with nothing registered under it. This is metadata only: a client
@@ -414,7 +414,7 @@ export class MCPServerFactory {
    * Read-only `system.*` management modules (`system.health.*`,
    * `system.usage.*`, `system.manifest.*`) are excluded — PROTOCOL_SPEC
    * §6.6.2 classifies them as Observability/Introspection resources, not
-   * tools (aiperceivable/apcore-mcp#15). They are served instead via
+   * tools (apstack/apcore-mcp#15). They are served instead via
    * {@link registerResourceHandlers}. `system.control.*` write modules are
    * unaffected and still become tools.
    */
@@ -493,7 +493,7 @@ export class MCPServerFactory {
    *   ({@link parseSystemResourceUri}) and calling `router.handleCall()` —
    *   the SAME ACL/approval/audit pipeline as `tools/call`. Management
    *   resources are NEVER read by calling the module or a collector
-   *   directly (aiperceivable/apcore-mcp-typescript#9): that would bypass
+   *   directly (apstack/apcore-mcp-typescript#9): that would bypass
    *   ACL, approval and audit.
    *
    * @param server - The MCP Server to register handlers on

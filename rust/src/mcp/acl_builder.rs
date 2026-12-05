@@ -3,7 +3,7 @@
 // Config Bus schema (YAML, shared across Python/TS/Rust bridges). The
 // `system.*` modules are apcore's built-in management surface (health,
 // usage, manifest, control — see `apcore::sys_modules`); this is the
-// reference rule set for gating it (aiperceivable/apcore-mcp#14):
+// reference rule set for gating it (apstack/apcore-mcp#14):
 //
 // ```yaml
 // acl:
@@ -504,7 +504,7 @@ mod tests {
         );
     }
 
-    // ---- `approval` rule key (apcore 0.28.0, apcore#108, aiperceivable/apcore-mcp#14) ----
+    // ---- `approval` rule key (apcore 0.28.0, apcore#108, apstack/apcore-mcp#14) ----
 
     #[test]
     fn approval_required_on_allow_rule_parses() {
@@ -602,7 +602,7 @@ mod tests {
         assert!(format!("{err}").contains("mcp.acl"), "got: {err}");
     }
 
-    // ---- ACL rule template <-> real sys_modules parity (aiperceivable/apcore-mcp#14) ----
+    // ---- ACL rule template <-> real sys_modules parity (apstack/apcore-mcp#14) ----
 
     /// Every `targets` pattern in this module's doc-comment ACL template
     /// must match at least one module id that `apcore::sys_modules::

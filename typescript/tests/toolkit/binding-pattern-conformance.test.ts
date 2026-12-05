@@ -6,7 +6,7 @@
 //
 // The normative matching algorithm lives in
 // apcore-toolkit/docs/features/binding-loader.md#normative-matching-algorithm.
-// Tracking issue: aiperceivable/apcore-toolkit#18.
+// Tracking issue: apstack/apcore-toolkit#18.
 //
 // Three case kinds:
 //   validate — the pattern is rejected before any filesystem access

@@ -358,7 +358,7 @@ This feature spec intentionally does NOT duplicate the signature, logic steps, o
 
 **Purpose:** Factory function that assembles and returns the fully configured Click group. Separating construction from invocation enables library users to embed the CLI in a larger application and override settings (including the program name) without touching entry-point code.
 
-**Pre-populated registry support (v0.5.1):** When a `registry` parameter is provided, filesystem discovery is skipped entirely. This enables frameworks that register modules at runtime (e.g. apflow's bridge, which populates the registry programmatically via `create_apflow_registry()`) to generate CLI commands from their existing registry without requiring an extensions directory on disk.
+**Pre-populated registry support (v0.5.1):** When a `registry` parameter is provided, filesystem discovery is skipped entirely. This enables frameworks that register modules at runtime (e.g. flowvane's bridge, which populates the registry programmatically via `create_flowvane_registry()`) to generate CLI commands from their existing registry without requiring an extensions directory on disk.
 
 ### 4.6 Function: `main`
 

@@ -10,7 +10,7 @@
 //
 // # Why this is not a `BaseScanner` impl
 //
-// [`apcore-toolkit-rust#4`](https://github.com/aiperceivable/apcore-toolkit-rust/issues/4)
+// [`apcore-toolkit-rust#4`](https://github.com/apstack/apcore-toolkit-rust/issues/4)
 // anticipated `OpenAPIScanner` as the trait's first non-framework
 // implementation, and two things stood in the way. One is fixed:
 // `BaseScanner::scan` now returns `Result<Vec<ScannedModule>, Self::Error>`,

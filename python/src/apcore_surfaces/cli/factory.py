@@ -122,7 +122,7 @@ def create_cli(
                       (requires apcore-toolkit).
         registry: Pre-populated apcore Registry instance. When provided, skips
                   filesystem discovery entirely. Useful for frameworks that register
-                  modules at runtime (e.g. apflow's bridge).
+                  modules at runtime (e.g. flowvane's bridge).
         executor: Pre-built apcore Executor instance. When provided alongside
                   registry, skips Executor construction. If omitted but registry
                   is provided, an Executor is built from the given registry.

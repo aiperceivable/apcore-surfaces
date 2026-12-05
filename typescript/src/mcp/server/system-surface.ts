@@ -12,7 +12,7 @@
  * NOT: adapters must not invent their own classification mechanism (no
  * reserved tags, no environment variables, no adapter-level switches).
  *
- * See aiperceivable/apcore-mcp#15 and aiperceivable/apcore-mcp-typescript#9.
+ * See apstack/apcore-mcp#15 and apstack/apcore-mcp-typescript#9.
  */
 
 /** Prefix for the read-only `system.health.*` modules. */
@@ -127,7 +127,7 @@ export interface ParsedSystemResourceUri {
  * Parse an `apcore://` management resource URI into a target module id and
  * tool-call style args.
  *
- * URI shape (aiperceivable/apcore-mcp#15 "URI ↔ module input mapping"):
+ * URI shape (apstack/apcore-mcp#15 "URI ↔ module input mapping"):
  *   apcore://{module_id}                       -> { }
  *   apcore://{module_id}/{path_param}          -> { module_id: path_param }
  *   apcore://{module_id}?{query}               -> named query args
@@ -182,7 +182,7 @@ export interface ListableRegistry {
 /**
  * Scan `registry.list()` for each management surface's prefix and report
  * which are actually reachable. Used to populate the `extensions` capability
- * (`com.aiperceivable/management`) advertised in `initialize` — a server
+ * (`org.apstack/management`) advertised in `initialize` — a server
  * MUST NOT advertise a surface that has nothing registered under it.
  */
 export function computeManagementSurfaces(registry: ListableRegistry): ManagementSurfaces {

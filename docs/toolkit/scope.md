@@ -58,20 +58,20 @@ The toolkit's job is to **extract** metadata from existing code and **produce** 
 
 ### Not a Workflow Engine
 
-Orchestration and multi-agent coordination belong to `apflow`, not the toolkit.
+Orchestration and multi-agent coordination belong to `flowvane`, not the toolkit.
 
 **Clarification on "token management" (amended 2026-09-08).** This sentence
 previously read "Orchestration, token management, and multi-agent
-coordination", which was ambiguous because `apflow` demonstrably owns two
+coordination", which was ambiguous because `flowvane` demonstrably owns two
 different things the phrase can mean: LLM context-token *budgeting*
 (`TokenBudget` / `BudgetManager`, cost governance) and a JWT surface captioned
-"Token Management" (`apflow config gen-token` / `verify-token`). Neither is
+"Token Management" (`flowvane config gen-token` / `verify-token`). Neither is
 what a credential-acquisition client does. The boundary the toolkit holds is:
 
 | Concern | Owner |
 |---|---|
-| LLM context-token budgets, cost governance, model downgrade chains | `apflow` |
-| Issuing and verifying `apflow`'s own service JWTs | `apflow` |
+| LLM context-token budgets, cost governance, model downgrade chains | `flowvane` |
+| Issuing and verifying `flowvane`'s own service JWTs | `flowvane` |
 | Acquiring an OAuth credential from a third-party authorization server, and keeping it fresh, so a toolkit-produced artifact can call an authenticated API | **Toolkit** |
 | Turning a validated token into an `Identity` with roles and claims | `apcore` and its server-side adapters |
 

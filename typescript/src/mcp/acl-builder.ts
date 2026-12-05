@@ -11,7 +11,7 @@
  *
  * There is no `sys.*` namespace — a rule copied with a `sys.*` target never
  * matches anything, and ACL evaluation is first-match-wins (PROTOCOL_SPEC
- * §6.3), so the miss is silent rather than an error (aiperceivable/apcore-mcp#14).
+ * §6.3), so the miss is silent rather than an error (apstack/apcore-mcp#14).
  *
  * Two mechanism facts the template below depends on:
  * - Calls arriving over MCP always have `caller_id == null`, which ACL

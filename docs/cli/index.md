@@ -206,7 +206,7 @@ commands of your own, or reuse a registry you already built.
 | [MCP](../mcp/index.md) | Model Context Protocol and OpenAI tools |
 | [A2A](../a2a/index.md) | Agent-to-Agent protocol adapter |
 | [Toolkit](../toolkit/index.md) | Shared scanners, schema extraction, and formatters |
-| [django-apcore](https://github.com/aiperceivable/django-apcore) · [flask-apcore](https://github.com/aiperceivable/flask-apcore) | Framework integrations |
+| [django-apcore](https://github.com/apstack/django-apcore) · [flask-apcore](https://github.com/apstack/flask-apcore) | Framework integrations |
 
 ## License
 

@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Require `apcore-js@0.34.0` and verify wire cancellation in the shared stdio and Streamable HTTP suite. [PR #133](https://github.com/aiperceivable/apcore-surfaces/pull/133)
+- Require `apcore-js@0.34.0` and verify wire cancellation in the shared stdio and Streamable HTTP suite. [PR #133](https://github.com/apstack/apcore-surfaces/pull/133)
 - Use `apcore-toolkit 0.16.0` for the coordinated release.
 
 ### Fixed
@@ -28,11 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - MCP `tools/list` reports the module's static approval annotation. An ACL or
   execution policy can still require approval for a specific call. When
-  `initialize` advertises `com.aiperceivable/approval-preflight`, use
+  `initialize` advertises `org.apstack/approval-preflight`, use
   its `previewTool` with the intended arguments and the same authenticated
   session to check `requires_approval` before calling the tool. The server
   enforces approval during execution.
-  [Issue #114](https://github.com/aiperceivable/apcore-surfaces/issues/114)
+  [Issue #114](https://github.com/apstack/apcore-surfaces/issues/114)
 
 ## [0.23.8] - 2026-11-20
 
@@ -187,7 +187,7 @@ Prepared locally; publish after apcore 0.32.1 is available and the dependency fl
 ### Compatibility
 
 - Existing public factory and router signatures remain unchanged. Configure handlers before MCP initialization; legacy clients receive no new fields.
-- Reference-based sensitive output requires the core 0.32.1 dependency fix: https://github.com/aiperceivable/apcore-typescript/issues/38. Publish that core patch and update the dependency floor before publishing this SDK.
+- Reference-based sensitive output requires the core 0.32.1 dependency fix: https://github.com/apstack/apcore-typescript/issues/38. Publish that core patch and update the dependency floor before publishing this SDK.
 
 ## [0.22.3] - 2026-10-09
 
@@ -298,7 +298,7 @@ pre-0.13 ID).
 ## [0.22.0] - 2026-09-24
 
 > **Shipped in all three bridges.** Implemented in `apcore-mcp-python`, `apcore-mcp-typescript` and
-> `apcore-mcp-rust`. See the docs repo's [CHANGELOG](https://github.com/aiperceivable/apcore-mcp/blob/main/CHANGELOG.md#0220---2026-09-24)
+> `apcore-mcp-rust`. See the docs repo's [CHANGELOG](https://github.com/apstack/apcore-mcp/blob/main/CHANGELOG.md#0220---2026-09-24)
 > for the cross-bridge summary.
 
 Raises the required floor to apcore-js 0.31.0 and apcore-toolkit 0.12.0, fixes a credential-disclosure
@@ -308,7 +308,7 @@ apcore-toolkit 0.12.0 added. 809 tests pass (was 800).
 ### Security
 
 - **`$ref` sibling keys were discarded during `SchemaConverter._inlineRefs`, dropping
-  `x-sensitive`** ([`schema_converter.json`](https://github.com/aiperceivable/apcore-mcp/blob/main/conformance/fixtures/schema_converter.json),
+  `x-sensitive`** ([`schema_converter.json`](https://github.com/apstack/apcore-mcp/blob/main/conformance/fixtures/schema_converter.json),
   new fixture, 8 cases + 1 error case). A node like `{"$ref": "#/$defs/Token", "x-sensitive": true}`
   resolved to the referenced `$defs` entry **alone** — the early `return result;` inside the
   `try`/`finally` in `src/adapters/schema.ts::_inlineRefs` skipped the loop that would otherwise
@@ -327,7 +327,7 @@ apcore-toolkit 0.12.0 added. 809 tests pass (was 800).
   `$ref` naming a definition absent from `$defs` still throws unchanged — `_resolveRef`'s error
   behavior, including the `PROTO_DENY_LIST` guard, was not touched; this only changes what happens
   to siblings once a reference *does* resolve. See
-  [`docs/features/schema-converter.md#ref-sibling-keys-are-preserved`](https://github.com/aiperceivable/apcore-mcp/blob/main/docs/features/schema-converter.md#ref-sibling-keys-are-preserved).
+  [`docs/features/schema-converter.md#ref-sibling-keys-are-preserved`](https://github.com/apstack/apcore-mcp/blob/main/docs/features/schema-converter.md#ref-sibling-keys-are-preserved).
 
   Found by reviewing what apcore 0.31.0 (decision D-98/D-124) and apcore-toolkit 0.12.0 changed:
   both fixed the identical defect in their own `$ref` resolvers. `SchemaConverter._inlineRefs` is a
@@ -388,7 +388,7 @@ why this is a minor bump rather than a patch. Released together with `apcore-mcp
 
 - **`mcp.openapi.timeout` is seconds and `loadSpec` takes milliseconds, so the documented default
   was a 30 ms spec-fetch budget**
-  ([#10](https://github.com/aiperceivable/apcore-mcp-typescript/issues/10)).
+  ([#10](https://github.com/apstack/apcore-mcp-typescript/issues/10)).
   `buildOpenapiBackendFromConfig` defaulted the key to `30` and passed it straight through to
   `loadSpec`, whose option is milliseconds (`apcore-toolkit` `openapi-loader.ts`: "Request timeout
   in milliseconds. Defaults to 30_000"). `docs/features/openapi-backend.md` line 367 documents it
@@ -399,7 +399,7 @@ why this is a minor bump rather than a patch. Released together with `apcore-mcp
   the Config Bus key in seconds to match the docs and the other two SDKs.
 
 - **The Config Bus and CLI routes never resolved `Config.projectRoot`**
-  ([apcore-mcp#19](https://github.com/aiperceivable/apcore-mcp/issues/19)). `resolveSpecLocation`
+  ([apcore-mcp#19](https://github.com/apstack/apcore-mcp/issues/19)). `resolveSpecLocation`
   implemented the rule correctly, but nothing on either route ever supplied the base, so a relative
   `mcp.openapi.spec` fell back to `process.cwd()` — precisely the population
   `docs/features/openapi-backend.md` requirement 3 was written for (a supervisor spawning a worker,
@@ -575,8 +575,8 @@ the `apcore-toolkit` floor to `0.11.1`. 782 tests pass.
 ## [0.19.0] - 2026-09-01
 
 `system.*` management surface correctness and governance-transparency release.
-Fixes aiperceivable/apcore-mcp#14, #15, and #16 (phase A) —
-aiperceivable/apcore-mcp-typescript#9 is the implementation issue for this
+Fixes apstack/apcore-mcp#14, #15, and #16 (phase A) —
+apstack/apcore-mcp-typescript#9 is the implementation issue for this
 repository. Bumps the required `apcore-js` floor to `0.28.0` and
 `apcore-toolkit` floor to `0.10.2`.
 
@@ -598,7 +598,7 @@ repository. Bumps the required `apcore-js` floor to `0.28.0` and
   dispatched through the same `ExecutionRouter.handleCall()` pipeline as
   `tools/call`, so ACL, approval, audit, and redaction all apply identically
   — resources are never read by calling a module or collector directly.
-  (aiperceivable/apcore-mcp#15(a), aiperceivable/apcore-mcp-typescript#9)
+  (apstack/apcore-mcp#15(a), apstack/apcore-mcp-typescript#9)
 - **New startup warning for an unprotected `system.control.*` surface.**
   `serve()` / `asyncServe()` now call the new `Executor.governanceState()`
   (apcore-js 0.28.0) right after the executor is fully wired and print a
@@ -608,7 +608,7 @@ repository. Bumps the required `apcore-js` floor to `0.28.0` and
   each gap — whenever `system.control.*` is registered and reachable with no
   recognised gate in front of it. This is a warning only; it never blocks
   startup, and it is printed via the pre-suppression `console.warn` so
-  `mcp.log_level` cannot silence it. (aiperceivable/apcore-mcp#15(b))
+  `mcp.log_level` cannot silence it. (apstack/apcore-mcp#15(b))
 - **The ACL rule template in `src/acl-builder.ts` documented a `sys.*`
   namespace that does not exist**, so a rule copied from it silently never
   matched anything — a copied **deny** rule left the management surface
@@ -620,11 +620,11 @@ repository. Bumps the required `apcore-js` floor to `0.28.0` and
   reading JWT-derived `identity_types`/`roles`). A new test asserts every
   `targets` pattern in the shipped template matches at least one module id
   a real `registerSysModules()` call actually registers.
-  (aiperceivable/apcore-mcp#14)
+  (apstack/apcore-mcp#14)
 
 ### Added
 
-- **`com.aiperceivable/management` MCP extension (SEP-2133, phase A).**
+- **`org.apstack/management` MCP extension (SEP-2133, phase A).**
   `MCPServerFactory.createServer()` takes an optional third
   `managementSurfaces` argument (`{ health, usage, manifest, control }`) and,
   when at least one is `true`, advertises the extension in the `initialize`
@@ -635,7 +635,7 @@ repository. Bumps the required `apcore-js` floor to `0.28.0` and
   `capabilities.extensions` still reaches every management resource and tool
   through ordinary `resources/read` / `tools/call`, subject only to ACL and
   approval; a regression test asserts this explicitly.
-  (aiperceivable/apcore-mcp#16 phase A)
+  (apstack/apcore-mcp#16 phase A)
 - `AclConfigRule.approval` — Config Bus `mcp.acl` rules may now carry
   `approval` (apcore 0.28.0 argument-scoped approval, PROTOCOL_SPEC §6.1.6).
   Previously any rule with this key was rejected outright by the "unknown
@@ -690,7 +690,7 @@ repository. Bumps the required `apcore-js` floor to `0.28.0` and
   bridges run the identical fixture; this is what caught both of them
   missing the `{?period}` RFC 6570 query-expansion suffix on
   `system.usage.module`'s template — `systemResourceUriTemplate()` here
-  already had it right (aiperceivable/apcore-mcp#15's cross-language parity
+  already had it right (apstack/apcore-mcp#15's cross-language parity
   acceptance criterion, now a regression test instead of a one-time manual
   check).
 
@@ -823,7 +823,7 @@ chain, plus the apcore-js 0.25 / apcore-toolkit 0.9.1 dependency uplift.
 
   Phase A (`ElicitationApprovalHandler`) is unchanged.
 
-Closes [issue #70](https://github.com/aiperceivable/apcore/issues/70): remove bridge-level `userFixable` stamping now that apcore-js 0.24.0 resolves it at construction time.
+Closes [issue #70](https://github.com/apstack/apcore/issues/70): remove bridge-level `userFixable` stamping now that apcore-js 0.24.0 resolves it at construction time.
 
 ### Changed
 
@@ -1006,7 +1006,7 @@ equivalent with `apcore-mcp-python` and `apcore-mcp-rust` 0.15.0.
 ## [0.10.2] - 2026-03-22
 
 ### Changed
-- Rebrand: aipartnerup → aiperceivable
+- Rebrand: aipartnerup → apstack
 
 ## [0.10.1] - 2026-03-21
 

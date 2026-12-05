@@ -63,5 +63,5 @@ serve(
     authenticator=authenticator,
     explorer_title="APCore MCP Examples Explorer",
     explorer_project_name="apcore-mcp",
-    explorer_project_url="https://github.com/aiperceivable/apcore-mcp-python",
+    explorer_project_url="https://github.com/apstack/apcore-mcp-python",
 )

@@ -2,14 +2,14 @@ import { Config } from "apcore-js/config";
 import { registerSysModules } from "apcore-js/sys-modules";
 /**
  * Tests for the ACL rule template shipped in `src/acl-builder.ts`'s doc
- * comment (aiperceivable/apcore-mcp#14) and the `approval` rule field
+ * comment (apstack/apcore-mcp#14) and the `approval` rule field
  * (apcore 0.28.0, PROTOCOL_SPEC §6.1.6).
  *
  * The template asserts against module ids produced by a REAL
  * `registerSysModules()` call (apcore-js), not a hand-written list — so a
  * future rename of a `system.*` module id fails this test instead of
  * silently drifting from the template again (the exact failure mode
- * aiperceivable/apcore-mcp#14 exists to close).
+ * apstack/apcore-mcp#14 exists to close).
  */
 
 import { describe, expect, it } from "vitest";
@@ -17,7 +17,7 @@ import { buildAclFromConfig } from "../../src/mcp/acl-builder.js";
 
 // ---------------------------------------------------------------------------
 // The template's `targets` patterns, kept in sync with the doc comment in
-// src/acl-builder.ts and the copy in aiperceivable/apcore-mcp#14's issue body.
+// src/acl-builder.ts and the copy in apstack/apcore-mcp#14's issue body.
 // ---------------------------------------------------------------------------
 
 const TEMPLATE_TARGET_PATTERNS = [

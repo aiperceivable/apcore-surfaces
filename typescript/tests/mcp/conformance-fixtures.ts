@@ -85,7 +85,7 @@ export function loadFixture<T>(name: string): T | null {
       `${detail}. In CI this is a failure rather than a skip: the ` +
         "cross-language conformance suite exists to catch divergence between " +
         "the three bridges, and skipping it silently reports success while " +
-        "proving nothing. The workflow must check out aiperceivable/apcore-mcp " +
+        "proving nothing. The workflow must check out apstack/apcore-mcp " +
         "to the `apcore-mcp` path.",
     );
   }
@@ -94,5 +94,5 @@ export function loadFixture<T>(name: string): T | null {
 
 /** Message for the `it.skip` a caller registers when {@link loadFixture} returns null. */
 export function skipMessage(name: string): string {
-  return `conformance fixture "${name}" not found — check out aiperceivable/apcore-mcp alongside this repository to run it`;
+  return `conformance fixture "${name}" not found — check out apstack/apcore-mcp alongside this repository to run it`;
 }

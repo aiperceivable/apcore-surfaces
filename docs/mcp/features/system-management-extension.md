@@ -1,13 +1,13 @@
 ---
-description: "com.aiperceivable/management MCP extension (Phase A, unofficial): identifier, capabilities.extensions negotiation shape, resource/tool conventions, ACL/approval interaction, and the official SDK reference for #113."
+description: "org.apstack/management MCP extension (Phase A, unofficial): identifier, capabilities.extensions negotiation shape, resource/tool conventions, ACL/approval interaction, and the official SDK reference for #113."
 ---
 
-# System Management Extension (`com.aiperceivable/management`)
+# System Management Extension (`org.apstack/management`)
 
 > Feature spec for code-forge implementation planning.
 > Phase A: [#110](https://github.com/apstack/apcore-surfaces/issues/110).
 > Phases B and C: [#113](https://github.com/apstack/apcore-surfaces/issues/113).
-> Depends on: [`system.* module projection`](./mcp-server-factory.md#system-module-projection-resources-vs-tools) (aiperceivable/apcore-mcp#15).
+> Depends on: [`system.* module projection`](./mcp-server-factory.md#system-module-projection-resources-vs-tools) (apstack/apcore-mcp#15).
 > Status: Phase A — unofficial extension. Not submitted to `modelcontextprotocol/modelcontextprotocol`.
 > Created: 2026-09-01
 
@@ -28,18 +28,18 @@ across two MCP protocol revisions.
 
 ## Identifier
 
-`com.aiperceivable/management`
+`org.apstack/management`
 
 Format is `{vendor-prefix}/{extension-name}` per SEP-2133, where the vendor prefix is a reversed
-domain the author controls. `aiperceivable.com` is the project domain, and every project in the
-ecosystem documents under `<project>.aiperceivable.com`. The Phase A identifier **MUST** remain stable. A breaking revision to this Phase A contract uses a
+domain the author controls. `apstack.org` is the project domain, and every project in the
+ecosystem documents under `<project>.apstack.org`. The Phase A identifier **MUST** remain stable. A breaking revision to this Phase A contract uses a
 new identifier.
 
 ## Design constraint — the extension is metadata, not a gate
 
 An adapter **MUST NOT** let declaring or omitting this extension change what a client can reach.
 
-- A client that does not declare `com.aiperceivable/management` in its own capabilities **MUST NOT**
+- A client that does not declare `org.apstack/management` in its own capabilities **MUST NOT**
   lose access to anything: every `system.*` resource and tool **MUST** remain reachable through
   ordinary `resources/list` / `resources/read` / `tools/list` / `tools/call`, subject only to
   Activation (§6.6.3 layer 1), ACL (layer 2) and Approval (layer 3) as defined by
@@ -61,7 +61,7 @@ same `capabilities.extensions` entry.
 {
   "capabilities": {
     "extensions": {
-      "com.aiperceivable/management": {
+      "org.apstack/management": {
         "surfaces": ["health", "usage", "manifest", "control"],
         "protocolVersion": "1.30.0"
       }
@@ -82,7 +82,7 @@ Per-invocation access depends on Core governance.
 | `"manifest"` | `system.manifest.full`, `system.manifest.module`, or `system.manifest.search` is registered |
 | `"control"` | a `system.control.*` module is registered (requires management, events, and control to be enabled) |
 
-An adapter **MUST NOT** advertise the extension at all — the whole `"com.aiperceivable/management"` key
+An adapter **MUST NOT** advertise the extension at all — the whole `"org.apstack/management"` key
 **MUST** be absent from `capabilities.extensions` — when `surfaces` would be empty (i.e.
 `sys_modules.enabled = false`, the default). An empty `surfaces` array is never sent; the key is
 either present with ≥1 element or not present.
@@ -140,7 +140,7 @@ that already knows its name from this extension's contract.
 
 Declaring this extension does **not** imply an ACL rule exists that permits reaching any of these
 modules — see [`acl-builder`](./acl-builder.md) rule-template guidance
-(aiperceivable/apcore-mcp#14) for the ACL configuration that actually gates this surface.
+(apstack/apcore-mcp#14) for the ACL configuration that actually gates this surface.
 
 ## Degradation behavior
 
@@ -155,7 +155,7 @@ ACL, and approval decisions apply in both cases.
 - Advertising `"control"` in `surfaces` is a statement that `system.control.*` modules are
   *registered*, not that they are *protected*. Whether an unauthenticated or unauthorized caller can
   actually invoke one is entirely a function of the ACL/Approval layers. See the adapter-level startup
-  warning for an unprotected control surface (aiperceivable/apcore-mcp#15(b),
+  warning for an unprotected control surface (apstack/apcore-mcp#15(b),
   `GovernanceState.unprotectedControlSurface`) — that warning is orthogonal to this extension and
   fires regardless of whether any client ever negotiates it.
 - `protocolVersion` is informational only; an adapter **MUST NOT** change its actual ACL/Approval
@@ -163,7 +163,7 @@ ACL, and approval decisions apply in both cases.
 
 ## Acceptance (Phase A)
 
-- [ ] All three adapters (Python, TypeScript, Rust) advertise `com.aiperceivable/management` in
+- [ ] All three adapters (Python, TypeScript, Rust) advertise `org.apstack/management` in
       `initialize` when and only when `surfaces` would be non-empty.
 - [ ] A client that does not declare the extension still reaches every management resource and tool
       (regression test — proves the extension is not acting as a gate).

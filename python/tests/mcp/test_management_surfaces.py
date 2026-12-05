@@ -1,4 +1,4 @@
-"""Tests for aiperceivable/apcore-mcp#15(b) and #16 Phase A:
+"""Tests for apstack/apcore-mcp#15(b) and #16 Phase A:
 
 - ``_compute_management_surfaces`` — scanning a registry for the four
   ``system.*`` management surfaces (health/usage/manifest/control).
@@ -203,7 +203,7 @@ class TestEndToEndWithRealApcore:
 
         # And the capability was still advertised correctly regardless of the warning.
         dumped = init_options.capabilities.model_dump(exclude_none=True)
-        ext = dumped["extensions"]["com.aiperceivable/management"]
+        ext = dumped["extensions"]["org.apstack/management"]
         assert set(ext["surfaces"]) == {"health", "usage", "manifest", "control"}
 
         # The caller-scoped search is a tool; the administrative reads are resources.
@@ -256,7 +256,7 @@ class TestEndToEndWithRealApcore:
     async def test_client_ignorant_of_extension_still_accesses_management_surface(self) -> None:
         """A client that never inspects `capabilities.extensions` still gets a
         fully-functional tools list and resource handlers -- the extension is
-        purely additive discovery, never a behaviour gate (aiperceivable/apcore-mcp#16)."""
+        purely additive discovery, never a behaviour gate (apstack/apcore-mcp#16)."""
         from apcore import Executor, Registry
         from apcore.sys_modules.registration import register_sys_modules
         from mcp import types as mcp_types

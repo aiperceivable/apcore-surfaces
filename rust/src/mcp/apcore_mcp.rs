@@ -344,7 +344,7 @@ impl crate::mcp::server::router::Executor for ApcoreExecutorAdapter {
     /// the router put in the real context was therefore discarded before the
     /// pipeline ran — including the elicit call id the approval gate needs to
     /// prompt a human, which is why interactive approval could never work on a
-    /// CLI-launched server (apexe#29).
+    /// CLI-launched server (callpact#29).
     ///
     /// Passing the context through is what preserves the shared `Context.data`
     /// map: apcore clones the context into the `PipelineContext` and on into
@@ -669,8 +669,8 @@ impl APCoreMCP {
             server.set_multi_round(config);
         }
 
-        // Which management surfaces (aiperceivable/apcore-mcp#16) this
-        // server instance actually exposes, for the `com.aiperceivable/
+        // Which management surfaces (apstack/apcore-mcp#16) this
+        // server instance actually exposes, for the `org.apstack/
         // management` initialize extension. Scanned with `visibility:
         // ["public", "hidden"]` — the same conservative choice
         // `Executor::governance_state` makes — so a control module
@@ -688,7 +688,7 @@ impl APCoreMCP {
         let init_options =
             factory.build_init_options(&server, &self.config.name, &version, Some(management));
 
-        // [aiperceivable/apcore-mcp#15(b)] Warn — loudly, but do not refuse
+        // [apstack/apcore-mcp#15(b)] Warn — loudly, but do not refuse
         // to start — when system.control.* is registered and reachable with
         // no recognised gate protecting it. Executor assembly (ACL, approval
         // handler, strategy) is complete by this point and no transport has
@@ -734,7 +734,7 @@ impl APCoreMCP {
 
     /// Log a loud, actionable warning when `system.control.*` modules are
     /// registered but no recognised built-in gate protects them
-    /// (aiperceivable/apcore-mcp#15(b), aiperceivable/apcore-mcp-rust#6).
+    /// (apstack/apcore-mcp#15(b), apstack/apcore-mcp-rust#6).
     ///
     /// Reads `Executor::governance_state()` — a pure accessor added in
     /// apcore 0.28.0 (apcore#97) that reports what is actually wired into
@@ -772,7 +772,7 @@ impl APCoreMCP {
         tracing::error!(
             "\n\
              ============================================================\n\
-             UNPROTECTED MANAGEMENT SURFACE (aiperceivable/apcore-mcp#15)\n\
+             UNPROTECTED MANAGEMENT SURFACE (apstack/apcore-mcp#15)\n\
              system.control.* modules are registered (update_config /\n\
              reload_module / toggle_feature), but no recognised gate is\n\
              wired to protect them:\n\
@@ -5463,7 +5463,7 @@ mod tests {
         );
     }
 
-    // ── apexe#29: interactive approval end to end ────────────────────────────
+    // ── callpact#29: interactive approval end to end ────────────────────────────
     //
     // These drive the REAL shipped path: `ApcoreExecutorAdapter` ->
     // `apcore::Executor` -> apcore's own approval gate ->
@@ -5708,7 +5708,7 @@ mod tests {
     }
 
     // -----------------------------------------------------------------------
-    // Reaching elicitation the way a transport does (apexe#29)
+    // Reaching elicitation the way a transport does (callpact#29)
     // -----------------------------------------------------------------------
 
     /// Stands in for the transport's outbound half.
@@ -6122,8 +6122,8 @@ mod tests {
             .await
             .unwrap();
         let extensions = &reply["result"]["capabilities"]["extensions"];
-        assert!(extensions["com.aiperceivable/management"].is_object());
-        let preflight = &extensions["com.aiperceivable/approval-preflight"];
+        assert!(extensions["org.apstack/management"].is_object());
+        let preflight = &extensions["org.apstack/approval-preflight"];
         assert_eq!(
             preflight,
             &json!({"toolListApproval": "static", "previewTool": "__apcore_module_preview"})
@@ -6166,7 +6166,7 @@ mod tests {
 
     // ── ACL enforcement on apcore:// management resource reads ──────────────
     //
-    // aiperceivable/apcore-mcp#15 claims every `apcore://system.*` read
+    // apstack/apcore-mcp#15 claims every `apcore://system.*` read
     // dispatches through `ExecutionRouter::handle_call` — never directly
     // against the registry — so ACL and audit apply identically to
     // `tools/call` and `resources/read`. The resource tests in

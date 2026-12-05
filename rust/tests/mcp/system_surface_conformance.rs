@@ -5,12 +5,12 @@
 //! against a registry built by a REAL `apcore::sys_modules::register_sys_modules`
 //! call (the same pattern `src/acl_builder.rs`'s
 //! `acl_template_targets_match_real_sys_module_ids` test uses for
-//! aiperceivable/apcore-mcp#14). The Python and TypeScript bridges run the
+//! apstack/apcore-mcp#14). The Python and TypeScript bridges run the
 //! identical fixture through their own factories against their own real
 //! `registerSysModules` / `register_sys_modules`; all three must agree
 //! byte-for-byte on which module ids become tools, which become resources,
 //! which become resource templates, and the exact name/URI each one gets
-//! (aiperceivable/apcore-mcp#15's "byte-identical tools/list, resources/list,
+//! (apstack/apcore-mcp#15's "byte-identical tools/list, resources/list,
 //! resources/templates/list" acceptance criterion).
 
 use crate::mcp_common as common;
@@ -71,7 +71,7 @@ fn real_registry_and_executor() -> (Arc<Registry>, Executor) {
 /// The `system.*` tool set must equal the fixture's exactly — not merely
 /// contain it. A subset assertion would let an adapter emit an *extra*
 /// management tool and still pass, which is the divergence direction this
-/// fixture exists to catch (aiperceivable/apcore-mcp#15 asks for a
+/// fixture exists to catch (apstack/apcore-mcp#15 asks for a
 /// byte-identical `tools/list` across the three bridges, not "at least these").
 #[test]
 fn system_control_modules_are_tools_and_nothing_else_is() {

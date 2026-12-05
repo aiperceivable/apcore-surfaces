@@ -297,4 +297,4 @@ For each new `apcore-mcp-{lang}` implementation:
 
 ## Appendix: Explorer UI Reference
 
-![Explorer UI](https://raw.githubusercontent.com/aiperceivable/apcore-mcp/main/apcore-mcp-explorer-ui.png)
+![Explorer UI](https://raw.githubusercontent.com/apstack/apcore-mcp/main/apcore-mcp-explorer-ui.png)

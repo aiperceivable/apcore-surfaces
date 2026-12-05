@@ -21,7 +21,7 @@ async def verify(server_python: str) -> None:
         async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
             handshake = await session.initialize()
             assert handshake.protocolVersion == "2025-11-25"
-            assert handshake.capabilities.extensions["com.aiperceivable/management"] == {
+            assert handshake.capabilities.extensions["org.apstack/management"] == {
                 "surfaces": ["health", "usage", "manifest", "control"],
                 "protocolVersion": "1.30.0",
             }

@@ -1,5 +1,5 @@
 """apcore's `system.*` management namespace — srs FR-AGC-003 (12, 13), FR-AGC-004
-(11), FR-AGC-007. Resolves `aiperceivable/apcore-a2a` issue #5.
+(11), FR-AGC-007. Resolves `apstack/apcore-a2a` issue #5.
 
 Two defects, deliberately fixed together. `sys_modules=True` registered nothing —
 the factory built the registration `Config` as `{"apcore": {"sys_modules": ...}}`

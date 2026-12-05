@@ -144,7 +144,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .validate_inputs(true)
         .explorer_title("APCore MCP Examples Explorer")
         .explorer_project_name("apcore-mcp")
-        .explorer_project_url("https://github.com/aiperceivable/apcore-mcp-rust");
+        .explorer_project_url("https://github.com/apstack/apcore-mcp-rust");
 
     if let Some(ref secret) = jwt_secret {
         let authenticator = JWTAuthenticator::new(secret, None, None, None, None, None, None);
@@ -184,9 +184,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             explorer_prefix: "/explorer".to_string(),
             explorer_title: "APCore MCP Examples Explorer".to_string(),
             explorer_project_name: Some("apcore-mcp".to_string()),
-            explorer_project_url: Some(
-                "https://github.com/aiperceivable/apcore-mcp-rust".to_string(),
-            ),
+            explorer_project_url: Some("https://github.com/apstack/apcore-mcp-rust".to_string()),
         },
         on_startup: Some(Box::new(|| {
             println!("\n  MCP server ready at http://127.0.0.1:8000");

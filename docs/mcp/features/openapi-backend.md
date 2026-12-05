@@ -419,8 +419,8 @@ through `mcp.openapi`**: they take the Toolkit's own `HTTPProxyRegistryWriter` d
 seconds in all three SDKs. Python and TypeScript get that by omitting the argument; Rust states it
 explicitly, because `HTTPProxyRegistryWriter::new` there takes the timeout positionally, has no
 default, and rejects a non-positive value. Reading `timeout` as the proxy budget instead was
-[apcore-mcp-rust#9](https://github.com/aiperceivable/apcore-mcp-rust/issues/9), and reading it as
-milliseconds was [apcore-mcp-typescript#10](https://github.com/aiperceivable/apcore-mcp-typescript/issues/10).
+[apcore-mcp-rust#9](https://github.com/apstack/apcore-mcp-rust/issues/9), and reading it as
+milliseconds was [apcore-mcp-typescript#10](https://github.com/apstack/apcore-mcp-typescript/issues/10).
 
 ### CLI
 

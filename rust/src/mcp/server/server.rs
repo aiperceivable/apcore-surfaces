@@ -233,7 +233,7 @@ pub type ReadResourceFuture =
 
 /// Type alias for the read_resource handler.
 ///
-/// Async (aiperceivable/apcore-mcp#15(a)): reading a `system.*` resource
+/// Async (apstack/apcore-mcp#15(a)): reading a `system.*` resource
 /// dispatches through `ExecutionRouter::handle_call`, which is itself async
 /// — the same ACL / approval / redaction path a `tools/call` takes. The
 /// `docs://` resources this handler also serves need no `await` internally,
@@ -296,7 +296,7 @@ pub struct MCPServer {
     pub(crate) read_resource_handler: Option<ReadResourceHandler>,
     pub(crate) resource_access: Option<Arc<dyn Fn(&str) -> bool + Send + Sync>>,
     multi_round: Option<Arc<MultiRoundRuntime>>,
-    /// Handler for `resources/templates/list` requests (aiperceivable/
+    /// Handler for `resources/templates/list` requests (apstack/
     /// apcore-mcp#15(a)) — parameterized resources such as
     /// `apcore://system.health.module/{module_id}` that a static
     /// [`Resource`] cannot describe.
@@ -432,7 +432,7 @@ impl MCPServer {
 
     /// Invoke the read_resource handler if registered. Returns the future to
     /// `.await` — reading a `system.*` resource dispatches through
-    /// `ExecutionRouter::handle_call` (aiperceivable/apcore-mcp#15(a)).
+    /// `ExecutionRouter::handle_call` (apstack/apcore-mcp#15(a)).
     pub fn read_resource(&self, uri: String) -> Option<ReadResourceFuture> {
         self.read_resource_handler.as_ref().map(|h| h(uri))
     }

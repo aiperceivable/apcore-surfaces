@@ -159,12 +159,12 @@ pub fn load_fixture<T: serde::de::DeserializeOwned>(name: &str) -> Option<T> {
         "{detail}In CI this is a failure rather than a skip: the \
          cross-language conformance suite exists to catch divergence between \
          the three bridges, and skipping it silently reports success while \
-         proving nothing. The workflow must check out aiperceivable/apcore-mcp \
+         proving nothing. The workflow must check out apstack/apcore-mcp \
          to the `apcore-mcp` path."
     );
 
     eprintln!(
-        "skipping: {detail}Check out aiperceivable/apcore-mcp alongside this \
+        "skipping: {detail}Check out apstack/apcore-mcp alongside this \
          repository to run it."
     );
     None

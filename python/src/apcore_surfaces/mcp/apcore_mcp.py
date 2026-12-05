@@ -146,7 +146,7 @@ def _load_config_bus_overrides(
 
 
 def _compute_management_surfaces(registry: Any) -> dict[str, bool]:
-    """[aiperceivable/apcore-mcp#16 Phase A] Scan *registry* for each of the
+    """[apstack/apcore-mcp#16 Phase A] Scan *registry* for each of the
     four `system.*` management surfaces.
 
     Mirrors the unfiltered ``registry.list()`` scan
@@ -226,7 +226,7 @@ def _warn_acl_rules_that_protect_nothing(executor: Any) -> None:
 
 
 def _warn_if_unprotected_control_surface(executor: Any) -> None:
-    """[aiperceivable/apcore-mcp#15(b)] Warn loudly when `system.control.*`
+    """[apstack/apcore-mcp#15(b)] Warn loudly when `system.control.*`
     modules are registered but no recognised gate protects them.
 
     Calls ``executor.governance_state()`` (apcore>=0.28.0, PROTOCOL_SPEC
@@ -771,8 +771,8 @@ class APCoreMCP:
         )
         factory.register_resource_handlers(server, self._registry, router)
 
-        # [aiperceivable/apcore-mcp#16 Phase A] Advertise the
-        # com.aiperceivable/management extension capability for whichever
+        # [apstack/apcore-mcp#16 Phase A] Advertise the
+        # org.apstack/management extension capability for whichever
         # system.* surfaces are actually registered.
         management_surfaces = _compute_management_surfaces(self._registry)
         init_options = factory.build_init_options(
@@ -783,7 +783,7 @@ class APCoreMCP:
             async_bridge=async_bridge,
         )
 
-        # [aiperceivable/apcore-mcp#15(b)] Advisory-only startup check: warn
+        # [apstack/apcore-mcp#15(b)] Advisory-only startup check: warn
         # loudly if system.control.* is registered with no gate in front of
         # it. Runs after the executor is fully assembled (middleware, ACL,
         # approval handler all wired above) and before the transport starts

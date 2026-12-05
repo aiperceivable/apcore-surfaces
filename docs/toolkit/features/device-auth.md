@@ -22,9 +22,9 @@ description: "RFC 8628 Device Authorization Flow client with polling, TokenSet l
     | **First drafted** | 2026-09-03 |
     | **Accepted** | 2026-09-08 |
     | **Released in** | 0.12.0 |
-    | **Tracking issue** | [aiperceivable/apcore-toolkit#17](https://github.com/aiperceivable/apcore-toolkit/issues/17) |
+    | **Tracking issue** | [apstack/apcore-toolkit#17](https://github.com/apstack/apcore-toolkit/issues/17) |
     | **Depends on** | [`output-writers.md`](output-writers.md#auth_header_factory-invocation-contract) — the integration point, shipped, and its invocation contract now verified |
-    | **Affects** | the CLI SDKs (terminal UI half, separate PRs) · `apexe` (credential-baseline note, see [Downstream Impact](#downstream-impact)) |
+    | **Affects** | the CLI SDKs (terminal UI half, separate PRs) · `callpact` (credential-baseline note, see [Downstream Impact](#downstream-impact)) |
     | **Requires** | ~~An amendment to [`scope.md`](../scope.md)~~ — **done**, see [Scope Reconciliation](#scope-reconciliation) |
 
 !!! success "The gating artifact exists: `conformance/toolkit/fixtures/device_auth.json`"
@@ -84,16 +84,16 @@ document takes that split literally and specifies where the line falls.
 [`scope.md`](../scope.md#not-a-workflow-engine) **used to state** (amended 2026-09-08 per this section; the original wording is kept here so the reasoning below still reads):
 
 > **Not a Workflow Engine** — Orchestration, token management, and multi-agent
-> coordination belong to `apflow`, not the toolkit.
+> coordination belong to `flowvane`, not the toolkit.
 
 Read literally, "token management" excludes this proposal. And the ambiguity is
-**genuine, not merely theoretical** — `apflow` demonstrably owns *both* things
+**genuine, not merely theoretical** — `flowvane` demonstrably owns *both* things
 that "token" can mean here:
 
-| Meaning | Where it lives in `apflow` |
+| Meaning | Where it lives in `flowvane` |
 |---|---|
-| **(a) LLM context-token budgeting** — cost governance, budgets, model downgrade chains | `apflow/src/apflow/governance/budget.py` (`TokenBudget`, `BudgetManager`); described as "Token budget management" in `apflow/README.md` and `docs/features/cost-governance.md` |
-| **(b) JWT bearer tokens** — a CLI surface literally captioned "Token Management" | `apflow config gen-token` / `verify-token`, plus `apflow/src/apflow/api/auth.py` |
+| **(a) LLM context-token budgeting** — cost governance, budgets, model downgrade chains | `flowvane/src/flowvane/governance/budget.py` (`TokenBudget`, `BudgetManager`); described as "Token budget management" in `flowvane/README.md` and `docs/features/cost-governance.md` |
+| **(b) JWT bearer tokens** — a CLI surface literally captioned "Token Management" | `flowvane config gen-token` / `verify-token`, plus `flowvane/src/flowvane/api/auth.py` |
 
 So the sentence cannot be waved away as obviously meaning (a).
 
@@ -104,7 +104,7 @@ coordination" — all workflow-engine concerns — under a heading that reads
 acquisition does not.
 
 It is also worth noting that (b) is **not** what this proposal does either:
-`apflow`'s JWT surface *mints and verifies* tokens an operator holds the key
+`flowvane`'s JWT surface *mints and verifies* tokens an operator holds the key
 for. This proposal *obtains* a token from a third-party authorization server
 through a browser-based grant. Those are different sides of the credential
 lifecycle, and neither overlaps the other.
@@ -1373,7 +1373,7 @@ plain URI and code for manual entry.
 ## Downstream Impact
 
 Once this proposal fixes a credential path, tools that maintain
-credential-sensitive path baselines need to know about it. `apexe` — which
+credential-sensitive path baselines need to know about it. `callpact` — which
 wraps other CLI tools and protects a list of credential-bearing paths
 (`~/.ssh`, `~/.aws`, `~/.netrc`, …) — must add the
 [`FileTokenStore` path](#filetokenstore-path) to that list. Otherwise a
@@ -1934,8 +1934,8 @@ Per-hook detail, referenced by the top-level sections below:
 
 [`scope.md`](../scope.md#not-a-workflow-engine) has been amended. "Token
 management" no longer appears as an undifferentiated exclusion; the clause now
-separates `apflow`'s two token concerns (context-token budgeting, and issuing
-`apflow`'s own service JWTs) from third-party credential *acquisition*, and
+separates `flowvane`'s two token concerns (context-token budgeting, and issuing
+`flowvane`'s own service JWTs) from third-party credential *acquisition*, and
 admits the latter to the toolkit on the narrow grounds that the toolkit already
 ships the `auth_header_factory` seam this fills.
 
@@ -1995,7 +1995,7 @@ In `apcore-surfaces`:
 
 ### Phase 4 — Ecosystem note
 
-Open an issue against `apexe` to add the credentials path to its
+Open an issue against `callpact` to add the credentials path to its
 credential-baseline list.
 
 ## Decisions

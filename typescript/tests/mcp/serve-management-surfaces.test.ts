@@ -2,10 +2,10 @@
  * Integration-level tests (against the mocked factory/transport, matching
  * the pattern in tests/serve-features.test.ts) for:
  *
- * - aiperceivable/apcore-mcp#16 phase A: serve()/asyncServe() compute
+ * - apstack/apcore-mcp#16 phase A: serve()/asyncServe() compute
  *   `ManagementSurfaces` from the registry and pass them to
  *   `factory.createServer()`.
- * - aiperceivable/apcore-mcp#15(b): serve()/asyncServe() call
+ * - apstack/apcore-mcp#15(b): serve()/asyncServe() call
  *   `executor.governanceState()` (when present) and print the startup
  *   warning via the ORIGINAL (unsuppressed) console.warn.
  * - registerResourceHandlers() is called with the router as its third arg.

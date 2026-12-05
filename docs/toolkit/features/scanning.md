@@ -100,7 +100,7 @@ Go beyond HTTP method heuristics. Analyze the function body for behavioral signa
 | `GET` with stable results, no auth-dependent data | `cacheable=True` |
 | `Paginator`, `LIMIT/OFFSET`, cursor tokens | `paginated=True` |
 
-Static analysis can detect some of these patterns. For ambiguous cases, the built-in [AIEnhancer](../ai-enhancement.md) or [apcore-refinery](https://github.com/aiperceivable/apcore-refinery) can assist with AI-based inference.
+Static analysis can detect some of these patterns. For ambiguous cases, the built-in [AIEnhancer](../ai-enhancement.md) or [apcore-refinery](https://github.com/apstack/apcore-refinery) can assist with AI-based inference.
 
 ## Implementation Example
 
@@ -246,7 +246,7 @@ For deeper behavioral analysis beyond HTTP methods, see [Phase 5](#phase-5-infer
 ### Errors
 - Framework-specific — subclass defines error behavior
 - `ValueError` (Python) / `Error` (TypeScript) — if `include`/`exclude` kwargs are forwarded to `filter_modules` with invalid patterns. Python's `filter_modules` catches the underlying `re.error` and re-raises `ValueError` (see [Contract: BaseScanner.filter_modules](#contract-basescannerfilter_modules)); `re.error` does not subclass `ValueError`, so a caller catching `re.error` here would not catch what is actually raised.
-- Rust: `Err(Self::Error)`. The trait declares an associated `type Error: std::error::Error + Send + Sync + 'static`, so an implementation chooses its own error type, and one that cannot fail uses `std::convert::Infallible`. Before toolkit-rust 0.13.0 `scan` returned a bare `Vec<ScannedModule>`, which left a Rust scanner no way to report the failures Python and TypeScript raise — it had to panic or return an empty list ([`the Rust SDK#4`](https://github.com/aiperceivable/the Rust SDK/issues/4)).
+- Rust: `Err(Self::Error)`. The trait declares an associated `type Error: std::error::Error + Send + Sync + 'static`, so an implementation chooses its own error type, and one that cannot fail uses `std::convert::Infallible`. Before toolkit-rust 0.13.0 `scan` returned a bare `Vec<ScannedModule>`, which left a Rust scanner no way to report the failures Python and TypeScript raise — it had to panic or return an empty list ([`the Rust SDK#4`](https://github.com/apstack/the Rust SDK/issues/4)).
 
 ### Returns
 - On success: `list[ScannedModule]` / `ScannedModule[]` / `Ok(Vec<ScannedModule>)` — all discovered modules after filtering and deduplication

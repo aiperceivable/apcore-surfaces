@@ -197,7 +197,7 @@ impl ReadResourceContents {
 /// list`. Describes a parameterized resource URI using RFC 6570 syntax
 /// (e.g. `apcore://system.health.module/{module_id}`) for a resource whose
 /// read requires an argument that a static [`Resource`] cannot carry
-/// (aiperceivable/apcore-mcp#15(a), aiperceivable/apcore-mcp-rust#6).
+/// (apstack/apcore-mcp#15(a), apstack/apcore-mcp-rust#6).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResourceTemplate {
@@ -223,7 +223,7 @@ pub struct ServerCapabilities {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resources: Option<ResourcesCapability>,
     /// Vendor extension capabilities, keyed by extension id (e.g.
-    /// `"com.aiperceivable/management"`, aiperceivable/apcore-mcp#16).
+    /// `"org.apstack/management"`, apstack/apcore-mcp#16).
     /// Carried as a raw JSON object rather than a strongly-typed field per
     /// extension, since this struct has no MCP SDK to negotiate the shape
     /// with — any extension's payload can be represented. `None` omits the
@@ -681,7 +681,7 @@ mod tests {
             tools: None,
             resources: None,
             extensions: Some(json!({
-                "com.aiperceivable/management": {
+                "org.apstack/management": {
                     "surfaces": ["health", "control"],
                     "protocolVersion": "1.30.0"
                 }
@@ -689,7 +689,7 @@ mod tests {
         };
         let serialized = serde_json::to_value(&caps).unwrap();
         assert_eq!(
-            serialized["extensions"]["com.aiperceivable/management"]["surfaces"],
+            serialized["extensions"]["org.apstack/management"]["surfaces"],
             json!(["health", "control"])
         );
     }
