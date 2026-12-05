@@ -151,27 +151,42 @@ def allow_prerelease(manifest: Path, version: str) -> None:
     manifest.write_text(data)
 
 
-def check_explorer_assets(directory: Path, versions: dict[str, str]) -> None:
+def check_release_assets(directory: Path, versions: dict[str, str]) -> None:
     artifacts = selected_artifacts(versions)
-    expected = (ROOT / EXPLORER).read_bytes()
-    members = {}
+    explorer = ROOT / EXPLORER
+    members: dict[str, dict[str, Path]] = {}
     if "pypi" in artifacts:
         wheel, sdist = artifacts["pypi"]
         with zipfile.ZipFile(directory / wheel) as archive:
-            if archive.read("apcore_surfaces/a2a/explorer/index.html") != expected:
+            if archive.read("apcore_surfaces/a2a/explorer/index.html") != explorer.read_bytes():
                 raise ValueError(f"Explorer asset in {wheel} differs from source")
-        members[sdist] = f"{sdist.removesuffix('.tar.gz')}/{EXPLORER}"
+        members[sdist] = {f"{sdist.removesuffix('.tar.gz')}/{EXPLORER}": explorer}
     if "crates.io" in artifacts:
         (crate,) = artifacts["crates.io"]
-        members[crate] = f"{crate.removesuffix('.crate')}/{EXPLORER}"
+        prefix = crate.removesuffix(".crate")
+        members[crate] = {f"{prefix}/{EXPLORER}": explorer}
+        for fixture in sorted((ROOT / "conformance").rglob("*")):
+            relative = fixture.relative_to(ROOT)
+            if (
+                not fixture.is_file()
+                or "__pycache__" in relative.parts
+                or fixture.name == ".DS_Store"
+                or fixture.suffix == ".pyc"
+            ):
+                continue
+            members[crate][f"{prefix}/{relative.as_posix()}"] = fixture
     if "npm" in artifacts:
         (npm,) = artifacts["npm"]
-        members[npm] = "package/dist/a2a/explorer/index.html"
-    for filename, member in members.items():
+        members[npm] = {"package/dist/a2a/explorer/index.html": explorer}
+    for filename, expected in members.items():
         with tarfile.open(directory / filename) as archive:
-            entry = archive.extractfile(member)
-            if entry is None or entry.read() != expected:
-                raise ValueError(f"Explorer asset in {filename} differs from source")
+            for member, source in expected.items():
+                try:
+                    entry = archive.extractfile(member)
+                except KeyError:
+                    raise ValueError(f"Missing {member} in {filename}") from None
+                if entry is None or entry.read() != source.read_bytes():
+                    raise ValueError(f"{member} in {filename} differs from source")
 
 
 def fetch(url: str) -> bytes:
@@ -316,7 +331,7 @@ def main() -> int:
     if args.command == "record":
         plan = release_plan(args.tags)
         manifest = release_manifest(args.directory, plan)
-        check_explorer_assets(args.directory, plan["versions"])
+        check_release_assets(args.directory, plan["versions"])
         args.output.write_text(json.dumps(manifest, indent=2) + "\n")
         return 0
 
@@ -327,7 +342,7 @@ def main() -> int:
         manifest = release_manifest(args.manifest.parent, plan)
         if manifest != saved:
             raise ValueError("Saved artifacts do not match this SDK selection, release version, commit, or manifest")
-        check_explorer_assets(args.manifest.parent, plan["versions"])
+        check_release_assets(args.manifest.parent, plan["versions"])
         return 0
 
     if args.command == "check-latest":

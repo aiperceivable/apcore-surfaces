@@ -18,20 +18,22 @@ fn main() {
         fixture_root.display()
     );
 
+    // A default-feature `cargo package` must also reject an archive that
+    // downstream consumers could not build with the `a2a` feature enabled.
+    let explorer_path = Path::new("assets/a2a/explorer/index.html");
+    let packaged = crate_root.join(explorer_path);
+    let explorer = if packaged.is_file() {
+        packaged
+    } else {
+        checkout_root.join(explorer_path)
+    };
+    assert!(
+        explorer.is_file(),
+        "Missing A2A Explorer asset at {}. Stage the release with scripts/stage-rust-release.py before packaging.",
+        explorer.display()
+    );
+    println!("cargo:rerun-if-changed={}", explorer.display());
     if env::var_os("CARGO_FEATURE_A2A").is_some() {
-        let explorer_path = Path::new("assets/a2a/explorer/index.html");
-        let packaged = crate_root.join(explorer_path);
-        let explorer = if packaged.is_file() {
-            packaged
-        } else {
-            checkout_root.join(explorer_path)
-        };
-        assert!(
-            explorer.is_file(),
-            "Missing A2A Explorer asset at {}. Stage the release with scripts/stage-rust-release.py before packaging.",
-            explorer.display()
-        );
-        println!("cargo:rerun-if-changed={}", explorer.display());
         println!(
             "cargo:rustc-env=APCORE_SURFACES_EXPLORER={}",
             explorer.display()

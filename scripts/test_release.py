@@ -209,10 +209,10 @@ class ReleasePlanTests(unittest.TestCase):
                             entry.size = len(contents)
                             archive.addfile(entry, io.BytesIO(contents))
                 if missing_or_changed == files[fixture]:
-                    release.check_explorer_assets(self.root, {"rust": "0.1.1"})
+                    release.check_release_assets(self.root, {"rust": "0.1.1"})
                 else:
                     with self.assertRaisesRegex(ValueError, "conformance/a2a/fixtures/agent_card.json"):
-                        release.check_explorer_assets(self.root, {"rust": "0.1.1"})
+                        release.check_release_assets(self.root, {"rust": "0.1.1"})
 
 
 if __name__ == "__main__":
