@@ -397,7 +397,7 @@ consistent and restores the documented error type.
 
 ## Conformance
 
-Shared fixture: `conformance/fixtures/acl_config.json`, **contract_version 1.1 → 1.2**, driven by
+Shared fixture: `conformance/mcp/fixtures/acl_config.json`, **contract_version 1.1 → 1.2**, driven by
 all three bridges as of 0.20.0. 16 new cases (11 `test_cases` and 21 `error_cases` in total). Every
 rejection fragment below was verified against apcore 0.29.0's real `ACLRule` errors rather than
 transcribed from the specification.
@@ -464,4 +464,4 @@ rejects it and apcore classifies the rule UNEVALUABLE at `check()` time instead.
   `targets` patterns must match; the derivation is stable but not under the operator's control.
 - [JWT Authenticator](./jwt-authenticator.md) — the source of the `identity_types` / `roles` claims
   `conditions` matches against.
-- apcore PROTOCOL_SPEC §6.1-§6.2 and `conformance/fixtures/acl_pattern_arity.json` (41 cases).
+- apcore PROTOCOL_SPEC §6.1-§6.2 and apcore's own `acl_pattern_arity.json` corpus (41 cases).

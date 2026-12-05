@@ -17,7 +17,7 @@ This approach is intentionally **sparse**: a binding file only needs to contain 
 ## `DisplayResolver`
 
 **Class**: `apcore_toolkit.display.DisplayResolver`
-**Module**: `apcore_toolkit/display/resolver.py`
+**Module**: `python/src/apcore_surfaces/toolkit/display/resolver.py`
 
 ### Method Signature
 

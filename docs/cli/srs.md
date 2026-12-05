@@ -1190,7 +1190,7 @@ The default shall be TTY-adaptive: `table` when `sys.stdout.isatty()` returns `T
 1. The system shall check for a `--format` flag.
 2. If `--format table` is specified, render output as a formatted table using `rich` (or the SDK's idiomatic equivalent).
 3. If `--format json` is specified, render output as a JSON document (array for `list`, object for `describe`) with 2-space indentation.
-4. If `--format csv` or `--format jsonl` is specified, the SDK MUST delegate to `apcore_toolkit.format_csv(rows)` or `apcore_toolkit.format_jsonl(rows)` respectively. Per-SDK reimplementation is prohibited; output MUST be byte-identical across Python / TypeScript / Rust (see tech-design ADR-09 and `apcore-toolkit/conformance/fixtures/format_csv.json` / `format_jsonl.json`). If `--format yaml` is specified, render via the SDK's idiomatic YAML library (currently Tier 2 SDK-native — byte-equivalent YAML pending). (added v0.6.0; csv/jsonl promoted to toolkit-delegated tier v0.7.0)
+4. If `--format csv` or `--format jsonl` is specified, the SDK MUST delegate to `apcore_toolkit.format_csv(rows)` or `apcore_toolkit.format_jsonl(rows)` respectively. Per-SDK reimplementation is prohibited; output MUST be byte-identical across Python / TypeScript / Rust (see tech-design ADR-09 and `conformance/toolkit/fixtures/format_csv.json` / `format_jsonl.json`). If `--format yaml` is specified, render via the SDK's idiomatic YAML library (currently Tier 2 SDK-native — byte-equivalent YAML pending). (added v0.6.0; csv/jsonl promoted to toolkit-delegated tier v0.7.0)
 5. If `--format markdown` is specified, delegate to `apcore_toolkit.format_module(s)(..., style="markdown")`. For `list`, the result is the per-module Markdown bodies joined by a blank line (optionally grouped by tag/prefix).
 6. If `--format skill` is specified, delegate to `apcore_toolkit.format_module(s)(..., style="skill")` — Markdown body prefixed with the vendor-neutral YAML frontmatter (`name`, `description`). The output is shaped to be written as `.claude/skills/<id>/SKILL.md` or `.gemini/skills/<id>/SKILL.md`.
 7. If no `--format` is specified:
@@ -1213,7 +1213,7 @@ The default shall be TTY-adaptive: `table` when `sys.stdout.isatty()` returns `T
 - **AC-4:** Given `--format markdown` on `list` or `describe`, then the output shall match the Markdown rendering produced by `apcore_toolkit.format_module(s)(..., style="markdown")` byte-for-byte.
 - **AC-5:** Given `--format skill` on `describe <id>`, then the first line of stdout shall be `---`, followed by `name:` and `description:` lines, followed by `---`, followed by the same Markdown body as `--format markdown`. The result shall be loadable by Claude Code and Gemini CLI as a SKILL definition.
 - **AC-6:** Given `--format <unknown>` on any covered subcommand, then the SDK's CLI parser shall reject the value and exit with code 2.
-- **AC-7 (added v0.7.0):** Given `--format csv` or `--format jsonl` on any covered subcommand, the SDK's stdout shall be byte-identical to `apcore_toolkit.format_csv(rows)` / `format_jsonl(rows)` respectively. The 3 SDKs (Python / TypeScript / Rust) shall pass the shared conformance corpus at `apcore-toolkit/conformance/fixtures/`. Nested values shall be serialized as canonical compact JSON (no Python repr, no `[object Object]`). CSV header columns shall be the union of keys across all rows (heterogeneous rows shall not drop fields). CSV line terminator shall be CRLF per RFC 4180.
+- **AC-7 (added v0.7.0):** Given `--format csv` or `--format jsonl` on any covered subcommand, the SDK's stdout shall be byte-identical to `apcore_toolkit.format_csv(rows)` / `format_jsonl(rows)` respectively. The 3 SDKs (Python / TypeScript / Rust) shall pass the shared conformance corpus at `conformance/toolkit/fixtures/`. Nested values shall be serialized as canonical compact JSON (no Python repr, no `[object Object]`). CSV header columns shall be the union of keys across all rows (heterogeneous rows shall not drop fields). CSV line terminator shall be CRLF per RFC 4180.
 
 ---
 
@@ -1432,7 +1432,7 @@ The default shall be TTY-adaptive: `table` when `sys.stdout.isatty()` returns `T
 
 **Description:** The system shall generate man pages in roff format from module metadata and CLI command definitions. Two generation modes are supported:
 
-1. **Single-command mode** — `apcore-cli man <command>` generates a man page for one command.
+1. **Single-command mode** — `apcore-cli man <command>` generates a man page for one command. As shipped in `apcore-surfaces` 0.1.0, this mode exists only in the Rust SDK; Python exposes a private per-command renderer (`_generate_man_page()`) with no subcommand, and TypeScript has no per-command renderer. Full-program mode is the portable spelling across all three SDKs.
 2. **Full-program mode** — `--help --man` generates a complete man page covering ALL registered commands (including downstream business commands injected via GroupedModuleGroup). This mode does not occupy a subcommand name and is the recommended approach for downstream projects.
 
 The system shall provide `build_program_man_page()` and `configure_man_help()` as public API functions so downstream projects can integrate man page generation with a single function call.
@@ -1442,7 +1442,7 @@ The system shall provide `build_program_man_page()` and `configure_man_help()` a
 **Preconditions:**
 - The Registry is loaded (for module-specific man pages).
 
-**Main Flow (single-command mode):**
+**Main Flow (single-command mode, Rust):**
 1. The user invokes `apcore-cli man exec` or `apcore-cli man list`.
 2. The system shall generate a man page in roff format for the specified command.
 3. The man page shall include: NAME, SYNOPSIS, DESCRIPTION, OPTIONS, EXIT CODES, SEE ALSO.
@@ -1468,8 +1468,8 @@ The system shall provide `build_program_man_page()` and `configure_man_help()` a
 
 **Acceptance Criteria:**
 
-- **AC-1:** Given the user runs `apcore-cli man exec`, then stdout shall contain roff-formatted text including `.TH` (title heading) and the command name.
-- **AC-2:** Given the user runs `apcore-cli man exec | man -l -`, then the man page shall render correctly in the terminal.
+- **AC-1:** Given the user runs `apcore-cli man exec` (Rust), then stdout shall contain roff-formatted text including `.TH` (title heading) and the command name.
+- **AC-2:** Given the user runs `apcore-cli man exec | man -l -` (Rust), or `apcore-cli --help --man | man -l -` (Python and TypeScript), then the man page shall render correctly in the terminal.
 - **AC-3:** Given a downstream project calls `configure_man_help(program, "myapp", "1.0.0")`, when the user runs `myapp --help --man`, then stdout shall contain a complete roff man page covering all registered commands.
 - **AC-4:** Given a downstream project has registered module commands via `GroupedModuleGroup`, when `--help --man` is invoked, then the man page shall include all module commands and their schema-derived options.
 - **AC-5:** Given `--help --man` is invoked, then the man page shall NOT include the `--man` option itself in the GLOBAL OPTIONS section (it is hidden).
@@ -1890,7 +1890,7 @@ The system shall provide `build_program_man_page()` and `configure_man_help()` a
 | **Priority Rationale** | Foundation of the feature. All other EXP requirements depend on this class existing. Required for framework integrations where registry size makes full CLI exposure impractical. |
 | **Source** | Feature Spec FE-12 FR-12-01, FR-12-09, FR-12-10; Tech Design v2.0 §8.2 |
 
-**Description:** The system shall provide an `ExposureFilter` class in `apcore_cli/exposure.py` with three attributes: `mode` (one of `"all"`, `"include"`, `"exclude"`), `include` (list of glob-pattern strings), and `exclude` (list of glob-pattern strings). The class shall expose `is_exposed(module_id: str) -> bool` and `filter_modules(module_ids: list[str]) -> tuple[list[str], list[str]]` methods. When `mode="all"`, `is_exposed()` shall return `True` for all module IDs. When `mode="include"` and the include list is empty, `is_exposed()` shall return `False` for all modules. When `mode="exclude"` and the exclude list is empty, `is_exposed()` shall return `True` for all modules.
+**Description:** The system shall provide an `ExposureFilter` class in `python/src/apcore_surfaces/cli/exposure.py` with three attributes: `mode` (one of `"all"`, `"include"`, `"exclude"`), `include` (list of glob-pattern strings), and `exclude` (list of glob-pattern strings). The class shall expose `is_exposed(module_id: str) -> bool` and `filter_modules(module_ids: list[str]) -> tuple[list[str], list[str]]` methods. When `mode="all"`, `is_exposed()` shall return `True` for all module IDs. When `mode="include"` and the include list is empty, `is_exposed()` shall return `False` for all modules. When `mode="exclude"` and the exclude list is empty, `is_exposed()` shall return `True` for all modules.
 
 **Acceptance Criteria:**
 

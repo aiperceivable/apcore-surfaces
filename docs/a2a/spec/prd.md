@@ -1165,7 +1165,7 @@ apcore-a2a serve --extensions-dir ./extensions --push-notifications
 | Error mapping coverage | 100% of apcore error types mapped | Unit tests for each error type |
 | Test coverage | >= 90% line coverage | `pytest --cov` report |
 | P0 feature completion | 11/11 features pass acceptance criteria | Feature acceptance testing |
-| Package size | Core logic <= 1,500 lines | `cloc src/apcore_a2a/ --exclude-dir=tests` |
+| Package size | Core logic <= 1,500 lines | `cloc python/src/apcore_surfaces/a2a --exclude-dir=tests` |
 
 ### 9.2 Adoption Metrics (Post-Launch)
 
@@ -1320,7 +1320,7 @@ The following must all be true before the v1.0.0 release:
 
 1. All P0 features (FR-001 through FR-011) pass their acceptance criteria.
 2. All P1 features (FR-012 through FR-016) pass their acceptance criteria.
-3. Test coverage >= 90% on core logic (`src/apcore_a2a/`).
+3. Test coverage >= 90% on core logic (`python/src/apcore_surfaces/a2a`).
 4. Verified working with at least one A2A reference client.
 5. Verified working with at least one non-apcore A2A agent (interoperability).
 6. Agent Card validates against A2A 1.0 JSON Schema.

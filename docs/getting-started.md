@@ -143,6 +143,10 @@ the same commands. Continue with the [CLI quickstart](cli/getting-started.md).
 apcore-mcp --extensions-dir ./extensions
 ```
 
+Rust differs: the standalone `apcore-mcp` binary serves OpenAPI backends only
+(`apcore-mcp --from-openapi ./openapi.yaml`) and rejects `--extensions-dir`; serve native
+Rust modules by building `APCoreMCP` in code. See [Packages and imports](reference/packages.md#command-line-entry-points).
+
 Then add the server to the client's configuration (absolute path):
 
 ```json
@@ -164,6 +168,10 @@ Continue with the [MCP quickstart](mcp/getting-started.md).
 apcore-a2a serve --extensions-dir ./extensions --name "My Agent" --port 8000
 curl -s http://localhost:8000/.well-known/agent-card.json | jq .name
 ```
+
+`serve` is the Python and TypeScript spelling. The Rust binary has no `serve` subcommand:
+pass the same flags directly (`apcore-a2a --extensions-dir ./extensions --name "My
+Agent" --port 8000`).
 
 Continue with the [A2A quickstart](a2a/getting-started.md).
 

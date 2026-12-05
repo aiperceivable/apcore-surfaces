@@ -3193,7 +3193,7 @@ def client(a2a_app):
     ```
     apcore-a2a-python/
       src/
-        apcore_a2a/
+        python/src/apcore_surfaces/a2a
           __init__.py           # serve(), async_serve(), re-exports
           __main__.py           # CLI entry point
           _utils.py             # resolve_registry(), resolve_executor()

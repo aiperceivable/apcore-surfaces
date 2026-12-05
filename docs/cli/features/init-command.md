@@ -36,8 +36,8 @@ The Init Command feature provides a scaffolding subcommand (`apcore-cli init mod
 
 ## 3. Module Path
 
-`apcore_cli/init_cmd.py` (function: `register_init_command`)
-`apcore_cli/__main__.py` (function: `create_cli`, `--commands-dir` integration)
+`python/src/apcore_surfaces/cli/init_cmd.py` (function: `register_init_command`)
+`python/src/apcore_surfaces/cli/__main__.py` (function: `create_cli`, `--commands-dir` integration)
 
 ---
 
@@ -172,7 +172,7 @@ The paired inline schemas describe the no-argument scaffold and its `{status: "o
 
 ### 4.7 `--commands-dir` on `create_cli()`
 
-**File**: `apcore_cli/__main__.py`
+**File**: `python/src/apcore_surfaces/cli/__main__.py`
 
 `create_cli()` accepts an optional `commands_dir: str | None` parameter. When set:
 

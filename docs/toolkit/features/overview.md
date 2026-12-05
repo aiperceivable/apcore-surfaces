@@ -56,17 +56,20 @@ by each adapter.
 The `format_module(..., style="table-row")` contract and the `TuiViewModel`
 wire format serve different consumers and should not be conflated.
 
-## Proposed Capabilities
+## Former Proposals (all shipped)
 
-These are design proposals with no shipping implementation. They are versioned
-in this repository so the contract can be reviewed before any SDK writes code.
+Earlier drafts of this Toolkit carried a proposal for the RFC 8628 device
+authorization flow. It is **implemented** in all three SDKs as of Toolkit
+0.12.0 — `DeviceAuthClient`, `DeviceAuthConfig`, `TokenSet`, `TokenStore` /
+`FileTokenStore`, `Grant` / `DeviceCodeGrant`, and the CLI's `apcli login`
+command — and pinned by a shared 65-case conformance corpus. Rust gates it
+behind the `device-auth` Cargo feature.
 
-For navigation purposes, proposals are intentionally separated from shipped
-features. The current proposal is [Device Authorization Flow](device-auth.md).
+There are currently no unshipped proposals under `features/`.
 
-| Proposal | Tracking issue | Summary |
+| Feature | Status | Summary |
 |---|---|---|
-| **[Device Authorization Flow](device-auth.md)** | [#17](https://github.com/aiperceivable/apcore-toolkit/issues/17) | RFC 8628 polling state machine, token lifecycle, and portable storage. Protocol only; terminal UI stays in `apcore-cli`. |
+| **[Device Authorization Flow](device-auth.md)** | Shipped in 0.12.0 | RFC 8628 polling state machine, token lifecycle, and portable storage. Protocol only; terminal UI stays in `apcore-cli`. |
 
 ## Design Philosophy
 
@@ -88,7 +91,7 @@ Every core feature listed above ships in all three SDKs (Python, TypeScript, Rus
 | Code-generation writers | `PythonWriter` (Python), `TypeScriptWriter` (TypeScript), `RustWriter` (Rust) | Each generates a language-native stub wired to the scanned metadata. `RustWriter` generates a `.rs` file per module with a `#[module(...)]`-annotated handler stub whose body is `todo!(...)` — a deliberate starting point for the caller to fill in, not a ready-to-run implementation, unlike `PythonWriter`/`TypeScriptWriter` which wrap an existing target function. See [`output-writers.md`](output-writers.md#rustwriter). |
 | `safe-keys` (prototype-pollution guard) | TypeScript | JavaScript's prototype-chain semantics create this vulnerability class; Python and Rust are unaffected. |
 
-`HTTPProxyRegistryWriter` ships in all three SDKs (Rust via the `http-proxy` Cargo feature, enabled by default — opt out with `default-features = false` for lean builds) and is documented in the main feature table above; it is not a single-language surface.
+`HTTPProxyRegistryWriter` ships in all three SDKs (Rust via the `http-proxy` Cargo feature, which is **off by default** — `default = []`, so enable it with `features = ["http-proxy"]` or pick a feature that implies it) and is documented in the main feature table above; it is not a single-language surface.
 
 ## Scope
 

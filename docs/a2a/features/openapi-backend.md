@@ -676,7 +676,7 @@ Fatal errors contain the following details:
 
 ## Conformance
 
-Shared fixture: `conformance/fixtures/openapi_backend.json`. It asserts the parts this binding owns —
+Shared fixture: `conformance/a2a/fixtures/openapi_backend.json`. It asserts the parts this binding owns —
 the scanner's own behaviour is pinned by the Toolkit's corpus and is not restated.
 
 | Case group | Asserts |

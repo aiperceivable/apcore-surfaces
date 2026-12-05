@@ -226,7 +226,7 @@ The storage module delegates entirely to the `a2a-sdk` library. The `storage/__i
 === "Python"
 
     ```python
-    # src/apcore_a2a/storage/__init__.py
+    # python/src/apcore_surfaces/a2a/storage/__init__.py
     from a2a.server.tasks import TaskStore, InMemoryTaskStore
 
     __all__ = ["TaskStore", "InMemoryTaskStore"]
@@ -263,7 +263,7 @@ resulting contract is deliberately the same one upstream states.
 ## File Structure
 
 ```
-src/apcore_a2a/storage/
+python/src/apcore_surfaces/a2a/storage/
     __init__.py     # re-exports: TaskStore, InMemoryTaskStore from a2a-sdk
 ```
 

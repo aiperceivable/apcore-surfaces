@@ -827,7 +827,7 @@ results = writer.write(
 
 ## Contract: run_verifier_chain
 
-`run_verifier_chain` / `runVerifierChain` is the public helper that orchestrates a sequence of verifiers against a single written artifact. Writers call it internally after each `write` step; callers can also invoke it directly to run a verifier chain outside the writer workflow (e.g., for post-build CI checks against already-written `.binding.yaml` files).
+`run_verifier_chain` / `runVerifierChain` is the public helper that orchestrates a sequence of verifiers against a single written artifact. Writers call it internally after each `write` step; callers can also invoke it directly to run a verifier chain outside the writer workflow (e.g., for post-build CI checks against already-written `.binding.yaml` files). Import it from the package root (`apcore_surfaces.toolkit`, `apcore-surfaces/toolkit`, `apcore_surfaces::toolkit`) or from `apcore_surfaces.toolkit.output.verifiers` in Python; the `apcore_surfaces.toolkit.output` package itself re-exports the verifier classes but not this helper.
 
 ### Inputs
 - `verifiers`: list of `Verifier` / `Verifier[]` / `&[&dyn Verifier]`, required — ordered chain of verifiers to run
@@ -852,7 +852,7 @@ results = writer.write(
 === "Python"
 
     ```python
-    from apcore_surfaces.toolkit.output import run_verifier_chain, YAMLVerifier
+    from apcore_surfaces.toolkit import run_verifier_chain, YAMLVerifier
 
     result = run_verifier_chain(
         [YAMLVerifier(), StrictYAMLVerifier()],

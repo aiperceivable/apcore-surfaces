@@ -89,7 +89,7 @@ nav:
   - Presentation & Interchange:
     - Surface Formatting: toolkit/features/formatting.md
     - TUI View Model: toolkit/features/tui-view-model.md
-  - Proposals:
+  - Authorization & Credentials:
     - Device Authorization Flow: toolkit/features/device-auth.md
   - Changelog: toolkit/changelog.md
 - MCP:

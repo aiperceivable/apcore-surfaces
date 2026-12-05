@@ -65,7 +65,7 @@ The accepted entry keys are `module_id`, `target`, `description`,
 The closed key set applies to the document and entry only: custom keys inside
 schemas, `metadata`, or annotation `extra` remain valid.
 
-The shared `conformance/fixtures/binding_structure.json` corpus exercises these
+The shared `conformance/toolkit/fixtures/binding_structure.json` corpus exercises these
 rules, defaults, and wrong-type handling through in-memory and file-loading
 entry points in every SDK, in both modes.
 
@@ -125,7 +125,7 @@ component, never the full path. Two metacharacters are recognised:
 | anything else | A literal, including `[`, `]`, `{`, `}`, `!`, `^`, `-` |
 
 Everything about this matcher is fixed across the three SDKs and asserted by
-[`conformance/fixtures/binding_pattern.json`](../reference/conformance.md).
+[`conformance/toolkit/fixtures/binding_pattern.json`](../reference/conformance.md).
 
 - **Character classes are not supported.** `[ab].binding.yaml` matches a file
   literally named `[ab].binding.yaml`, nothing else. POSIX classes, ranges, and

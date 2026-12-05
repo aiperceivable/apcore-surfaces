@@ -411,7 +411,7 @@ Auth exempt paths include `{"/.well-known/agent.json", "/.well-known/agent-card.
 === "Python"
 
     ```
-    src/apcore_a2a/server/
+    python/src/apcore_surfaces/a2a/server/
         __init__.py         # exports: A2AServerFactory, ApCoreAgentExecutor
         factory.py          # A2AServerFactory (orchestrates all components, health/metrics handlers)
         executor.py         # ApCoreAgentExecutor (implements a2a-sdk AgentExecutor)

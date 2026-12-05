@@ -421,7 +421,7 @@ the served card carries:
 ## File Structure
 
 ```
-src/apcore_a2a/auth/
+python/src/apcore_surfaces/a2a/auth/
     __init__.py      # exports: Authenticator, JWTAuthenticator, ClaimMapping, AuthMiddleware,
                      #          auth_identity_var
     protocol.py      # Authenticator Protocol

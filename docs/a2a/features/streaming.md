@@ -185,7 +185,7 @@ Every 30 seconds without a task event, emit SSE comment line `": keepalive\n\n"`
 ## File Structure
 
 ```
-src/apcore_a2a/server/
+python/src/apcore_surfaces/a2a/server/
     streaming.py    # StreamingHandler
 ```
 

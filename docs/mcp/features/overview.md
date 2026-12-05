@@ -21,7 +21,7 @@ description: "Auto-generated index of all MCP surface feature specs with depende
 | [Error Mapper](./error-mapper.md) | Translates exceptions to protocol-compliant errors. | none | released-v0.14.0 |
 | [MCP Server Factory](./mcp-server-factory.md) | Builds the low-level MCP server instance. | annotation-mapper, execution-router | released-v0.14.0 |
 | [OpenAI Converter](./openai-converter.md) | Exports modules as OpenAI-compatible tool definitions. | schema-converter, annotation-mapper | released-v0.14.0 |
-| [Extension Bridge](./extension-bridge.md) | Wires apcore ExtensionManager into the MCP server pipeline. | mcp-server-factory, execution-router | released-v0.14.0 (`apply()` portion deferred — EB-1) |
+| [Extension Bridge](./extension-bridge.md) | Wires apcore ExtensionManager into the MCP server pipeline. | mcp-server-factory, execution-router | **Not implemented in any SDK**: EB-1 (`apply()`) withdrawn, EB-2 (adapter-hook injection) unimplemented — see the status note in the spec |
 | [Transport Manager](./transport-manager.md) | Manages stdio and network communication layers. | mcp-server-factory | released-v0.14.0 |
 | [Registry Listener](./registry-listener.md) | Enables hot-reloading of tools on registry changes. | mcp-server-factory | released-v0.14.0 |
 | [JWT Authenticator](./jwt-authenticator.md) | Secures HTTP transports using bearer tokens. | none | released-v0.14.0 |

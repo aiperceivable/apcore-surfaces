@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./assets/the Toolkit-logo.svg" alt="Toolkit logo" width="200"/>
+  <img src="./assets/apcore-toolkit-logo.svg" alt="Toolkit logo" width="200"/>
 </div>
 
 # Toolkit
@@ -181,7 +181,7 @@ scanner, which depends on Python-specific introspection.
 | Component | Python | TypeScript | Rust | Why |
 | --- | --- | --- | --- | --- |
 | `BaseScanner` | ✅ | ✅ | ✅ | Generic framework-scanner abstraction |
-| `ConventionScanner` | ✅ | ❌ | ❌ | Walks `pydantic.BaseModel` subclasses and infers schema from type annotations. TypeScript has no pydantic equivalent; Rust framework adapters (`axum-apcore`, `actix-apcore`) own their own scanners. |
+| `ConventionScanner` | ✅ | ❌ | ❌ | Walks `commands/` for public functions, then infers schemas from type annotations and descriptions from docstrings. TypeScript has no `importlib` equivalent; Rust framework adapters (`axum-apcore`, `actix-apcore`) own their own scanners. |
 | `RustWriter` | ❌ | ❌ | ✅ | Generates Rust handler stubs; no equivalent output in the other languages |
 
 **TypeScript replacement for convention scanning**: declare endpoint metadata in

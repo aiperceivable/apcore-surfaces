@@ -20,7 +20,7 @@ The `apcore-cli` command and the `apcore_surfaces.cli` library project a module 
 - [Built-in Command Group](https://surfaces.apstack.org/cli/features/builtin-group/): The reserved `apcli` group and its visibility modes.
 - [Init Command](https://surfaces.apstack.org/cli/features/init-command/): Module scaffolding.
 - [Discovery](https://surfaces.apstack.org/cli/features/discovery/): `list`, `describe`, and `validate`.
-- [Output Formatter](https://surfaces.apstack.org/cli/features/output-formatter/): `json`, `table`, `csv`, `yaml`, `jsonl`, `markdown`.
+- [Output Formatter](https://surfaces.apstack.org/cli/features/output-formatter/): `json`, `table`, `csv`, `yaml`, `jsonl`, `markdown`, `skill`.
 - [Shell Integration](https://surfaces.apstack.org/cli/features/shell-integration/): Completions and man pages.
 - [Approval Gate](https://surfaces.apstack.org/cli/features/approval-gate/): TTY-aware approval with bypass and timeout.
 - [Security Manager](https://surfaces.apstack.org/cli/features/security/): Auth, encryption, audit, sandbox.

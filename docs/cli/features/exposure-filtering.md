@@ -34,7 +34,7 @@ Filtering is applied at CLI command registration time, **after** discovery but *
 | FR-12-05 | FR-DISC-001 | `list` command gains `--exposure` filter: `exposed` (default), `hidden`, `all`. |
 | FR-12-06 | FR-DISC-001 | `list` output includes exposure status column when `--exposure all` is used. |
 | FR-12-07 | NFR-USB-001 | `CliConfig.expose` field for programmatic usage (framework integrations). |
-| FR-12-08 | NFR-USB-001 | 4-tier config precedence: `CliConfig.expose` > `--expose-mode` CLI flag > env var > `apcore.yaml`. |
+| FR-12-08 | NFR-USB-001 | 4-tier config precedence: `CliConfig.expose` > `APCORE_CLI_EXPOSE_MODE` env var > `apcore.yaml` `expose:` section > default `all`. There is no `--expose-mode` CLI flag. |
 | FR-12-09 | FR-DISP-001 | When `mode: include` and the include list is empty, zero modules are exposed (explicit opt-in). |
 | FR-12-10 | FR-DISP-001 | When `mode: exclude` and the exclude list is empty, all modules are exposed (equivalent to `all`). |
 
@@ -42,13 +42,13 @@ Filtering is applied at CLI command registration time, **after** discovery but *
 
 ## 3. Module Path
 
-`apcore_cli/exposure.py` (new module)
+`python/src/apcore_surfaces/cli/exposure.py` (new module)
 
 Integration points:
-- `apcore_cli/cli.py` — `GroupedModuleGroup._build_group_map()` calls `ExposureFilter.is_exposed()`
-- `apcore_cli/discovery.py` — `list` command applies exposure filter
-- `apcore_cli/config.py` — `ConfigResolver` gains `expose.*` keys
-- `apcore_cli/__main__.py` — `create_cli()` accepts `expose` config
+- `python/src/apcore_surfaces/cli/cli.py` — `GroupedModuleGroup._build_group_map()` calls `ExposureFilter.is_exposed()`
+- `python/src/apcore_surfaces/cli/discovery.py` — `list` command applies exposure filter
+- `python/src/apcore_surfaces/cli/config.py` — `ConfigResolver` gains `expose.*` keys
+- `python/src/apcore_surfaces/cli/__main__.py` — `create_cli()` accepts `expose` config
 
 ---
 
@@ -167,7 +167,7 @@ expose:
 
 ### 4.2 Class: `ExposureFilter`
 
-**File**: `apcore_cli/exposure.py`
+**File**: `python/src/apcore_surfaces/cli/exposure.py`
 
 ```python
 class ExposureFilter:
@@ -264,7 +264,7 @@ Logic steps:
 
 ### 4.7 Integration: `GroupedModuleGroup._build_group_map()`
 
-**File**: `apcore_cli/cli.py`
+**File**: `python/src/apcore_surfaces/cli/cli.py`
 
 Modify `_build_group_map()` to apply exposure filtering before building groups:
 
@@ -294,7 +294,7 @@ The `_exposure_filter` is passed via `GroupedModuleGroup.__init__()` as a new pa
 
 ### 4.8 Integration: `create_cli()` Update
 
-**File**: `apcore_cli/__main__.py`
+**File**: `python/src/apcore_surfaces/cli/__main__.py`
 
 Add exposure filter construction to `create_cli()`:
 
@@ -342,7 +342,7 @@ def create_cli(
 
 ### 4.10 Integration: `list` Command Enhancement
 
-**File**: `apcore_cli/discovery.py`
+**File**: `python/src/apcore_surfaces/cli/discovery.py`
 
 Add `--exposure` option to the enhanced `list` command:
 

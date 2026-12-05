@@ -566,7 +566,7 @@ enforces the caller's authorization, expiry, and byte limit, including access fr
 === "Python"
 
     ```
-    src/apcore_a2a/adapters/
+    python/src/apcore_surfaces/a2a/adapters/
         __init__.py          # exports: AgentCardBuilder, SkillMapper, SchemaConverter,
                              #          ErrorMapper, PartConverter
         agent_card.py        # AgentCardBuilder

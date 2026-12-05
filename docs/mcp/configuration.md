@@ -39,6 +39,9 @@ In Python and TypeScript, use an extensions directory, an OpenAPI document, or b
 | `--explorer` | off | Enable the browser-based Tool Explorer UI (HTTP only) |
 | `--explorer-prefix` | `/explorer` | Mount path for the Explorer UI |
 | `--allow-execute` | off | Allow tool execution from the explorer UI |
+| `--explorer-title` | `MCP Tool Explorer` | Title of the Explorer page *(Rust only)* |
+| `--explorer-project-name` | — | Project name shown in the Explorer footer *(Rust only)* |
+| `--explorer-project-url` | — | Project URL linked in the Explorer footer *(Rust only)* |
 | `--jwt-secret` | — | JWT secret key for Bearer token authentication |
 | `--jwt-key-file` | — | Path to a PEM key file, for asymmetric algorithms |
 | `--jwt-algorithm` | `HS256` | Signing algorithm to accept |
@@ -49,7 +52,7 @@ In Python and TypeScript, use an extensions directory, an OpenAPI document, or b
 | `--approval` | `off` | Approval mode: `elicit`, `auto-approve`, `always-deny`, `off` |
 | `--strategy` | executor default | Execution strategy: `standard`, `internal`, `testing`, `performance`, `minimal` |
 | `--output-format` | `json` | Built-in output format: `json`, `csv`, `jsonl` |
-| `--observability` | off | Enable metrics + usage middleware and expose `/metrics` and `/usage` |
+| `--observability` | off | Enable metrics + usage middleware and expose `/metrics` plus a usage endpoint. Rust and TypeScript serve it at `/usage`; Python mounts it under the Explorer prefix as `{explorer_prefix}/api/usage` (default `/explorer/api/usage`) |
 | `--async` / `--no-async` | on | Enable the Async Task Bridge meta-tools *(TypeScript spelling; Python and Rust enable it unconditionally)* |
 
 ## Config Bus (`apcore.yaml` / environment)
@@ -86,7 +89,7 @@ uppercase the key and prefix it with `APCORE_MCP_`.
 | `middleware` | `[]` | Declarative middleware list; each entry is `{type: ..., ...kwargs}` |
 | `acl` | `null` | Declarative ACL — `{default_effect: "deny"\|"allow", rules: [...]}`; `null` means allow all. **apcore 0.29.0 closes the shape of every `callers` / `targets` array** — see [ACL Builder](features/acl-builder.md#pattern-array-shape-closure-apcore-0290) |
 | `openapi` | `null` | OpenAPI backend — `{spec, base_url, prefix, include, exclude, include_deprecated, timeout, headers, acknowledge_unapproved_writes}`. `spec` is **path-typed**: a URL is used verbatim, a relative path resolves against `Config.project_root`, and a set-but-empty value is discarded — apcore's own §9.2.1 protections do not cover the `mcp` namespace. See see [OpenAPI Backend](features/openapi-backend.md#config-bus-mcpopenapi) |
-| `output_format` | `json` | **Rust only.** `json`, `csv`, `jsonl`. Python and TypeScript do not read this key from the Config Bus — set the formatter programmatically or with `--output-format` there |
+| `output_format` | — | **Not a Config Bus key in any SDK.** No language reads `mcp.output_format` / `APCORE_MCP_OUTPUT_FORMAT`; set the built-in format (`json`, `csv`, `jsonl`) programmatically (`output_format=` / `outputFormat` / `APCoreMCPBuilder::output_format`) or with the CLI's `--output-format` |
 
 The `mcp.pipeline` section is read separately to build a custom execution strategy; see the
 `strategy` parameter and the Technical Design's YAML pipeline configuration section.

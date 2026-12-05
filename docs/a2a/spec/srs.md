@@ -2374,8 +2374,8 @@ on the other end.
 **Rationale:** Comprehensive tests prevent regression and enable confident refactoring.
 
 **Acceptance Criteria:**
-1. Line coverage SHALL be >= 90% on `src/apcore_a2a/` (excluding tests).
-2. Branch coverage SHALL be >= 85% on `src/apcore_a2a/`.
+1. Line coverage SHALL be >= 90% on `python/src/apcore_surfaces/a2a` (excluding tests).
+2. Branch coverage SHALL be >= 85% on `python/src/apcore_surfaces/a2a`.
 3. Target test count SHALL be ~400-500 tests (comparable to apcore-mcp-python's ~450).
 
 ---
@@ -2431,7 +2431,7 @@ on the other end.
 **Rationale:** The thin adapter design principle ensures complexity remains in apcore-python and a2a-sdk, not in the adapter.
 
 **Acceptance Criteria:**
-1. `cloc src/apcore_a2a/ --exclude-dir=tests` SHALL report <= 1,500 lines of Python code.
+1. `cloc python/src/apcore_surfaces/a2a --exclude-dir=tests` SHALL report <= 1,500 lines of Python code.
 2. Explorer UI HTML assets are excluded from this count.
 
 ---

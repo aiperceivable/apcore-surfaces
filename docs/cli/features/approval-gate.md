@@ -32,7 +32,7 @@ The Approval Gate is a TTY-aware Human-in-the-Loop (HITL) middleware that interc
 
 ## 3. Module Path
 
-`apcore_cli/approval.py`
+`python/src/apcore_surfaces/cli/approval.py`
 
 ---
 

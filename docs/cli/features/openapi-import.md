@@ -80,10 +80,10 @@ Semantic verb naming (`POST /tasks` → `tasks create` rather than `tasks.post`)
 === "Python"
 
     ```
-    apcore_cli/openapi_cmd.py    register_openapi_command (new)
-    apcore_cli/openapi_source.py load_openapi_source, detect_proxy_hazards (new)
-    apcore_cli/factory.py        registrar table entry
-    apcore_cli/builtin_group.py  APCLI_SUBCOMMAND_NAMES
+    python/src/apcore_surfaces/cli/openapi_cmd.py    register_openapi_command (new)
+    python/src/apcore_surfaces/cli/openapi_source.py load_openapi_source, detect_proxy_hazards (new)
+    python/src/apcore_surfaces/cli/factory.py        registrar table entry
+    python/src/apcore_surfaces/cli/builtin_group.py  APCLI_SUBCOMMAND_NAMES
     ```
 
 === "TypeScript"
@@ -311,8 +311,8 @@ response schemas may be represented by the equivalent objects `{}` and
 `{"not": {}}`.
 
 All three SDKs check this contract against
-`conformance/fixtures/openapi_effective_hazards.json` and scan the original
-documents in `conformance/fixtures/openapi_effective_documents.json`. Python uses
+`conformance/cli/fixtures/openapi_effective_hazards.json` and scan the original
+documents in `conformance/cli/fixtures/openapi_effective_documents.json`. Python uses
 `EffectiveProxyHazard.to_dict()`, TypeScript uses `effectiveHazardToWire`,
 and Rust uses Serde serialization.
 

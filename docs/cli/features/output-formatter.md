@@ -36,7 +36,7 @@ For `markdown` and `skill` styles (added v0.9.0, this feature spec), the formatt
 
 ## 3. Module Path
 
-`apcore_cli/output.py`
+`python/src/apcore_surfaces/cli/output.py`
 
 ---
 
@@ -298,11 +298,11 @@ def _truncate(text: str, max_length: int = 80) -> str:
 | T-OUT-09 | `format_exec_result` with dict | JSON-formatted dict. |
 | T-OUT-10 | `format_exec_result` with None | Empty stdout. |
 | T-OUT-11 | Description truncation at 80 chars | 77 chars + "..." for text > 80 chars. |
-| T-OUT-12 | `format_exec_result(rows, format="csv")` | Output MUST be byte-identical to `apcore_surfaces.toolkit.format_csv(rows)` (toolkit conformance corpus at `conformance/fixtures/format_csv.json`). Header = union of all row keys; nested values = canonical compact JSON; RFC 4180 CRLF terminator. (added v0.6.0; toolkit-delegated v0.7.0) |
+| T-OUT-12 | `format_exec_result(rows, format="csv")` | Output MUST be byte-identical to `apcore_surfaces.toolkit.format_csv(rows)` (toolkit conformance corpus at `conformance/toolkit/fixtures/format_csv.json`). Header = union of all row keys; nested values = canonical compact JSON; RFC 4180 CRLF terminator. (added v0.6.0; toolkit-delegated v0.7.0) |
 | T-OUT-12a | `format_exec_result([{a:1},{a:2,b:3}], format="csv")` | Heterogeneous-keys regression — output header MUST be `a,b\r\n`; later-row extras MUST appear; first row emits empty cell for missing key. Output: `a,b\r\n1,\r\n2,3\r\n`. (added v0.7.0) |
 | T-OUT-12b | `format_exec_result([{schema:{type:"object"}}], format="csv")` | Nested-object regression — cell MUST contain canonical JSON `{"type":"object"}` (double-quoted, doubled per RFC 4180), NOT Python repr `{'type': 'object'}`. (added v0.7.0) |
 | T-OUT-13 | `format_exec_result(rows, format="yaml")` | YAML stream emitted via per-SDK idiomatic YAML library (Tier 2 — SDK-native; byte-equivalence pending). (added v0.6.0) |
-| T-OUT-14 | `format_exec_result(rows, format="jsonl")` | Output MUST be byte-identical to `apcore_surfaces.toolkit.format_jsonl(rows)` (toolkit conformance corpus at `conformance/fixtures/format_jsonl.json`). Canonical compact JSON per row, LF terminator, no trailing blank. (added v0.6.0; toolkit-delegated v0.7.0) |
+| T-OUT-14 | `format_exec_result(rows, format="jsonl")` | Output MUST be byte-identical to `apcore_surfaces.toolkit.format_jsonl(rows)` (toolkit conformance corpus at `conformance/toolkit/fixtures/format_jsonl.json`). Canonical compact JSON per row, LF terminator, no trailing blank. (added v0.6.0; toolkit-delegated v0.7.0) |
 | T-OUT-15 | `format_exec_result(rows, format="json", fields="id,metadata.author")` | Output rows projected to only the two named dot-paths; missing keys produce `null`. (added v0.6.0) |
 | T-OUT-16 | `format_module_list(modules, format="markdown")` | stdout matches `apcore_toolkit.format_modules(modules, style="markdown")` byte-for-byte. (added v0.9.0) |
 | T-OUT-17 | `format_module_detail(module, format="skill")` | stdout starts with `---\nname: …\ndescription: …\n---\n` followed by the same Markdown body as `format="markdown"`. (added v0.9.0) |

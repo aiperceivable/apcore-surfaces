@@ -664,7 +664,7 @@ exists to avoid.
 
 ## Conformance
 
-Shared fixture: `conformance/fixtures/openapi_backend.json`, contract_version **2.0**. **Driven by
+Shared fixture: `conformance/mcp/fixtures/openapi_backend.json`, contract_version **2.0**. **Driven by
 all three bridges** as of 0.20.0; 2.0 re-pins every expected ID to Toolkit 0.13.0's output.
 
 The scanner's own behaviour is already pinned by the Toolkit's 33-case `openapi_scan.json`
@@ -731,7 +731,7 @@ per language in Python and TypeScript.
   `metadata` property, but apcore-js's `Registry.register` never reads it off the instance, only an
   unused explicit parameter. The proxy itself still routes correctly in all three languages — it
   closes over the scanned values directly, independent of what the registry exposes. This is an
-  upstream (the Toolkit) inconsistency, not something this bridge can fix; `conformance/fixtures/
+  upstream (the Toolkit) inconsistency, not something this bridge can fix; `conformance/mcp/fixtures/
   openapi_backend.json`'s test cases assert module names and annotations only, not registered
   metadata, for exactly this reason.
 

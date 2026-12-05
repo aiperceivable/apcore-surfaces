@@ -975,7 +975,7 @@ warning names that same ID — including a `_2` suffix.
 
 ## Conformance Corpus
 
-A fixture file lives at `conformance/fixtures/openapi_scan.json`, following the
+A fixture file lives at `conformance/toolkit/fixtures/openapi_scan.json`, following the
 structure already used by `format_csv.json` and `display_resolve.json`
 (a single JSON document with `$schema`, `title`, `description`, `version`, and
 a `test_cases` array of `{id, description, input, expected}`).
@@ -1160,7 +1160,7 @@ In the Toolkit:
 1. [x] Implement `derive_module_id` as a standalone public function.
 2. [x] Implement `OpenAPIScanner` on top of the shipped extraction primitives.
 3. [x] Implement `load_spec`.
-4. [x] Add `conformance/fixtures/openapi_scan.json` and wire it into all three
+4. [x] Add `conformance/toolkit/fixtures/openapi_scan.json` and wire it into all three
    test suites.
 5. [x] Add the Contract blocks above to this file and flip the status banner.
 6. [x] Update [`overview.md`](overview.md) and `mkdocs.yml`. (`README.md`

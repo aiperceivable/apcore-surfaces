@@ -442,7 +442,7 @@ Top-level package entry point. Exposes `serve()` (blocking), `async_serve()` (re
 === "Python"
 
     ```python
-    # In apcore_a2a/__init__.py:
+    # In python/src/apcore_surfaces/a2a/__init__.py:
     from apcore_surfaces.a2a.client import A2AClient
     ```
 
@@ -602,7 +602,7 @@ Available at package level for convenience:
 === "Python"
 
     ```
-    src/apcore_a2a/
+    python/src/apcore_surfaces/a2a
         __init__.py      # exports: serve, async_serve, A2AClient, __version__,
                          #          + re-exports from auth, adapters, server submodules
         _serve.py        # serve(), async_serve() implementations

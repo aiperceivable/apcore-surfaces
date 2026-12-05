@@ -524,7 +524,7 @@ TypeScript's `close()` and Rust's `close()` are parity no-ops (no persistent con
 ## File Structure
 
 ```
-src/apcore_a2a/client/
+python/src/apcore_surfaces/a2a/client/
     __init__.py       # exports: A2AClient, AgentCardFetcher,
                       #          A2AClientError, A2AConnectionError, A2ADiscoveryError,
                       #          TaskNotFoundError, TaskNotCancelableError, A2AServerError

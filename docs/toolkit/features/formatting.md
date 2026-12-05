@@ -403,7 +403,7 @@ See `docs/cli/tech-design.md` ADR-07 for the tier definition: csv/jsonl/markdown
 
 ### Conformance corpus
 
-A shared corpus at `conformance/fixtures/format_csv.json` and `format_jsonl.json` documents the expected output for ~25 test cases covering: heterogeneous keys, nested objects, RFC 4180 escaping (comma / quote / newline), scalar type coercion (bool / int / float / null), unicode, BOM, JS Number safe-range integers. Each SDK runs the corpus as part of its test suite and asserts byte-identical output. Adding a new edge case to either fixture automatically expands coverage across all 3 SDKs without per-language test edits.
+A shared corpus at `conformance/toolkit/fixtures/format_csv.json` and `format_jsonl.json` documents the expected output for ~25 test cases covering: heterogeneous keys, nested objects, RFC 4180 escaping (comma / quote / newline), scalar type coercion (bool / int / float / null), unicode, BOM, JS Number safe-range integers. Each SDK runs the corpus as part of its test suite and asserts byte-identical output. Adding a new edge case to either fixture automatically expands coverage across all 3 SDKs without per-language test edits.
 
 ### Number portability note
 

@@ -50,12 +50,12 @@ The `apcli` built-in group registers `system.control.*` modules (`enable`, `disa
 === "Python"
 
     ```
-    apcore_cli/acl_cmd.py        register_acl_command (new)
-    apcore_cli/acl_loader.py     resolve_acl_root, load_cli_acl (new)
-    apcore_cli/factory.py        create_cli() wiring, --acl flag
-    apcore_cli/config.py         acl.* DEFAULTS
-    apcore_cli/exit_codes.py     ACL_RULE_ERROR mapping
-    apcore_cli/builtin_group.py  APCLI_SUBCOMMAND_NAMES
+    python/src/apcore_surfaces/cli/acl_cmd.py        register_acl_command (new)
+    python/src/apcore_surfaces/cli/acl_loader.py     resolve_acl_root, load_cli_acl (new)
+    python/src/apcore_surfaces/cli/factory.py        create_cli() wiring, --acl flag
+    python/src/apcore_surfaces/cli/config.py         acl.* DEFAULTS
+    python/src/apcore_surfaces/cli/exit_codes.py     ACL_RULE_ERROR mapping
+    python/src/apcore_surfaces/cli/builtin_group.py  APCLI_SUBCOMMAND_NAMES
     ```
 
 === "TypeScript"

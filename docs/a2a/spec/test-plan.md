@@ -2171,7 +2171,7 @@ schema = {
 ### 8.4 TC-OAS: OpenAPI Backend
 
 Feature [F-12](../features/openapi-backend.md), SRS §3.16. Shared corpus:
-`conformance/fixtures/openapi_backend.json` (24 cases). These entries name the cases whose
+`conformance/a2a/fixtures/openapi_backend.json` (24 cases). These entries name the cases whose
 absence would let a defect ship silently; the corpus itself carries the full set.
 
 !!! danger "A conformance runner MUST fail on a missing or empty case group"

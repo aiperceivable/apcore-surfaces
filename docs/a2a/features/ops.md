@@ -314,9 +314,9 @@ Ops features are implemented across existing files:
 === "Python"
 
     ```
-    src/apcore_a2a/server/
+    python/src/apcore_surfaces/a2a/server/
         factory.py      # _build_health_handler(), _build_metrics_handler(), register_module()
-    src/apcore_a2a/adapters/
+    python/src/apcore_surfaces/a2a/adapters/
         agent_card.py   # invalidate_cache()
     ```
 

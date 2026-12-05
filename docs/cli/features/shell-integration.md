@@ -14,7 +14,7 @@ description: "Shell Integration (FE-06) providing the completion subcommand for 
 
 ## 1. Description
 
-Shell Integration provides two subcommands: `apcore-cli completion <shell>` for generating shell completion scripts (Bash, Zsh, Fish) and `apcore-cli man <command>` for generating man pages in roff format. Both commands leverage module metadata from the Registry for dynamic content generation.
+Shell Integration provides the `apcli completion <shell>` subcommand for generating shell completion scripts (Bash, Zsh, Fish) and man-page generation in roff format: the portable `--help --man` overlay for the whole program, plus a root-level `man <command>` subcommand in the Rust SDK. Both forms leverage module metadata from the Registry for dynamic content generation.
 
 ---
 
@@ -23,14 +23,14 @@ Shell Integration provides two subcommands: `apcore-cli completion <shell>` for 
 | Req ID | SRS Ref | Description |
 |--------|---------|-------------|
 | FR-06-01 | FR-SHELL-001 | Shell completion script generation for bash, zsh, fish. |
-| FR-06-02 | FR-SHELL-002 | Man page generation in roff format (single-command via `man <command>`). |
+| FR-06-02 | FR-SHELL-002 | Per-command man page in roff format. Rust exposes it as the root-level `man <command>` subcommand; Python and TypeScript keep the renderer internal. |
 | FR-06-03 | FR-SHELL-002 | Full-program man page via `--help --man` (covers all registered commands including downstream). |
 
 ---
 
 ## 3. Module Path
 
-`apcore_cli/shell.py`
+`python/src/apcore_surfaces/cli/shell.py`
 
 ---
 
@@ -40,11 +40,12 @@ Shell Integration provides two subcommands: `apcore-cli completion <shell>` for 
 
 > **Note:** The pre-v0.7 `register_shell_commands(cli, prog_name)` wrapper — which
 > attached both `completion` and `man` as flat root subcommands — was **removed in
-> v0.7.0 / FE-13**. The canonical wiring now registers `completion` under the `apcli`
-> builtin group via `register_completion_command`, and exposes `man` as a root
-> `--man` overlay via [`configure_man_help`](#contract-configure_man_help).
-> The Rust and TypeScript CLIs dropped the equivalent wrapper in the
-> same release.
+> v0.7.0 / FE-13**. The canonical Python wiring registers `completion` under the `apcli`
+> builtin group via `register_completion_command`, and exposes the man page as a root
+> `--man` overlay via [`configure_man_help`](#contract-configure_man_help). TypeScript
+> dropped the wrapper in the same release. Rust keeps dedicated
+> `register_completion_command` / `register_man_command` builders because clap has no
+> help interceptor, so `apcore-cli man <command>` remains a Rust-only subcommand.
 
 ### Inputs
 - apcli_group: click.Group, required — Group to register the `completion` command on (the `apcli` builtin group in canonical wiring).
@@ -210,20 +211,21 @@ Logic steps:
 
 **Signature**: `register_completion_command(apcli_group: click.Group, prog_name: str = "apcore-cli") -> None`
 
-Registers the `completion` command on `apcli_group` (the `apcli` builtin group). The `prog_name` parameter is captured in the command closure so the completion generators use the correct program name at runtime (resolved from `ctx.find_root().info_name` when available, otherwise from the `prog_name` argument). `man` is no longer a flat subcommand — it is exposed as a root `--man` overlay via `configure_man_help` (§4.9).
+Registers the `completion` command on `apcli_group` (the `apcli` builtin group). The `prog_name` parameter is captured in the command closure so the completion generators use the correct program name at runtime (resolved from `ctx.find_root().info_name` when available, otherwise from the `prog_name` argument). Python exposes no `man` subcommand — the man page is a root `--man` overlay via `configure_man_help` (§4.9). Rust keeps a root `man` subcommand (§4.7) alongside this builder.
 
 > **Removed:** `register_shell_commands(cli, prog_name)` (the pre-v0.7 flat wrapper that attached `completion` and `man` as root subcommands) was removed in v0.7.0 / FE-13. Use `register_completion_command` for `completion` and `configure_man_help` for `man`.
 
-### 4.7 Command: `man`
+### 4.7 Per-command man page (Rust: `man` subcommand)
 
-**Registration**: `@cli.command("man")`
+Python and TypeScript expose no `man` subcommand: a single command's page is rendered by
+an internal helper (`_generate_man_page()` / `buildProgramManPage()`) and is not reachable
+from argv. Rust registers a root-level `man <command>` subcommand (`shell::man_command` +
+`cmd_man`) because clap has no help interceptor to hang the per-command form off. The
+`--help --man` overlay (§4.9) is the portable spelling in all three SDKs.
 
-**Signature**: `man_cmd(command: str) -> None`
+**Signature (Python, private)**: `_generate_man_page(command_name: str, command: click.Command | None, prog_name: str) -> str`
 
-**Click decorators**:
-```python
-@click.argument("command")
-```
+**Signature (Rust)**: `generate_man_page(cmd: Option<&clap::Command>, prog_name: &str, command_name: &str) -> String`, wired as the `man` subcommand through `cmd_man()`
 
 Logic steps:
 1. Look up `command` in the CLI command registry (built-in subcommands and module IDs).
@@ -231,9 +233,9 @@ Logic steps:
 3. Build roff document:
    a. `.TH "{PROG}-{COMMAND}" "1" "{date}" "{prog} {version}" "{prog} Manual"` — all names are dynamic from `prog_name`.
    b. `.SH NAME` section: `{prog}-{command} \\- {brief_description}` (first line of command help, trailing period stripped).
-   c. `.SH SYNOPSIS` section: dynamically built from the command's actual Click parameters. For each `click.Option`: `[--flag \\fITYPE\\fR]` (required options omit brackets); for each `click.Argument`: `\\fIMETA\\fR` (optional arguments get brackets). Not a static `[OPTIONS] [ARGUMENTS]` placeholder.
-   d. `.SH DESCRIPTION` section: full command description from Click help (if present).
-   e. `.SH OPTIONS` section: for each Click option:
+   c. `.SH SYNOPSIS` section: dynamically built from the command's own parameter model (Click options, clap args). For each option: `[--flag \\fITYPE\\fR]` (required options omit brackets); for each positional argument: `\\fIMETA\\fR` (optional arguments get brackets). Not a static `[OPTIONS] [ARGUMENTS]` placeholder.
+   d. `.SH DESCRIPTION` section: full command description from the command's help text (if present).
+   e. `.SH OPTIONS` section: for each option:
       - `.TP` with `\\fB{flag_name}\\fR \\fI{type}\\fR` (flags use `\\fB{flag_name}\\fR` only).
       - Help text on next line, followed by `Default: {value}.` if a non-flag default exists.
    f. `.SH ENVIRONMENT` section: four standard env vars:
@@ -260,7 +262,8 @@ Logic steps:
 
 **Usage for immediate display:**
 ```bash
-apcore-cli man exec | man -l -
+apcore-cli man exec | man -l -        # Rust: per-command page
+apcore-cli --help --man | man -l -    # Python and TypeScript: whole-program page
 ```
 
 ### 4.8 Function: `build_program_man_page`
@@ -365,9 +368,9 @@ man reach
 | T-SHELL-03 | `apcore-cli completion fish` | stdout: valid Fish completion script. Exit 0. |
 | T-SHELL-04 | `apcore-cli completion invalid` | Click rejects. Exit 2. |
 | T-SHELL-05 | Bash completion sourced, type `apcore-cli exec math.<TAB>` | `math.add` appears as completion candidate. |
-| T-SHELL-06 | `apcore-cli man exec` | stdout: roff format with `.TH`, command name. Exit 0. |
-| T-SHELL-07 | `apcore-cli man exec \| man -l -` | Man page renders correctly. |
-| T-SHELL-08 | `apcore-cli man nonexistent` | stderr: "Unknown command". Exit 2. |
+| T-SHELL-06 | `apcore-cli man exec` (Rust) | stdout: roff format with `.TH`, command name. Exit 0. |
+| T-SHELL-07 | `apcore-cli man exec \| man -l -` (Rust) | Man page renders correctly. |
+| T-SHELL-08 | `apcore-cli man nonexistent` (Rust) | stderr: "Unknown command". Exit 2. |
 | T-SHELL-09 | `apcore-cli --help --man` | stdout: complete roff man page with `.TH`, `.SH COMMANDS` covering all registered commands. Exit 0. |
 | T-SHELL-10 | `apcore-cli --help --man \| mandoc -a` | Full man page renders correctly with all commands and options. |
 | T-SHELL-11 | Downstream project calls `configure_man_help(program, "myapp", "1.0.0")`, then runs `myapp --help --man` | stdout: roff man page with program name "myapp" and all downstream commands. |

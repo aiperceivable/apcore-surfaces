@@ -1034,7 +1034,7 @@ The wire format uses camelCase (`retryable`, `aiGuidance`, `userFixable`, `sugge
 3. Keys matching `_secret_*` prefix are redacted regardless of schema annotation.
 4. Nested sensitive fields are redacted (recursive schema traversal).
 5. `serve(registry, redact_output=False)` disables output redaction.
-6. If `output_schema` is empty `{}`, no **schema-driven** redaction is performed. Key-name redaction still applies where the upstream apcore library implements it — criterion 3's `_secret_*` rule is unconditional, and apcore (Python) additionally masks secret-bearing names such as `token` and `password` with no schema at all. The three upstream libraries currently differ here; see `conformance/fixtures/output_redaction.json` → `known_gaps#upstream_key_name_heuristic` for the measured behaviour of each. This criterion previously read "no redaction is performed", which no implementation satisfies.
+6. If `output_schema` is empty `{}`, no **schema-driven** redaction is performed. Key-name redaction still applies where the upstream apcore library implements it — criterion 3's `_secret_*` rule is unconditional, and apcore (Python) additionally masks secret-bearing names such as `token` and `password` with no schema at all. The three upstream libraries currently differ here; see `conformance/mcp/fixtures/output_redaction.json` → `known_gaps#upstream_key_name_heuristic` for the measured behaviour of each. This criterion previously read "no redaction is performed", which no implementation satisfies.
 7. Redaction does not modify the original output dict (operates on a copy).
 
 **Priority:** P1
@@ -1104,7 +1104,7 @@ hold — but the rendered suffix reaches only the **OpenAI** tool description: a
 call `AnnotationMapper.to_description_suffix()` from the OpenAI converter and never from
 `MCPServerFactory.build_tool()`, so neither the MCP tool description nor the Explorer detail
 view carries the metadata. This is a feature gap, not cross-language divergence, and it is
-pinned as such in `conformance/fixtures/tool_mapping.json` →
+pinned as such in `conformance/mcp/fixtures/tool_mapping.json` →
 `known_gaps#f041_mcp_description_passthrough`; the OpenAI half is covered by
 `openai_tool_mapping.json#mcp_prefix_reaches_the_description`.
 
@@ -1315,7 +1315,7 @@ extra as its own `\n\n`-separated paragraph while Python joins them with `\n`.
 2. `["$or", "a"]` (one operand) and `["$orders.*"]` (a literal beginning with `$`) still load — the boundary is *at least* one operand, and detection is by equality, never a `$` prefix.
 3. A rule wrong in both `effect` and `callers` reports **`effect`**; `default_effect` is judged ahead of every rule.
 4. The raised error is the bridge's documented type per language (`ValueError` / `Error` / `ConfigError`), with apcore's error chained as the cause.
-5. `conformance/fixtures/acl_config.json` at `contract_version` 1.2 passes in all three bridges, with `callers` / `targets` mirrors on every shape case.
+5. `conformance/mcp/fixtures/acl_config.json` at `contract_version` 1.2 passes in all three bridges, with `callers` / `targets` mirrors on every shape case.
 
 **Priority:** P0
 
@@ -1372,7 +1372,7 @@ extra as its own `\n\n`-separated paragraph while Python joins them with `\n`.
 2. The warning is suppressed only by: nothing to warn about; every such module declaring `requires_approval` itself; or `mcp.openapi.acknowledge_unapproved_writes: true`. It is downgraded in wording — not silenced — when an ACL carries `approval: required`, and escalated when `builtin_approval_gate_wired` is false.
 3. `prefix` is mandatory when an OpenAPI backend is combined with any other backend source; the bridge refuses to start without it. A prefix is naming hygiene, not the collision defence.
 4. A pre-write preflight intersects the full set of module IDs about to be written against the target registry and fails atomically, naming every collision, before anything is written — so a duplicate can never degrade into a partial registry via a logged-and-skipped `WriteResult`.
-5. `conformance/fixtures/openapi_backend.json` pins `post_carries_no_behavioral_hint` as a fact, so the gap cannot be closed accidentally in one language only, and `id_collision_against_registry_rejected` pins the preflight.
+5. `conformance/mcp/fixtures/openapi_backend.json` pins `post_carries_no_behavioral_hint` as a fact, so the gap cannot be closed accidentally in one language only, and `id_collision_against_registry_rejected` pins the preflight.
 6. The documentation states the three mitigations (ACL `approval: required`, `gate_destructive`, a `transform_module` hook) and recommends `default_effect: deny` plus a prefixed catch-all.
 
 **Priority:** P1
@@ -1652,7 +1652,7 @@ for tool_call in response.choices[0].message.tool_calls:
 The following must all be true before the v0.1.0 release:
 
 1. All P0 features (F-001 through F-009) pass their acceptance criteria.
-2. Test coverage >= 90% on core logic (`src/apcore_mcp/`).
+2. Test coverage >= 90% on core logic (`python/src/apcore_surfaces/mcp`).
 3. Verified working with Claude Desktop via stdio transport.
 4. Verified working with at least one HTTP-based MCP client via Streamable HTTP transport.
 5. `to_openai_tools()` output verified with OpenAI API (`gpt-4o` model).
@@ -1682,7 +1682,7 @@ The following must all be true before the v0.1.0 release:
 | Schema mapping accuracy | 100% field correctness | At launch | Automated test suite: every `ModuleDescriptor` field mapped and verified |
 | Time from install to working MCP server | < 5 minutes | At launch | Timed walkthrough with quickstart guide |
 | Lines of user code required for basic MCP server | <= 5 lines | At launch | Count lines in quickstart example |
-| Package core logic size | 500-1,200 lines | At launch | `cloc src/apcore_mcp/ --exclude-dir=tests` |
+| Package core logic size | 500-1,200 lines | At launch | `cloc python/src/apcore_surfaces/mcp --exclude-dir=tests` |
 | Test coverage | >= 90% line coverage | At launch | `pytest --cov` report |
 | P0 feature completion | 9/9 | At launch | Feature checklist |
 | MCP client compatibility | >= 2 verified clients | At launch | Manual testing log |

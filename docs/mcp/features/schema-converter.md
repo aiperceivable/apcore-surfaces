@@ -121,7 +121,7 @@ Unlike apcore's core `to_strict_schema`, the MCP-side strict mode does **not** f
 User-set `additionalProperties` values (whether `true`, `false`, or a subschema) are always preserved — strict mode never overwrites an existing declaration. Injection only occurs when the key is absent.
 
 ### Implementation References
-- Python: `src/apcore_mcp/adapters/schema.py` (`_inject_additional_properties_false`).
+- Python: `python/src/apcore_surfaces/mcp/adapters/schema.py` (`_inject_additional_properties_false`).
 - TypeScript: `src/adapters/schema.ts` (`ConvertSchemaOptions.strict`).
 - Rust: `src/adapters/schema.rs` (`inject_strict`).
 

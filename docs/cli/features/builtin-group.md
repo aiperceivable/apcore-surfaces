@@ -67,15 +67,15 @@ Hiding is an output filter; registered subcommands remain reachable via `<cli> a
 
 ## 3. Module Path
 
-- `apcore_cli/builtin_group.py` (new module — `ApcliGroup` class, visibility resolution)
-- `apcore_cli/__main__.py` — `create_cli()` refactored to register under `apcli` group; discovery flags gated on standalone mode
-- `apcore_cli/cli.py` — `GroupedModuleGroup` reserves `apcli` as a protected name; retires `BUILTIN_COMMANDS` constant; introduces `RESERVED_GROUP_NAMES`
-- `apcore_cli/discovery.py` — `register_discovery_commands()` split into `register_list_command()`, `register_describe_command()`, `register_exec_command()`, `register_validate_command()` for per-subcommand registration control
-- `apcore_cli/init_cmd.py` — `register_init_command()` attaches to `apcli` group
-- `apcore_cli/system_cmd.py` — `register_system_commands()` split into `register_health_command()`, `register_usage_command()`, `register_enable_command()`, `register_disable_command()`, `register_reload_command()`, `register_config_command()` for per-subcommand registration control
-- `apcore_cli/shell.py` — `register_shell_commands()` split into `register_completion_command()`; attaches to `apcli` group
-- `apcore_cli/strategy.py` — `register_pipeline_command()` attaches to `apcli` group
-- `apcore_cli/config.py` — `ConfigResolver` gains `apcli.*` keys
+- `python/src/apcore_surfaces/cli/builtin_group.py` (new module — `ApcliGroup` class, visibility resolution)
+- `python/src/apcore_surfaces/cli/__main__.py` — `create_cli()` refactored to register under `apcli` group; discovery flags gated on standalone mode
+- `python/src/apcore_surfaces/cli/cli.py` — `GroupedModuleGroup` reserves `apcli` as a protected name; retires `BUILTIN_COMMANDS` constant; introduces `RESERVED_GROUP_NAMES`
+- `python/src/apcore_surfaces/cli/discovery.py` — `register_discovery_commands()` split into `register_list_command()`, `register_describe_command()`, `register_exec_command()`, `register_validate_command()` for per-subcommand registration control
+- `python/src/apcore_surfaces/cli/init_cmd.py` — `register_init_command()` attaches to `apcli` group
+- `python/src/apcore_surfaces/cli/system_cmd.py` — `register_system_commands()` split into `register_health_command()`, `register_usage_command()`, `register_enable_command()`, `register_disable_command()`, `register_reload_command()`, `register_config_command()` for per-subcommand registration control
+- `python/src/apcore_surfaces/cli/shell.py` — `register_shell_commands()` split into `register_completion_command()`; attaches to `apcli` group
+- `python/src/apcore_surfaces/cli/strategy.py` — `register_pipeline_command()` attaches to `apcli` group
+- `python/src/apcore_surfaces/cli/config.py` — `ConfigResolver` gains `apcli.*` keys
 
 ---
 
@@ -379,7 +379,7 @@ resolve_visibility(self):
 
 ### 4.3 Class: `ApcliGroup`
 
-**File**: `apcore_cli/builtin_group.py` (new)
+**File**: `python/src/apcore_surfaces/cli/builtin_group.py` (new)
 
 ```python
 class ApcliGroup:
@@ -506,7 +506,7 @@ Note: when `mode == "include"` with an empty list, `is_group_visible()` returns 
 
 ### 4.8 Integration: `create_cli()` Update
 
-**File**: `apcore_cli/__main__.py`
+**File**: `python/src/apcore_surfaces/cli/__main__.py`
 
 The `create_cli()` signature gains an `apcli` parameter. See tech-design §8.2.7 for the full canonical signature; this feature adds:
 
@@ -643,7 +643,7 @@ def _register_apcli_subcommands(
 
 ### 4.10 Reserved Name Enforcement
 
-**File**: `apcore_cli/cli.py` — `GroupedModuleGroup._build_group_map()`
+**File**: `python/src/apcore_surfaces/cli/cli.py` — `GroupedModuleGroup._build_group_map()`
 
 Extends the existing validation to reject `apcli` as any user-controlled command identifier:
 
@@ -806,7 +806,7 @@ export interface CreateCliOptions {
 }
 ```
 
-All four implementations MUST produce identical output for equivalent inputs. The conformance suite (`conformance/fixtures/apcli-visibility/`) provides cross-language fixtures.
+All four implementations MUST produce identical output for equivalent inputs. The conformance suite (`conformance/cli/fixtures/apcli-visibility/`) provides cross-language fixtures.
 
 ---
 
@@ -1143,7 +1143,7 @@ The deprecation wrapper is implemented by registering thin shim commands at the 
 
 ### 11.4 Retiring `BUILTIN_COMMANDS`
 
-The `BUILTIN_COMMANDS` constant in `apcore_cli/cli.py` (and equivalents in the other-language implementations) is **retired** in v0.7.0. It is replaced by:
+The `BUILTIN_COMMANDS` constant in `python/src/apcore_surfaces/cli/cli.py` (and equivalents in the other-language implementations) is **retired** in v0.7.0. It is replaced by:
 
 - `RESERVED_GROUP_NAMES = frozenset({"apcli"})` — one-element set covering group names, auto-grouped prefixes, and top-level command names
 - Removal of the per-command collision check in `GroupedModuleGroup._build_group_map()` (was: warn + drop module on collision)

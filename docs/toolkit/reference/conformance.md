@@ -14,14 +14,14 @@ The shared conformance fixtures currently cover:
 
 | Contract | Fixture | Purpose |
 |---|---|---|
-| OpenAPI scanning | `conformance/fixtures/openapi_scan.json` | One module per operation and stable module-ID derivation |
-| TUI view model | `conformance/fixtures/view_model.json` | Columns, rows, grouping, filtering, sorting, and tone metadata |
-| Device authorization flow | `conformance/fixtures/device_auth.json` | RFC 8628 polling state machine, token lifecycle, provider-compatibility normalisation, and discovery URL construction |
-| `$ref` resolution | `conformance/fixtures/ref_resolution.json` | `$ref` inlining and sibling-key merging — carries `x-sensitive` through to the schema apcore redacts on |
-| Binding pattern | `conformance/fixtures/binding_pattern.json` | `BindingLoader.load` name-matching syntax, rejected patterns, and composition with `recursive` |
-| Binding structure | `conformance/fixtures/binding_structure.json` | Closed document/entry keys, paired inline schemas, and strict/loose field validation through in-memory and YAML loading |
-| Display overlay | `conformance/fixtures/display_resolve.json` | Portable display metadata resolution |
-| CSV / JSONL | `conformance/fixtures/format_csv.json`, `format_jsonl.json` | Canonical text output and line-ending rules |
+| OpenAPI scanning | `conformance/toolkit/fixtures/openapi_scan.json` | One module per operation and stable module-ID derivation |
+| TUI view model | `conformance/toolkit/fixtures/view_model.json` | Columns, rows, grouping, filtering, sorting, and tone metadata |
+| Device authorization flow | `conformance/toolkit/fixtures/device_auth.json` | RFC 8628 polling state machine, token lifecycle, provider-compatibility normalisation, and discovery URL construction |
+| `$ref` resolution | `conformance/toolkit/fixtures/ref_resolution.json` | `$ref` inlining and sibling-key merging — carries `x-sensitive` through to the schema apcore redacts on |
+| Binding pattern | `conformance/toolkit/fixtures/binding_pattern.json` | `BindingLoader.load` name-matching syntax, rejected patterns, and composition with `recursive` |
+| Binding structure | `conformance/toolkit/fixtures/binding_structure.json` | Closed document/entry keys, paired inline schemas, and strict/loose field validation through in-memory and YAML loading |
+| Display overlay | `conformance/toolkit/fixtures/display_resolve.json` | Portable display metadata resolution |
+| CSV / JSONL | `conformance/toolkit/fixtures/format_csv.json`, `format_jsonl.json` | Canonical text output and line-ending rules |
 | Module formatting | formatting fixtures in each SDK | Markdown, Skill, table-row, and JSON surface contracts |
 
 Every SDK runs the relevant shared fixtures. A new cross-language observable

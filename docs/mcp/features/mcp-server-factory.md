@@ -364,7 +364,13 @@ See [issue #114](https://github.com/apstack/apcore-surfaces/issues/114).
 The factory integrates with apcore's `ExtensionManager` (see `apcore/docs/features/extension-system.md`) so applications can customize protocol-level behavior without forking the factory. This integration is mediated by the Extension Bridge (see `./extension-bridge.md`), which translates MCP-specific plugin points into apcore extension-point registrations and owns load-order policy.
 
 ### `serve()` Signature Extension
-The top-level `serve()` entry point accepts an optional `extensions` parameter and forwards it to the factory:
+
+> **Not implemented (0.1.0).** The parameter list below is the design target. The shipped
+> `serve()` accepts none of `extensions`, `schema_converter`, `annotation_mapper`, or
+> `error_mapper`; passing them raises `TypeError` in Python, fails to compile in TypeScript,
+> and does not exist in Rust. See the status note in [`extension-bridge.md`](./extension-bridge.md).
+
+The top-level `serve()` entry point is designed to accept an optional `extensions` parameter and forward it to the factory:
 
 ```python
 def serve(

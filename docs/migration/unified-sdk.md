@@ -47,6 +47,8 @@ MCP stdio and Streamable HTTP accept the `2026-07-28` revision without an initia
 
 Python A2A applications can advertise `extensions` and enable `validate_required_extensions` on `serve`, `async_serve`, or the server factory. TypeScript exposes `validateInputModes` and a configurable `pushNotificationStore`. Rust servers support A2A 1.0 JSON-RPC task streaming and subscriptions to active tasks. Rust clients can use `A2AClient::new(url).with_v1_json_rpc()` and `subscribe_to_task(task_id)`. Rust hosts can enable A2A 1.0 webhook delivery with `PushNotificationPolicy` or the CLI flag `--push-notification-origin`.
 
+In Python A2A 0.1.0, a typed Core pending approval produces `TASK_STATE_INPUT_REQUIRED`. The A2A response has no public approval ID or scoped resume credential, so clients cannot complete that approval through the A2A task response. Use the [MCP scoped approval workflow](../mcp/features/approval-phase-b.md) when clients need to poll and resume an approval.
+
 - [Toolkit](../toolkit/index.md)
 - [MCP](../mcp/index.md)
 - [A2A](../a2a/index.md)

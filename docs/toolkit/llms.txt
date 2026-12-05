@@ -26,7 +26,7 @@ The Toolkit is a library, not a protocol server. It turns framework routes, conv
 - [Prometheus HTTP Listener](https://surfaces.apstack.org/toolkit/features/prometheus-server/): Serve Core metrics, health, and readiness.
 - [Surface Formatting](https://surfaces.apstack.org/toolkit/features/formatting/): Markdown, SKILL.md, CSV, and JSONL contracts.
 - [TUI View Model](https://surfaces.apstack.org/toolkit/features/tui-view-model/): Byte-equivalent module-list shape for table renderers.
-- [Device Authorization Flow](https://surfaces.apstack.org/toolkit/features/device-auth/): RFC 8628 client (proposal).
+- [Device Authorization Flow](https://surfaces.apstack.org/toolkit/features/device-auth/): RFC 8628 client (shipped in Toolkit 0.12.0; Rust behind the `device-auth` feature).
 
 ## Reference
 

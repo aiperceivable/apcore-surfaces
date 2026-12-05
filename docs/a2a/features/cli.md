@@ -565,7 +565,7 @@ Each SDK registers the `apcore-a2a` binary through its own packaging manifest.
 === "Python"
 
     ```
-    src/apcore_a2a/
+    python/src/apcore_surfaces/a2a
         __main__.py    # main(), _run_serve(), _resolve_auth_key()
     ```
 

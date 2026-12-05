@@ -27,7 +27,7 @@ description: "RFC 8628 Device Authorization Flow client with polling, TokenSet l
     | **Affects** | the CLI SDKs (terminal UI half, separate PRs) · `apexe` (credential-baseline note, see [Downstream Impact](#downstream-impact)) |
     | **Requires** | ~~An amendment to [`scope.md`](../scope.md)~~ — **done**, see [Scope Reconciliation](#scope-reconciliation) |
 
-!!! success "The gating artifact exists: `conformance/fixtures/device_auth.json`"
+!!! success "The gating artifact exists: `conformance/toolkit/fixtures/device_auth.json`"
     Phase 1.5 is done. The corpus — **65 cases** — was written, validated
     against an executable reading of this document, and committed **before**
     any SDK started, exactly as `view_model.json` preceded the three
@@ -1513,7 +1513,7 @@ proxy writer knowing anything about OAuth.
 ## Conformance Corpus
 
 The fixture lives at
-[`conformance/fixtures/device_auth.json`](https://github.com/apstack/apcore-surfaces/blob/main/conformance/toolkit/fixtures/device_auth.json)
+[`conformance/toolkit/fixtures/device_auth.json`](https://github.com/apstack/apcore-surfaces/blob/main/conformance/toolkit/fixtures/device_auth.json)
 and follows the structure used by `format_csv.json` and `display_resolve.json`
 (a single JSON document with `$schema`, `title`, `description`, `version`, and
 a `test_cases` array). It ships **65 cases** — the 55 enumerated below, plus ten added during review and
@@ -1955,7 +1955,7 @@ Two findings:
 
 ### Phase 1.5 — Write the conformance corpus first (blocking)
 
-`conformance/fixtures/device_auth.json` is written, reviewed, and committed
+`conformance/toolkit/fixtures/device_auth.json` is written, reviewed, and committed
 **before** any SDK implementation begins. This ordering is not a preference:
 `view_model.json` preceded the three `TuiViewModel` implementations and
 produced zero divergences, while the surfaces that were implemented first and
@@ -1977,7 +1977,7 @@ In `apcore-surfaces`:
 4. Refresh with rotation handling.
 5. [Extension hooks](#extension-hooks) — the four call sites, plus
    `classify_error` return-value validation.
-6. `conformance/fixtures/device_auth.json` wired into all three suites.
+6. `conformance/toolkit/fixtures/device_auth.json` wired into all three suites.
 7. Redaction in `repr` / `toString` / `Debug`.
 8. Docs: flip this file's status banner, update `overview.md`, `README.md`,
    `mkdocs.yml`.

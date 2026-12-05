@@ -37,7 +37,7 @@ The Grouped CLI Commands feature extends the Core Dispatcher to organize modules
 
 ## 3. Module Path
 
-`apcore_cli/cli.py` (classes: `GroupedModuleGroup`, `_LazyGroup`)
+`python/src/apcore_surfaces/cli/cli.py` (classes: `GroupedModuleGroup`, `_LazyGroup`)
 
 ---
 
@@ -150,7 +150,7 @@ Lookup order (first match wins): (1) `self.commands` (built-ins and the `apcli` 
 
 ### 4.1 Class: `GroupedModuleGroup`
 
-**File**: `apcore_cli/cli.py`
+**File**: `python/src/apcore_surfaces/cli/cli.py`
 
 ```python
 class GroupedModuleGroup(LazyModuleGroup):
@@ -243,7 +243,7 @@ Logic steps:
 
 ### 4.6 Class: `_LazyGroup`
 
-**File**: `apcore_cli/cli.py` (nested or private class)
+**File**: `python/src/apcore_surfaces/cli/cli.py` (nested or private class)
 
 ```python
 class _LazyGroup(click.Group):
@@ -301,7 +301,7 @@ Logic steps:
 
 ### 4.8 Integration: `create_cli` Update
 
-**File**: `apcore_cli/__main__.py`
+**File**: `python/src/apcore_surfaces/cli/__main__.py`
 
 Change the `cls` parameter from `LazyModuleGroup` to `GroupedModuleGroup`:
 

@@ -103,7 +103,7 @@ zero; the maintenance saving has been substantial.
 
 | Tier | Members | Conformance | Owner |
 |---|---|---|---|
-| **Tier 1** — Byte-equivalent toolkit-delegated | `csv`, `jsonl`, `markdown`, `skill`, **`view_model` (NEW)** | Byte-identical JSON across all SDKs, asserted by `conformance/fixtures/` corpus | Toolkit |
+| **Tier 1** — Byte-equivalent toolkit-delegated | `csv`, `jsonl`, `markdown`, `skill`, **`view_model` (NEW)** | Byte-identical JSON across all SDKs, asserted by the `conformance/toolkit/fixtures/` corpus | Toolkit |
 | **Tier 2** — SDK-native presentation | `table` (renders `view_model` via rich / hand-rolled / comfy-table); future `tui` (renders `view_model` via textual / ink / ratatui) | Behavioural equivalence only — pixels may differ | Each SDK |
 | **Tier 3** — Trivial stdlib | `json` | Native JSON output | Each SDK |
 
@@ -719,7 +719,7 @@ N/A — data types are not called and do not return values.
 
 ## Conformance Corpus
 
-A shared corpus lives at `conformance/fixtures/view_model.json`,
+A shared corpus lives at `conformance/toolkit/fixtures/view_model.json`,
 following the same structure as the shipped `format_csv.json`,
 `format_jsonl.json`, and `display_resolve.json`: **one JSON document** with
 top-level `$schema`, `title`, `description`, and `version`, plus a `test_cases`

@@ -191,6 +191,29 @@ class ReleasePlanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "extra:.*apcore-surfaces-0.1.0.crate"):
                 release.main()
 
+    def test_rust_archive_requires_the_canonical_conformance_files(self):
+        fixture = "conformance/a2a/fixtures/agent_card.json"
+        self.write_file(fixture, '{"name": "Fixture"}\n')
+        (crate,) = release.artifact_names("0.1.1")["crates.io"]
+        prefix = crate.removesuffix(".crate")
+        files = {
+            release.EXPLORER: (self.root / release.EXPLORER).read_bytes(),
+            fixture: (self.root / fixture).read_bytes(),
+        }
+        for missing_or_changed in (None, b"{}\n", files[fixture]):
+            with self.subTest(fixture_contents=missing_or_changed):
+                with tarfile.open(self.root / crate, "w:gz") as archive:
+                    for path, contents in {**files, fixture: missing_or_changed}.items():
+                        if contents is not None:
+                            entry = tarfile.TarInfo(f"{prefix}/{path}")
+                            entry.size = len(contents)
+                            archive.addfile(entry, io.BytesIO(contents))
+                if missing_or_changed == files[fixture]:
+                    release.check_explorer_assets(self.root, {"rust": "0.1.1"})
+                else:
+                    with self.assertRaisesRegex(ValueError, "conformance/a2a/fixtures/agent_card.json"):
+                        release.check_explorer_assets(self.root, {"rust": "0.1.1"})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -32,7 +32,7 @@ The Security Manager is a sub-package providing four security components: API ke
 ## 3. Module Paths
 
 ```
-apcore_cli/security/
+python/src/apcore_surfaces/cli/security/
 ├── __init__.py            # Exports: AuthProvider, ConfigEncryptor, AuditLogger, Sandbox
 ├── auth.py                # API key authentication
 ├── config_encryptor.py    # Keyring + AES-256-GCM fallback

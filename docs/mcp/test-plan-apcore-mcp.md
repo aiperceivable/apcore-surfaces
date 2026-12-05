@@ -155,7 +155,7 @@ markers = [
 
 [tool.coverage.run]
 source = ["src/apcore_mcp"]
-omit = ["src/apcore_mcp/__main__.py"]
+omit = ["python/src/apcore_surfaces/mcp/__main__.py"]
 
 [tool.coverage.report]
 fail_under = 90
@@ -3836,7 +3836,7 @@ EXPECTED_OPENAI_STRICT_TOOL = {
 
 1. **All P0 test cases pass** (100% pass rate).
 2. **All P1 test cases pass** (>= 95% pass rate; any failures documented with workarounds).
-3. **Line coverage >= 90%** on `src/apcore_mcp/` (measured by pytest-cov).
+3. **Line coverage >= 90%** on `python/src/apcore_surfaces/mcp` (measured by pytest-cov).
 4. **All performance benchmarks met** (TC-PERF-001 through TC-PERF-005).
 5. **All security tests pass** (TC-SEC-001 through TC-SEC-006).
 6. **Claude Desktop integration manually verified** (TC-E2E-007).
@@ -3966,7 +3966,7 @@ available; a helper-only assertion does not establish wire compatibility.
 
 ## MCP input contract regression — issue #20
 
-All SDKs drive `conformance/fixtures/mcp_input_contract.json` using a real Registry,
+All SDKs drive `conformance/mcp/fixtures/mcp_input_contract.json` using a real Registry,
 Executor and ExecutionRouter. For every sample, compare the advertised schema's
 acceptance with native preflight and direct execution, then route the unchanged
 arguments with `validate_inputs` disabled and enabled. Successful results must equal

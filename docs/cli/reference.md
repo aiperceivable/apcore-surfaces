@@ -16,22 +16,30 @@ apcore-cli [OPTIONS] COMMAND [ARGS]
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `--extensions-dir` | `./extensions` | Path to the apcore extensions directory |
+| `--extensions-dir` | `./extensions` | Path to the apcore extensions directory (standalone mode) |
+| `--commands-dir` | — | Path to a convention-based commands directory (standalone mode) |
+| `--binding` | — | Path to a `binding.yaml` file or directory for display resolution (standalone mode) |
+| `--allowed-prefix` | — | Allowlist of module-path prefixes for binding/convention `target:` resolution; repeatable. Python only |
+| `--acl` | `./acl` | Path to the ACL file or directory (standalone mode) |
+| `--identity-id` | — | Assert `Identity.id` for ACL conditions (unauthenticated assertion) |
+| `--identity-type` | `user` | Assert `Identity.type` for ACL conditions (unauthenticated assertion) |
+| `--role` | — | Assert an `Identity` role for ACL conditions; repeatable (unauthenticated assertion) |
 | `--log-level` | `WARNING` | Logging level: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 | `--all-options` | off | Show built-in options in `--help` (they are hidden by default) |
 | `--version` | | Print the version and exit |
-| `--help` | | Print help and exit |
+| `--help` | | Print help and exit. Combine with `--man` for a roff man page |
 
 ## Built-in commands (`apcli`)
 
 Built-ins live exclusively under the reserved `apcli` group: `<cli> apcli <sub>`.
 Root-level shims such as `apcore-cli list` were removed in v0.8.0. Business modules stay
-unprefixed (`apcore-cli math add`). `man` is the one deliberate exception and remains at
-root.
+unprefixed (`apcore-cli math add`). The only root-level extras are the meta flags
+(`--help`, `--version`, `--all-options`, `--man`, `--log-level`) and the Rust binary's
+`man` subcommand; the Python and TypeScript CLIs render man pages with `--help --man`.
 
 | Command | Description |
 | --- | --- |
-| `apcli list` | List modules, with tag, annotation, and search filters |
+| `apcli list` | List modules, with tag, annotation, search, status, and exposure filters |
 | `apcli describe <module_id>` | Show full module metadata and schemas |
 | `apcli validate <module_id>` | Run preflight checks without executing |
 | `apcli exec <module_id>` | Route execution by ID (also reachable as a direct subcommand) |
@@ -45,7 +53,10 @@ root.
 | `apcli config set <key> <value>` | Update a runtime configuration value (requires approval) |
 | `apcli describe-pipeline` | Show execution pipeline steps for a strategy |
 | `apcli completion <shell>` | Generate a completion script (`bash`, `zsh`, `fish`) |
-| `man <command>` | Generate a roff man page (**root level**) |
+| `apcli acl check\|list\|status\|validate` | Evaluate a simulated call, list the attached rules, report what gates the registry, and lint the rule set |
+| `apcli login` | Sign in using the configured device authorization provider |
+| `apcli openapi scan\|generate` | Scan an OpenAPI 3.x document, or write its operations as binding artifacts |
+| `man <command>` | Generate a roff man page (**Rust only**, root level). Python and TypeScript use `--help --man` |
 
 The group name and visibility are configurable for embedded hosts; see
 [Built-in Command Group](features/builtin-group.md).
@@ -125,7 +136,7 @@ Four tiers, highest wins:
 | `APCORE_CLI_APPROVAL_TIMEOUT` | Approval prompt timeout in seconds | `60` |
 | `APCORE_CLI_STDIN_BUFFER_LIMIT` | Maximum buffered STDIN bytes | *(implementation default)* |
 | `APCORE_CLI_STRATEGY` | Default pipeline strategy | `standard` |
-| `APCORE_CLI_GROUP_DEPTH` | Nested subcommand grouping depth | `1` |
+| `APCORE_CLI_GROUP_DEPTH` | Nested subcommand grouping depth (TypeScript only) | `1` |
 | `APCORE_CLI_EXPOSE_MODE` | Exposure mode: `all`, `include`, `exclude` | `all` |
 | `APCORE_CLI_APCLI` | Visibility of the `apcli` group (`all`, `none`, `include`, `exclude`) | standalone: `all`, embedded: `none` |
 | `APCORE_ACL_ROOT` | ACL file directory (apcore-owned key) | `./acl` |
@@ -270,19 +281,21 @@ apcore Registry + Executor (unchanged)
 === "Rust"
 
     ```
-    rust/src/cli/
-    ├── main.rs           entry point, dispatch routing
-    ├── cli.rs            dispatcher, module execution
+    rust/src/
+    ├── bin/apcore-cli.rs  entry point, dispatch routing
     ├── lib.rs            public API, exit codes
-    ├── approval.rs       HITL approval + CliApprovalHandler
-    ├── output.rs         TTY-adaptive formatting
-    ├── discovery.rs      list / describe
-    ├── validate.rs       validate
-    ├── system_cmd.rs     health / usage / enable / disable / reload / config
-    ├── config.rs         4-tier ConfigResolver
-    ├── schema_parser.rs  JSON Schema -> clap args
-    ├── shell.rs          completions and man pages
-    └── security/         audit, auth, encryption, sandbox
+    └── cli/
+        ├── mod.rs        module tree, re-exports
+        ├── cli.rs        dispatcher, module execution
+        ├── approval.rs       HITL approval + CliApprovalHandler
+        ├── output.rs         TTY-adaptive formatting
+        ├── discovery.rs      list / describe
+        ├── validate.rs       validate
+        ├── system_cmd.rs     health / usage / enable / disable / reload / config
+        ├── config.rs         4-tier ConfigResolver
+        ├── schema_parser.rs  JSON Schema -> clap args
+        ├── shell.rs          completions and man pages
+        └── security/         audit, auth, encryption, sandbox
     ```
 
 ## See also

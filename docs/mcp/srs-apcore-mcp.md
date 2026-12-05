@@ -3923,10 +3923,10 @@ The scanner's own legality warning names the same ID and segment, so a WARNING a
 | **ID** | NFR-MAINT-001 |
 | **Title** | Core logic under 1,200 lines of code |
 | **Target** | 500-1,200 lines (excluding tests and documentation) |
-| **Measurement** | `cloc src/apcore_mcp/ --exclude-dir=tests` |
+| **Measurement** | `cloc python/src/apcore_surfaces/mcp --exclude-dir=tests` |
 | **Traces to** | PRD Section 5.3 |
 
-**Description:** The total lines of code in `src/apcore_mcp/` (excluding tests and documentation) shall not exceed 1,200 lines. This enforces the thin adapter design principle.
+**Description:** The total lines of code in `python/src/apcore_surfaces/mcp` (excluding tests and documentation) shall not exceed 1,200 lines. This enforces the thin adapter design principle.
 
 ---
 
@@ -3940,7 +3940,7 @@ The scanner's own legality warning names the same ID and segment, so a WARNING a
 | **Measurement** | `pytest --cov=apcore_mcp --cov-report=term` |
 | **Traces to** | PRD Section 5.3 |
 
-**Description:** Automated tests shall achieve at least 90% line coverage on all code in `src/apcore_mcp/`. Coverage shall be measured using `pytest-cov`.
+**Description:** Automated tests shall achieve at least 90% line coverage on all code in `python/src/apcore_surfaces/mcp`. Coverage shall be measured using `pytest-cov`.
 
 ---
 
@@ -3951,7 +3951,7 @@ The scanner's own legality warning names the same ID and segment, so a WARNING a
 | **ID** | NFR-MAINT-003 |
 | **Title** | All public functions and methods have complete type annotations |
 | **Target** | 100% of public APIs annotated |
-| **Measurement** | `mypy src/apcore_mcp/ --strict` passes with zero errors |
+| **Measurement** | `mypy python/src/apcore_surfaces/mcp --strict` passes with zero errors |
 | **Traces to** | PRD Section 7.2 |
 
 **Description:** All public functions (`serve()`, `to_openai_tools()`), all public class methods, and all public class attributes shall have complete Python type annotations compatible with `mypy --strict` and `pyright`.

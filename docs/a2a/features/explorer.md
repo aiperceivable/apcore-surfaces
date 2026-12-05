@@ -265,7 +265,7 @@ This means any `GET {explorer_prefix}/*` request bypasses JWT validation.
 === "Python"
 
     ```
-    src/apcore_a2a/explorer/
+    python/src/apcore_surfaces/a2a/explorer/
         __init__.py    # create_explorer_mount()
         index.html     # Self-contained Explorer UI
     ```
